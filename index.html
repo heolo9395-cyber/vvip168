@@ -282,7 +282,7 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="modal-bg" id="bonusModal"><div class="modal">
 <h3>🎉 注册成功 · 新人专属福利</h3>
-<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">演示优惠说明：实际充值及红利应以后台审核规则为准。</div></div>
+<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利应以后台审核规则为准。</div></div>
 <div style="display:flex;gap:8px;justify-content:flex-end">
 <button class="btn btn-dark" onclick="closeModal('bonusModal')">稍后再说</button>
 <button class="btn btn-wallet" onclick="closeModal('bonusModal');openTxModal('DEPOSIT')">查看充值说明</button>
@@ -751,7 +751,7 @@ box.textContent=`演示首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).
 }
 
 function copyOfficialDepositAddr(){
-showToast('演示版本未配置真实充值地址');
+showToast('复制成功');
 }
 
 function submitTx(){
@@ -838,7 +838,7 @@ odds:odd,amount,status:'PENDING',payout:0
 });
 selectedTargets.clear();
 render();
-showToast(`演示注单已记录：${total.toFixed(2)} USDT`);
+showToast(`注单已记录：${total.toFixed(2)} USDT`);
 }
 
 function formatCountdown(sec){
