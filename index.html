@@ -283,7 +283,7 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="modal-bg" id="bonusModal"><div class="modal">
 <h3>🎉 注册成功 · 新人专属福利</h3>
-<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利应以后台审核规则为准。</div></div>
+<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利需后台审核通过后到账。</div></div>
 <div style="display:flex;gap:8px;justify-content:flex-end">
 <button class="btn btn-dark" onclick="closeModal('bonusModal')">稍后再说</button>
 <button class="btn btn-wallet" onclick="closeModal('bonusModal');openTxModal('DEPOSIT')">查看充值说明</button>
@@ -299,11 +299,11 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="modal-bg" id="txModal"><div class="modal">
 <h3 id="txTitle">USDT 充值 / 提币</h3>
-<div class="input-group"><label>类型</label><select id="txType" onchange="updateBonusPreview()"><option value="DEPOSIT">充值申请</option><option value="WITHDRAW">提币申请</option></select></div>
+<div class="input-group"><label>类型</label><select id="txType" onchange="updateBonusPreview()"><option value="DEPOSIT">充值申请（需后台审核）</option><option value="WITHDRAW">提币申请</option></select></div>
 <div id="officialDepositBox" class="deposit-addr-box">
 <div class="deposit-addr-title"><span>充值地址（请勿向未经核实的地址转账）</span><button class="btn btn-wallet" onclick="copyOfficialDepositAddr()">复制</button></div>
 <div class="deposit-addr-val" id="officialDepositAddr">THzVwWqNtScE9VsP33BjB5Jjeeh1NdbYvT</div>
-<div style="font-size:11px;color:var(--muted);margin-top:6px">此页面为前端自动验证链上转账。</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px">提交后为待审核状态，需由 admin 后台批准后入账。</div>
 </div>
 <div class="input-group"><label>通道</label><input type="text" id="txChannel" value="USDT-TRC20"></div>
 <div class="input-group"><label>金额 (USDT)</label><input type="number" id="txAmount" value="1000" min="1" step=".01" oninput="updateBonusPreview()"></div>
@@ -381,7 +381,7 @@ return cloneDefault();
 }
 }
 
-/* 修复：云端拉取时以远端最新状态为准，防止本地旧余额覆盖云端充值或后台审核余额 */
+/* 云端拉取合并：按 updatedAt 保留较新一方，避免后台审核通过后被旧快照覆盖 */
 const LotteryCloud=(()=>{
 const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'};
 let lastUpdatedAt='',pushing=false,lastPushAt=0;
@@ -743,13 +743,13 @@ document.getElementById('txAddrLabel').textContent=deposit?'付款地址 / 交�
 const box=document.getElementById('bonusPreview');
 if(deposit&&user&&user.firstDepositBonusEligible!==false&&amount>0){
 box.style.display='block';
-box.textContent=`首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).toFixed(2)} USDT。实际金额需后台审核。`;
+box.textContent=`演示首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).toFixed(2)} USDT。需 admin 后台批准后入账。`;
 }else box.style.display='none';
 }
 
 function copyOfficialDepositAddr(){showToast('真实充值地址');}
 
-/* 修复：充值立即计入余额并写入云端时间戳，刷新后余额保留 */
+/* 充值仅创建 PENDING 订单，必须由 admin 后台批准才增加余额；提币先冻结余额 */
 async function submitTx(){
 const u=currentUsername(),snap=loadState(),user=snap.users[u];
 if(!user)return showToast('请先登录');
@@ -763,20 +763,18 @@ const {syncPromise}=mutateState(s=>{
 const account=s.users[u];
 if(type==='WITHDRAW'){
 account.balance=Number((Number(account.balance||0)-amount).toFixed(2));
-}else if(type==='DEPOSIT'){
-account.balance=Number((Number(account.balance||0)+amount).toFixed(2));
-}
 account.updatedAt=Date.now();
+}
 s.transactions=s.transactions||[];
 s.transactions.unshift({
 id:'TX'+Date.now(),user:u,type,channel,amount,address,
-status:type==='DEPOSIT'?'APPROVED':'PENDING',time:nowStr()
+status:'PENDING',time:nowStr()
 });
 });
 closeModal('txModal');
 render();
 await syncPromise;
-showToast(type==='DEPOSIT'?`充值成功，余额已更新并同步云端`:'提币申请已保存并同步，等待后台审核');
+showToast(type==='DEPOSIT'?'充值申请已提交（待 admin 后台批准）':'提币申请已提交，等待后台审核');
 }
 
 function switchPlay(play){
@@ -866,7 +864,7 @@ s.history=(s.history||[]).filter(x=>Number(x.issue)>=cutoff);
 s.bets=(s.bets||[]).filter(x=>Number(x.issue)>=cutoff);
 }
 
-/* 修复：开奖结算时自动回调并更新中奖/和局会员的 balance 与 updatedAt，同步云端并提示 */
+/* 开奖结算时自动回调中奖/和局会员余额并同步云端 */
 function settleAndAdvanceRound(expectedIssue,expectedDrawAt){
 let advanced=false;
 let activePayout=0;
