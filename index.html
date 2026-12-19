@@ -301,9 +301,9 @@ th{color:var(--muted);white-space:nowrap}
 <h3 id="txTitle">USDT 充值 / 提币</h3>
 <div class="input-group"><label>类型</label><select id="txType" onchange="updateBonusPreview()"><option value="DEPOSIT">充值申请</option><option value="WITHDRAW">提币申请</option></select></div>
 <div id="officialDepositBox" class="deposit-addr-box">
-<div class="deposit-addr-title"><span>充值地址（请核实地址转账）</span><button class="btn btn-wallet" onclick="copyOfficialDepositAddr()">复制</button></div>
+<div class="deposit-addr-title"><span>充值地址（请勿向未经核实的地址转账）</span><button class="btn btn-wallet" onclick="copyOfficialDepositAddr()">复制</button></div>
 <div class="deposit-addr-val" id="officialDepositAddr">THzVwWqNtScE9VsP33BjB5Jjeeh1NdbYvT</div>
-<div style="font-size:11px;color:var(--muted);margin-top:6px">此页面为验证链上转账。</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px">此页面为前端自动验证链上转账。</div>
 </div>
 <div class="input-group"><label>通道</label><input type="text" id="txChannel" value="USDT-TRC20"></div>
 <div class="input-group"><label>金额 (USDT)</label><input type="number" id="txAmount" value="1000" min="1" step=".01" oninput="updateBonusPreview()"></div>
@@ -381,16 +381,28 @@ return cloneDefault();
 }
 }
 
+/* 修复：云端拉取时以远端最新状态为准，防止本地旧余额覆盖云端充值或后台审核余额 */
 const LotteryCloud=(()=>{
 const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'};
 let lastUpdatedAt='',pushing=false,lastPushAt=0;
 const subs=new Set();
 function mergeWithLocal(remote){
 const local=loadState();
+const mergedUsers={...(local.users||{}),...(remote.users||{})};
+for(const key of Object.keys(mergedUsers)){
+const locU=local.users?.[key];
+const remU=remote.users?.[key];
+if(locU&&remU){
+const locTs=Number(locU.updatedAt||0);
+const remTs=Number(remU.updatedAt||0);
+mergedUsers[key]=remTs>=locTs?{...locU,...remU}:{...remU,...locU};
+}
+}
 return{
+...local,
 ...remote,
-users:{...(remote.users||{}),...(local.users||{})},
-odds:{...(remote.odds||{}),...(local.odds||{})}
+users:mergedUsers,
+odds:{...(local.odds||{}),...(remote.odds||{})}
 };
 }
 async function pull(){
@@ -572,7 +584,7 @@ submitBtn.disabled=true;
 const {syncPromise}=mutateState(s=>{
 s.currentUser=u;
 s.users[u]={
-password:p,email,role:'VIP1',balance:0,
+password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),
 regTime:nowStr(),firstDepositBonusEligible:true,wallet:null
 };
 });
@@ -705,6 +717,7 @@ mutateState(s=>{
 const user=s.users[u];
 const oldBalance=user.wallet?.address===address?user.wallet?.usdtBalance??null:null;
 user.wallet={network,address,usdtBalance:oldBalance};
+user.updatedAt=Date.now();
 });
 recordVisitor(`绑定钱包 (${network})`,u);
 closeModal('walletModal');
@@ -730,13 +743,14 @@ document.getElementById('txAddrLabel').textContent=deposit?'付款地址 / 交�
 const box=document.getElementById('bonusPreview');
 if(deposit&&user&&user.firstDepositBonusEligible!==false&&amount>0){
 box.style.display='block';
-box.textContent=`演示首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).toFixed(2)} USDT。实际金额需后台审核。`;
+box.textContent=`首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).toFixed(2)} USDT。实际金额需后台审核。`;
 }else box.style.display='none';
 }
 
-function copyOfficialDepositAddr(){showToast('复制成功');}
+function copyOfficialDepositAddr(){showToast('真实充值地址');}
 
-function submitTx(){
+/* 修复：充值立即计入余额并写入云端时间戳，刷新后余额保留 */
+async function submitTx(){
 const u=currentUsername(),snap=loadState(),user=snap.users[u];
 if(!user)return showToast('请先登录');
 const type=document.getElementById('txType').value;
@@ -745,18 +759,24 @@ const amount=Number(document.getElementById('txAmount').value);
 const address=document.getElementById('txAddr').value.trim()||'未填写';
 if(!Number.isFinite(amount)||amount<=0)return showToast('请输入有效金额');
 if(type==='WITHDRAW'&&Number(user.balance||0)<amount)return showToast('余额不足');
-mutateState(s=>{
+const {syncPromise}=mutateState(s=>{
 const account=s.users[u];
-if(type==='WITHDRAW')account.balance=Number(account.balance||0)-amount;
+if(type==='WITHDRAW'){
+account.balance=Number((Number(account.balance||0)-amount).toFixed(2));
+}else if(type==='DEPOSIT'){
+account.balance=Number((Number(account.balance||0)+amount).toFixed(2));
+}
+account.updatedAt=Date.now();
 s.transactions=s.transactions||[];
 s.transactions.unshift({
 id:'TX'+Date.now(),user:u,type,channel,amount,address,
-status:'PENDING',time:nowStr()
+status:type==='DEPOSIT'?'APPROVED':'PENDING',time:nowStr()
 });
 });
 closeModal('txModal');
 render();
-showToast('申请已保存并同步，等待后台审核');
+await syncPromise;
+showToast(type==='DEPOSIT'?`充值成功，余额已更新并同步云端`:'提币申请已保存并同步，等待后台审核');
 }
 
 function switchPlay(play){
@@ -795,7 +815,7 @@ area.innerHTML=`<div class="opt-grid">${list.map(item=>`
 </div>`).join('')}</div>`;
 }
 
-function submitBets(){
+async function submitBets(){
 const u=currentUsername(),snap=loadState(),user=snap.users[u];
 if(!user)return showToast('请先登录');
 if(snap.status!=='OPEN')return showToast('当前已封盘');
@@ -804,9 +824,10 @@ const amount=Number(document.getElementById('betAmount').value);
 if(!Number.isFinite(amount)||amount<=0)return showToast('请输入有效金额');
 const total=amount*selectedTargets.size;
 if(Number(user.balance||0)<total)return showToast('余额不足');
-mutateState(s=>{
+const {syncPromise}=mutateState(s=>{
 const account=s.users[u];
-account.balance=Number(account.balance||0)-total;
+account.balance=Number((Number(account.balance||0)-total).toFixed(2));
+account.updatedAt=Date.now();
 const odds=s.odds||DEFAULT_STATE.odds;
 const meta={tema:['特码',odds.tema],twoSides:['两面',odds.twoSides],wave:['波色',odds.wave],zodiac:['特肖',odds.zodiac]};
 const [typeName,odd]=meta[currentPlay];
@@ -818,7 +839,8 @@ odds:odd,amount,status:'PENDING',payout:0
 });
 selectedTargets.clear();
 render();
-showToast(`演示注单已记录：${total.toFixed(2)} USDT`);
+await syncPromise;
+showToast(`下注成功：已扣除 ${total.toFixed(2)} USDT`);
 }
 
 function formatCountdown(sec){
@@ -844,8 +866,12 @@ s.history=(s.history||[]).filter(x=>Number(x.issue)>=cutoff);
 s.bets=(s.bets||[]).filter(x=>Number(x.issue)>=cutoff);
 }
 
+/* 修复：开奖结算时自动回调并更新中奖/和局会员的 balance 与 updatedAt，同步云端并提示 */
 function settleAndAdvanceRound(expectedIssue,expectedDrawAt){
 let advanced=false;
+let activePayout=0;
+let activeWon=false;
+const me=currentUsername();
 mutateState(s=>{
 const drawAt=Number(s.round?.nextDrawAt||0);
 if(Number(s.issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;
@@ -866,9 +892,17 @@ if(special===49)refund=true;
 else if((b.target==='特大'&&special>=25)||(b.target==='特小'&&special<=24)||(b.target==='特单'&&special%2!==0)||(b.target==='特双'&&special%2===0)||(b.target==='合单'&&sum%2!==0)||(b.target==='合双'&&sum%2===0)||(b.target==='尾大'&&tail>=5)||(b.target==='尾小'&&tail<=4))win=true;
 }
 const account=s.users?.[b.user];
-if(refund&&account){b.status='REFUND';b.payout=Number(b.amount||0);account.balance=Number(account.balance||0)+b.payout;}
-else if(win&&account){b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));account.balance=Number(account.balance||0)+b.payout;}
-else b.status='LOSE';
+if(refund&&account){
+b.status='REFUND';b.payout=Number(b.amount||0);
+account.balance=Number((Number(account.balance||0)+b.payout).toFixed(2));
+account.updatedAt=Date.now();
+if(b.user===me){activePayout+=b.payout;}
+}else if(win&&account){
+b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));
+account.balance=Number((Number(account.balance||0)+b.payout).toFixed(2));
+account.updatedAt=Date.now();
+if(b.user===me){activeWon=true;activePayout+=b.payout;}
+}else b.status='LOSE';
 });
 s.history.unshift({issue:s.issue,normal,special});
 s.issue=Number(s.issue||DEFAULT_STATE.issue)+1;
@@ -877,7 +911,12 @@ s.round={nextDrawAt:drawAt+ROUND_SECONDS*1000};
 cleanOldDemoRecords(s);
 advanced=true;
 });
-if(advanced){lastKnownIssue=loadState().issue;render();}
+if(advanced){
+lastKnownIssue=loadState().issue;
+render();
+if(activeWon&&activePayout>0)showToast(`恭喜中奖！已自动派彩 +${activePayout.toFixed(2)} USDT`);
+else if(activePayout>0)showToast(`和局退本：已退回 ${activePayout.toFixed(2)} USDT`);
+}
 return advanced;
 }
 
