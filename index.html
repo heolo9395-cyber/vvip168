@@ -39,6 +39,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC
 .captcha-q{flex-shrink:0;padding:10px 12px;border-radius:9px;border:1px solid var(--border-gold);background:rgba(245,158,11,.12);color:var(--gold-light);font-weight:800;font-family:monospace;font-size:14px}
 .captcha-refresh{flex-shrink:0;padding:10px 11px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer}
 .auth-submit{width:100%;padding:12px;border:none;border-radius:9px;background:var(--gold-grad);color:#070b14;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px}
+.auth-submit:disabled{opacity:.6;cursor:not-allowed}
 #appView{display:none;padding-bottom:118px}
 .ticker{background:#0b1120;border-bottom:1px solid var(--border);padding:6px 14px;font-size:12px;color:var(--gold-light);display:flex;align-items:center;gap:10px;overflow:hidden}
 .ticker-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;flex-shrink:0}
@@ -282,7 +283,7 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="modal-bg" id="bonusModal"><div class="modal">
 <h3>🎉 注册成功 · 新人专属福利</h3>
-<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利应以后台审核规则为准。</div></div>
+<div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">演示优惠说明：实际充值及红利应以后台审核规则为准。</div></div>
 <div style="display:flex;gap:8px;justify-content:flex-end">
 <button class="btn btn-dark" onclick="closeModal('bonusModal')">稍后再说</button>
 <button class="btn btn-wallet" onclick="closeModal('bonusModal');openTxModal('DEPOSIT')">查看充值说明</button>
@@ -300,9 +301,9 @@ th{color:var(--muted);white-space:nowrap}
 <h3 id="txTitle">USDT 充值 / 提币</h3>
 <div class="input-group"><label>类型</label><select id="txType" onchange="updateBonusPreview()"><option value="DEPOSIT">充值申请</option><option value="WITHDRAW">提币申请</option></select></div>
 <div id="officialDepositBox" class="deposit-addr-box">
-<div class="deposit-addr-title"><span>充值地址（请核实以下的地址转账）</span><button class="btn btn-wallet" onclick="copyOfficialDepositAddr()">复制</button></div>
-<div class="deposit-addr-val" id="officialDepositAddr">THzVwWqNtScE9VsP33BjB5Jjeeh1NdbYvT</div>
-<div style="font-size:11px;color:var(--muted);margin-top:6px">此页面为自动验证链上转账。</div>
+<div class="deposit-addr-title"><span>演示充值地址（请勿向未经核实的地址转账）</span><button class="btn btn-wallet" onclick="copyOfficialDepositAddr()">复制</button></div>
+<div class="deposit-addr-val" id="officialDepositAddr">未配置真实收款地址</div>
+<div style="font-size:11px;color:var(--muted);margin-top:6px">此页面为前端演示，不会自动验证链上转账。</div>
 </div>
 <div class="input-group"><label>通道</label><input type="text" id="txChannel" value="USDT-TRC20"></div>
 <div class="input-group"><label>金额 (USDT)</label><input type="number" id="txAmount" value="1000" min="1" step=".01" oninput="updateBonusPreview()"></div>
@@ -351,37 +352,8 @@ history:[
 ]
 };
 
-const LotteryCloud=(()=>{
-const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'};
-let lastUpdatedAt='',pushing=false;
-const subs=new Set();
-async function pull(){
-const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,{headers,cache:'no-store'});
-if(!res.ok)throw new Error(`HTTP ${res.status}`);
-const rows=await res.json();
-if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
-localStorage.setItem(STORAGE_KEY,JSON.stringify(rows[0].payload));
-if(rows[0].updated_at&&rows[0].updated_at!==lastUpdatedAt){lastUpdatedAt=rows[0].updated_at;subs.forEach(fn=>fn(rows[0].payload));}
-return rows[0].payload;
-}
-async function push(nextState){
-pushing=true;
-try{
-const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{
-method:'POST',
-headers:{...headers,Prefer:'resolution=merge-duplicates,return=representation'},
-body:JSON.stringify([{id:STORAGE_KEY,payload:nextState,updated_at:new Date().toISOString()}])
-});
-if(res.ok){const rows=await res.json();if(rows[0]?.updated_at)lastUpdatedAt=rows[0].updated_at;}
-}catch(e){console.warn('云端同步失败：',e.message);}
-finally{pushing=false;}
-}
-return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
-})();
-
 function cloneDefault(){return JSON.parse(JSON.stringify(DEFAULT_STATE));}
 
-/* 修复：默认数据与本地数据合并，不再丢失默认会员 */
 function loadState(){
 try{
 const raw=localStorage.getItem(STORAGE_KEY);
@@ -409,6 +381,59 @@ return cloneDefault();
 }
 }
 
+const LotteryCloud=(()=>{
+const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'};
+let lastUpdatedAt='',pushing=false,lastPushAt=0;
+const subs=new Set();
+function mergeWithLocal(remote){
+const local=loadState();
+return{
+...remote,
+users:{...(remote.users||{}),...(local.users||{})},
+odds:{...(remote.odds||{}),...(local.odds||{})}
+};
+}
+async function pull(){
+if(pushing||(Date.now()-lastPushAt)<1500)return null;
+const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,{headers,cache:'no-store'});
+if(!res.ok)throw new Error(`HTTP ${res.status}`);
+const rows=await res.json();
+if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
+if(pushing||(Date.now()-lastPushAt)<1500)return null;
+const merged=mergeWithLocal(rows[0].payload);
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));}catch{}
+if(rows[0].updated_at&&rows[0].updated_at!==lastUpdatedAt){
+lastUpdatedAt=rows[0].updated_at;
+subs.forEach(fn=>fn(merged));
+}
+return merged;
+}
+async function push(nextState){
+pushing=true;
+lastPushAt=Date.now();
+try{
+const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{
+method:'POST',
+headers:{...headers,Prefer:'resolution=merge-duplicates,return=representation'},
+body:JSON.stringify([{id:STORAGE_KEY,payload:nextState,updated_at:new Date().toISOString()}])
+});
+if(res.ok){
+const rows=await res.json();
+if(rows[0]?.updated_at)lastUpdatedAt=rows[0].updated_at;
+lastPushAt=Date.now();
+return true;
+}
+return false;
+}catch(e){
+console.warn('云端同步失败：',e.message);
+return false;
+}finally{
+pushing=false;
+}
+}
+return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
+})();
+
 let state=loadState();
 let lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
 let lastSeenIssueDrawn=(state.history&&state.history[0]?.issue)||null;
@@ -427,15 +452,16 @@ try{localStorage.setItem(STORAGE_KEY,raw);}
 catch(err){console.error('保存数据失败',err);showToast('数据保存失败，请检查浏览器存储空间');}
 lastRawSnapshot=raw;
 try{syncChannel?.postMessage({key:STORAGE_KEY,ts:Date.now()});}catch{}
-if(syncCloud)LotteryCloud.push(state);
+if(syncCloud)return LotteryCloud.push(state);
+return Promise.resolve(true);
 }
 
 function mutateState(mutator){
 const latest=loadState();
 state=latest;
 const result=mutator(state);
-saveState(true);
-return result;
+const syncPromise=saveState(true);
+return{result,syncPromise};
 }
 
 function nowStr(){
@@ -445,12 +471,6 @@ return`${d.getFullYear()}-${f(d.getMonth()+1)}-${f(d.getDate())} ${f(d.getHours(
 
 function currentUsername(){
 try{return sessionStorage.getItem(SESSION_USER_KEY)||'';}catch{return'';}
-}
-
-function getCurrentUser(){
-const name=currentUsername();
-const snap=loadState();
-return name?snap.users[name]:null;
 }
 
 function clearAuthErrors(){
@@ -511,48 +531,28 @@ document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册'
 if(reg)refreshCaptcha();
 }
 
-/* 修复：密码不再 trim，避免密码首尾空格被错误修改 */
-function handleAuthSubmit(e){
+async function handleAuthSubmit(e){
 e.preventDefault();
 clearAuthErrors();
 
+const submitBtn=document.getElementById('authSubmitBtn');
 const snap=loadState();
 const u=document.getElementById('authUser').value.trim();
 const p=document.getElementById('authPass').value;
 
-if(!u){
-setFieldError('authUser','errUser','请填写会员账号');
-document.getElementById('authUser').focus();
-return;
-}
-if(!p){
-setFieldError('authPass','errPass','请填写登录密码');
-document.getElementById('authPass').focus();
-return;
-}
+if(!u){setFieldError('authUser','errUser','请填写会员账号');document.getElementById('authUser').focus();return;}
+if(!p){setFieldError('authPass','errPass','请填写登录密码');document.getElementById('authPass').focus();return;}
 
 if(authMode==='login'){
 const acc=snap.users?.[u];
-
-if(!acc){
-setFieldError('authUser','errUser','账号不存在，请检查账号');
-return showToast('账号不存在');
-}
-
-if(String(acc.password??'')!==p){
-setFieldError('authPass','errPass','密码错误，请重新输入');
-return showToast('密码错误');
-}
-
-try{
-sessionStorage.setItem(SESSION_USER_KEY,u);
-}catch(err){
-console.error(err);
-return showToast('浏览器无法保存登录状态');
-}
-
-mutateState(s=>{s.currentUser=u;});
+if(!acc){setFieldError('authUser','errUser','账号不存在，请检查账号');return showToast('账号不存在');}
+if(String(acc.password??'')!==p){setFieldError('authPass','errPass','密码错误，请重新输入');return showToast('密码错误');}
+try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch(err){console.error(err);return showToast('浏览器无法保存登录状态');}
+submitBtn.disabled=true;
+const {syncPromise}=mutateState(s=>{s.currentUser=u;});
 recordVisitor('登录大厅',u);
+await syncPromise;
+submitBtn.disabled=false;
 enterApp(false);
 showToast('登录成功');
 return;
@@ -562,48 +562,32 @@ const email=document.getElementById('authEmail').value.trim();
 const passConfirm=document.getElementById('authPassConfirm').value;
 const capRaw=document.getElementById('captchaInput').value.trim();
 
-if(!isValidEmail(email)){
-setFieldError('authEmail','errEmail','请输入有效的电子邮箱');
-return showToast('请输入有效的电子邮箱');
-}
-if(!passConfirm){
-setFieldError('authPassConfirm','errPassConfirm','请再次输入登录密码');
-return showToast('请确认密码');
-}
-if(p!==passConfirm){
-setFieldError('authPassConfirm','errPassConfirm','两次输入的密码不一致');
-return showToast('两次输入的密码不一致');
-}
-if(!capRaw||Number(capRaw)!==captchaAnswer){
-refreshCaptcha();
-setFieldError('captchaInput','errCaptcha','机器人验证未通过，请重新计算');
-return showToast('机器人验证未通过');
-}
-if(snap.users?.[u]){
-setFieldError('authUser','errUser','该账号已存在');
-return showToast('该账号已存在');
-}
+if(!isValidEmail(email)){setFieldError('authEmail','errEmail','请输入有效的电子邮箱');return showToast('请输入有效的电子邮箱');}
+if(!passConfirm){setFieldError('authPassConfirm','errPassConfirm','请再次输入登录密码');return showToast('请确认密码');}
+if(p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次输入的密码不一致');return showToast('两次输入的密码不一致');}
+if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','机器人验证未通过，请重新计算');return showToast('机器人验证未通过');}
+if(snap.users?.[u]){setFieldError('authUser','errUser','该账号已存在');return showToast('该账号已存在');}
 
-mutateState(s=>{
+submitBtn.disabled=true;
+const {syncPromise}=mutateState(s=>{
 s.currentUser=u;
 s.users[u]={
 password:p,email,role:'VIP1',balance:0,
 regTime:nowStr(),firstDepositBonusEligible:true,wallet:null
 };
 });
-
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch(err){console.error(err);}
 recordVisitor(`注册新账号 (${email})`,u);
+const synced=await syncPromise;
+submitBtn.disabled=false;
 enterApp(true);
-showToast('注册成功');
+showToast(synced?'注册成功并已同步云端':'注册成功（本地已保存，云端待同步）');
 }
 
 function logout(){
 const u=currentUsername();
 try{sessionStorage.removeItem(SESSION_USER_KEY);}catch{}
-mutateState(s=>{
-if(s.currentUser===u)s.currentUser=null;
-});
+mutateState(s=>{if(s.currentUser===u)s.currentUser=null;});
 selectedTargets.clear();
 document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('show'));
 document.getElementById('appView').style.display='none';
@@ -750,9 +734,7 @@ box.textContent=`演示首充红利预览：${(amount*FIRST_DEPOSIT_BONUS_RATE).
 }else box.style.display='none';
 }
 
-function copyOfficialDepositAddr(){
-showToast('复制成功');
-}
+function copyOfficialDepositAddr(){showToast('演示版本未配置真实充值地址');}
 
 function submitTx(){
 const u=currentUsername(),snap=loadState(),user=snap.users[u];
@@ -793,9 +775,7 @@ renderPlayArea();
 updateSelCount();
 }
 
-function updateSelCount(){
-document.getElementById('selCount').textContent=selectedTargets.size;
-}
+function updateSelCount(){document.getElementById('selCount').textContent=selectedTargets.size;}
 
 function renderPlayArea(){
 const area=document.getElementById('playArea');
@@ -838,7 +818,7 @@ odds:odd,amount,status:'PENDING',payout:0
 });
 selectedTargets.clear();
 render();
-showToast(`注单已记录：${total.toFixed(2)} USDT`);
+showToast(`演示注单已记录：${total.toFixed(2)} USDT`);
 }
 
 function formatCountdown(sec){
@@ -886,13 +866,9 @@ if(special===49)refund=true;
 else if((b.target==='特大'&&special>=25)||(b.target==='特小'&&special<=24)||(b.target==='特单'&&special%2!==0)||(b.target==='特双'&&special%2===0)||(b.target==='合单'&&sum%2!==0)||(b.target==='合双'&&sum%2===0)||(b.target==='尾大'&&tail>=5)||(b.target==='尾小'&&tail<=4))win=true;
 }
 const account=s.users?.[b.user];
-if(refund&&account){
-b.status='REFUND';b.payout=Number(b.amount||0);
-account.balance=Number(account.balance||0)+b.payout;
-}else if(win&&account){
-b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));
-account.balance=Number(account.balance||0)+b.payout;
-}else b.status='LOSE';
+if(refund&&account){b.status='REFUND';b.payout=Number(b.amount||0);account.balance=Number(account.balance||0)+b.payout;}
+else if(win&&account){b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));account.balance=Number(account.balance||0)+b.payout;}
+else b.status='LOSE';
 });
 s.history.unshift({issue:s.issue,normal,special});
 s.issue=Number(s.issue||DEFAULT_STATE.issue)+1;
@@ -939,12 +915,8 @@ const tick=async()=>{
 try{
 await withRoundLock(async()=>{
 const snap=loadState();
-if(snap.status!=='OPEN'){
-roundLeft=ROUND_SECONDS;updateCountdownUI(snap.status);return;
-}
-if(!snap.round||!Number.isFinite(Number(snap.round.nextDrawAt))){
-state=snap;state.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};saveState(false);return;
-}
+if(snap.status!=='OPEN'){roundLeft=ROUND_SECONDS;updateCountdownUI(snap.status);return;}
+if(!snap.round||!Number.isFinite(Number(snap.round.nextDrawAt))){state=snap;state.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};saveState(false);return;}
 const due=Number(snap.round.nextDrawAt);
 roundLeft=Math.max(0,Math.ceil((due-Date.now())/1000));
 if(due<=Date.now()){settleAndAdvanceRound(snap.issue,due);return;}
@@ -1096,23 +1068,18 @@ if(document.getElementById('appView').style.display==='block')render();
 }
 }
 
-window.addEventListener('storage',e=>{
-if(e.key===STORAGE_KEY)onExternalChange();
-});
+window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)onExternalChange();});
 syncChannel?.addEventListener('message',onExternalChange);
 LotteryCloud.subscribe(()=>{
 lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
 if(document.getElementById('appView').style.display==='block')render();
 });
-LotteryCloud.pull().then(()=>{
-if(document.getElementById('appView').style.display==='block')render();
-}).catch(()=>{});
+LotteryCloud.pull().then(()=>{if(document.getElementById('appView').style.display==='block')render();}).catch(()=>{});
 setInterval(()=>{
 onExternalChange();
 if(!LotteryCloud.isPushing())LotteryCloud.pull().catch(()=>{});
 },2500);
 
-/* 页面初始化 */
 refreshCaptcha();
 switchAuthTab('reg');
 
