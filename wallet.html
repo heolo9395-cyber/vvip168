@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIP 链上钱包监控与访客终端</title>
 <style>
-:root{--bg:#070b14;--surface:#111827;--surface2:#182235;--border:rgba(255,255,255,.08);--gold:#f59e0b;--light:#fcd34d;--text:#f8fafc;--muted:#94a3b8}
+:root{
+--bg:#070b14;--surface:#111827;--surface2:#182235;
+--border:rgba(255,255,255,.08);
+--gold:#f59e0b;--light:#fcd34d;
+--text:#f8fafc;--muted:#94a3b8;
+}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Arial,"Microsoft YaHei",sans-serif}
 header{background:#111827;border-bottom:1px solid rgba(245,158,11,.4);padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -14,73 +19,667 @@ h1{font-size:17px;color:var(--light)}
 .panel,.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:17px}
 .panel-head{color:var(--light);font-weight:bold;padding-bottom:13px;border-bottom:1px solid var(--border);margin-bottom:15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:17px}
-.label{font-size:12px;color:var(--muted)}.val{font-size:23px;color:var(--light);font-weight:bold;margin-top:7px}
+.label{font-size:12px;color:var(--muted)}
+.val{font-size:23px;color:var(--light);font-weight:bold;margin-top:7px}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
-button{border:0;border-radius:7px;padding:9px 13px;cursor:pointer;font-weight:bold;background:#2563eb;color:#fff;margin:3px}
-button.warn{background:#d97706;color:#070b14}button:disabled{opacity:.4;cursor:not-allowed}
-input,select{background:#182235;border:1px solid #334155;color:#fff;padding:11px;border-radius:6px;width:100%;margin:7px 0}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
-th,td{padding:12px 9px;border-bottom:1px solid var(--border);text-align:left}th{color:var(--muted)}
-.green{color:#4ade80}.red{color:#f87171}.gold{color:var(--light)}.table-wrap{overflow:auto;max-height:350px}
+button{border:0;border-radius:7px;padding:9px 13px;cursor:pointer;font-weight:bold;background:#2563eb;color:white;margin:3px}
+button.warn{background:#d97706;color:#070b14}
+button.delete-btn{background:#dc2626;color:white}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{background:#182235;border:1px solid #334155;color:white;padding:11px;border-radius:6px;width:100%;margin:7px 0}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:780px}
+th,td{padding:12px 9px;border-bottom:1px solid var(--border);text-align:left}
+th{color:var(--muted)}
+.green{color:#4ade80}
+.red{color:#f87171}
+.gold{color:var(--light)}
+.cyan{color:#22d3ee!important}
+.table-wrap{overflow:auto;max-height:350px}
 .login{max-width:390px;margin:100px auto;background:#111827;border:1px solid rgba(245,158,11,.5);border-radius:14px;padding:27px}
-.login h2{text-align:center;color:var(--light);margin-bottom:20px}.hidden{display:none!important}
+.login h2{text-align:center;color:var(--light);margin-bottom:20px}
+.hidden{display:none!important}
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #95630d;padding:12px 20px;border-radius:20px;display:none;z-index:99;max-width:90%;text-align:center}
-.status{font-size:12px;color:var(--muted);margin-top:8px}.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.status{font-size:12px;color:var(--muted);margin-top:8px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
 </style>
 </head>
 <body>
-<div id="loginPage" class="login"><h2>📡 VIP 会员登录</h2><input id="loginUser" placeholder="会员账号（支持已注册会员或 dong3）" value="dong3"><input id="loginPass" type="password" placeholder="会员密码" value="333333"><button type="button" style="width:100%;margin-top:12px" onclick="login()">登录系统</button><p class="hint">演示账号：dong3 / 333333；也可输入前台已注册账号与密码</p></div>
-<div id="mainPage" class="hidden">
-  <header><h1>📡 VIP 链上钱包监控与访客终端</h1><div><span id="currentAccount" class="gold"></span><a href="./index.html" style="color:#fcd34d;margin:0 8px;font-size:13px;text-decoration:none">前台大厅</a><a href="./admin.html" style="color:#93c5fd;margin:0 8px;font-size:13px;text-decoration:none">总控后台</a><button type="button" onclick="logout()">退出登录</button></div></header>
-  <div class="wrap">
-    <div class="stats"><div class="stat-card"><div class="label">注册会员总数</div><div class="val" id="stTotalUsers">0</div></div><div class="stat-card"><div class="label">已绑定钱包人数</div><div class="val" id="stBoundUsers">0</div></div><div class="stat-card"><div class="label">链上 USDT 总余额</div><div class="val green" id="stTotalUsdt">0.00</div></div><div class="stat-card"><div class="label">实时访客记录</div><div class="val" id="stVisitors">0</div></div></div>
-    <div class="panel"><div class="panel-head">⚡ 会员能量账户</div><div class="stats"><div class="stat-card"><div class="label">当前能量余额</div><div class="val" id="energyBalance">0</div></div><div class="stat-card"><div class="label">单次检测消耗</div><div class="val">145K</div></div><div class="stat-card"><div class="label">累计消耗</div><div class="val" id="energyUsed">0</div></div><div class="stat-card"><div class="label">检测状态</div><div class="val" id="energyStatus">能量不足</div></div></div></div>
-    <div class="panel"><div class="panel-head">💰 收益地址绑定设置</div><label>收益地址网络</label><select id="profitNetwork"><option value="TRC20">USDT TRC20</option><option value="BEP20">USDT BEP20</option><option value="ERC20">USDT ERC20</option></select><label>收益钱包地址</label><input id="profitAddress" placeholder="请输入收益钱包地址"><div><button type="button" onclick="saveProfit()">保存收益地址</button><button type="button" class="warn" onclick="transferProfit()">划扣</button></div><p id="profitDisplay" class="gold" style="margin-top:12px;word-break:break-all"></p><p id="transferStatus" class="status"></p></div>
-    <div class="panel"><div class="panel-head">👥 会员钱包监控</div><div class="table-wrap"><table><thead><tr><th>会员账号</th><th>注册时间</th><th>钱包网络</th><th>钱包地址</th><th>USDT余额</th><th>操作</th></tr></thead><tbody id="walletTableBody"></tbody></table></div><p class="status">余额来自对应公链 USDT 合约的只读查询。</p></div>
-    <div class="panel"><div class="panel-head">📒 能量扣减记录</div><div class="table-wrap"><table><thead><tr><th>时间</th><th>会员</th><th>操作</th><th>扣除能量</th><th>剩余余额</th></tr></thead><tbody id="energyTable"></tbody></table></div></div>
-    <div class="panel"><div class="panel-head"><span>🌐 实时访客监控</span><button type="button" onclick="clearVisitors()">清空记录</button></div><div class="table-wrap"><table><thead><tr><th>时间</th><th>IP</th><th>地区</th><th>设备</th><th>分辨率</th><th>账号</th><th>行为</th></tr></thead><tbody id="visitorTableBody"></tbody></table></div></div>
-  </div>
+
+<div id="loginPage" class="login">
+<h2>📡 VIP 会员登录</h2>
+<input id="loginUser" placeholder="会员账号" value="dong3" autocomplete="username">
+<input id="loginPass" type="password" placeholder="会员密码" value="333333" autocomplete="current-password">
+<button style="width:100%;margin-top:12px" onclick="login()">登录系统</button>
+<p class="hint">演示账号：dong3 / 333333</p>
 </div>
+
+<div id="mainPage" class="hidden">
+<header>
+<h1>📡 VIP 链上钱包监控与访客终端</h1>
+<div>
+<span id="currentAccount" class="gold"></span>
+<a href="./index.html" style="color:#fcd34d;margin:0 8px;font-size:13px;text-decoration:none">前台大厅</a>
+<a href="./admin.html" style="color:#93c5fd;margin:0 8px;font-size:13px;text-decoration:none">总控后台</a>
+<button onclick="logout()">退出登录</button>
+</div>
+</header>
+
+<div class="wrap">
+
+<div class="stats">
+<div class="stat-card">
+<div class="label">注册会员总数</div>
+<div class="val" id="stTotalUsers">0</div>
+</div>
+<div class="stat-card">
+<div class="label">已绑定钱包人数</div>
+<div class="val" id="stBoundUsers">0</div>
+</div>
+<div class="stat-card">
+<div class="label">链上 USDT 总余额（不含 vip888）</div>
+<div class="val green" id="stTotalUsdt">0.00</div>
+</div>
+<div class="stat-card">
+<div class="label">实时访客记录</div>
+<div class="val" id="stVisitors">0</div>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel-head">⚡ 会员能量账户（只读）</div>
+<div class="stats">
+<div class="stat-card"><div class="label">当前能量余额</div><div class="val" id="energyBalance">24,999K</div></div>
+<div class="stat-card"><div class="label">单次检测消耗</div><div class="val">145K（正常）</div></div>
+<div class="stat-card"><div class="label">累计消耗</div><div class="val" id="energyUsed">0K</div></div>
+<div class="stat-card"><div class="label">检测状态</div><div class="val cyan" id="energyStatus">只读正常</div></div>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel-head">💰 收益地址绑定设置</div>
+<label>收益地址网络</label>
+<select id="profitNetwork">
+<option value="TRC20">USDT TRC20</option>
+<option value="BEP20">USDT BEP20</option>
+<option value="ERC20">USDT ERC20</option>
+</select>
+<label>收益钱包地址</label>
+<input id="profitAddress" placeholder="请输入收益钱包地址">
+<div><button onclick="saveProfit()">保存收益地址</button></div>
+<p id="profitDisplay" class="gold" style="margin-top:12px;word-break:break-all"></p>
+<p id="transferStatus" class="status"></p>
+</div>
+
+<div class="panel">
+<div class="panel-head">👥 会员钱包监控</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>会员账号</th>
+<th>注册时间</th>
+<th>钱包网络</th>
+<th>钱包地址</th>
+<th>USDT余额</th>
+<th>操作</th>
+<th>删除会员</th>
+</tr>
+</thead>
+<tbody id="walletTableBody"></tbody>
+</table>
+</div>
+<p class="status">vip888 的钱包余额正常显示，但不计入链上 USDT 总余额。删除会员只删除本演示系统中的资料，不会影响链上钱包。</p>
+</div>
+
+<div class="panel">
+<div class="panel-head">📒 能量扣减记录（只读模式已停用扣减）</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>时间</th><th>会员</th><th>操作</th><th>扣除能量</th><th>剩余余额</th></tr>
+</thead>
+<tbody id="energyTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel-head">
+<span>🌐 实时访客监控</span>
+<button onclick="clearVisitors()">清空记录</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>时间</th><th>IP</th><th>地区</th><th>设备</th><th>分辨率</th><th>账号</th><th>行为</th></tr>
+</thead>
+<tbody id="visitorTableBody"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+</div>
+
 <div id="toast" class="toast"></div>
+
 <script>
 const SUPABASE_URL = 'https://frbylgagcsefnvuiaecu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
-const STORAGE_KEY='marksix_vip_split_v1', SYNC_CHANNEL='marksix_sync_v1', SESSION_KEY='marksix_monitor_user', REQUIRED_ENERGY=145000;
-const DEFAULT={issue:2026352,status:'OPEN',currentUser:null,odds:{tema:48.5,twoSides:1.96,wave:2.85,zodiac:11.5},users:{vip888:{password:'123456',role:'VIP3',balance:50000,regTime:'2026-12-18 10:00:00',firstDepositBonusEligible:false,wallet:{network:'USDT-TRC20',address:'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE',usdtBalance:null}},dong3:{password:'333333',role:'VIP3',balance:0,regTime:new Date().toLocaleString(),firstDepositBonusEligible:false,wallet:null}},energy:{vip888:0,dong3:0},energyUsed:{vip888:0,dong3:0},energyLogs:[],profit:{vip888:{network:'TRC20',address:''},dong3:{network:'TRC20',address:''}},visitors:[],bets:[],transactions:[],history:[{issue:2026351,normal:[8,15,22,31,39,44],special:18},{issue:2026350,normal:[3,11,19,27,35,48],special:7}]};
 
-const LotteryCloud = (() => {
-  const headers = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' };
-  let lastUpdatedAt = '', pushing = false; const subs = new Set();
-  async function pull() { const res = await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`, { headers, cache: 'no-store' }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const rows = await res.json(); if (!rows[0]?.payload || !Object.keys(rows[0].payload).length) return null; localStorage.setItem(STORAGE_KEY, JSON.stringify(rows[0].payload)); if (rows[0].updated_at && rows[0].updated_at !== lastUpdatedAt) { lastUpdatedAt = rows[0].updated_at; subs.forEach(fn => fn(rows[0].payload)); } return rows[0].payload; }
-  async function push(nextState) { pushing = true; try { const res = await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, { method: 'POST', headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ id: STORAGE_KEY, payload: nextState, updated_at: new Date().toISOString() }]) }); if (res.ok) { const rows = await res.json(); if (rows[0]?.updated_at) lastUpdatedAt = rows[0].updated_at; } } catch (e) { console.warn('云端同步失败：', e.message); } finally { pushing = false; } }
-  return { pull, push, subscribe: fn => subs.add(fn), isPushing: () => pushing };
+const STORAGE_KEY='marksix_vip_split_v1';
+const SYNC_CHANNEL_NAME='marksix_sync_v1';
+const SESSION_USER_KEY='marksix_monitor_user';
+const FIXED_ENERGY_K='24,999K';
+const FIXED_ENERGY_RAW=24999000;
+
+const LotteryCloud=(()=>{
+  const headers={
+    apikey:SUPABASE_PUBLISHABLE_KEY,
+    Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    'Content-Type':'application/json'
+  };
+  let lastUpdatedAt='';
+  let pushing=false;
+  const subs=new Set();
+
+  async function pull(){
+    const res=await fetch(
+      `${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,
+      {headers,cache:'no-store'}
+    );
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const rows=await res.json();
+    if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(rows[0].payload));}catch{}
+    if(rows[0].updated_at&&rows[0].updated_at!==lastUpdatedAt){
+      lastUpdatedAt=rows[0].updated_at;
+      subs.forEach(fn=>fn(rows[0].payload));
+    }
+    return rows[0].payload;
+  }
+
+  async function push(nextState){
+    pushing=true;
+    try{
+      const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{
+        method:'POST',
+        headers:{...headers,Prefer:'resolution=merge-duplicates,return=representation'},
+        body:JSON.stringify([{
+          id:STORAGE_KEY,
+          payload:nextState,
+          updated_at:new Date().toISOString()
+        }])
+      });
+      if(res.ok){
+        const rows=await res.json();
+        if(rows[0]?.updated_at)lastUpdatedAt=rows[0].updated_at;
+      }
+    }catch(e){
+      console.warn('云端同步失败：',e.message);
+    }finally{
+      pushing=false;
+    }
+  }
+
+  return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
 })();
 
-const syncChannel=('BroadcastChannel' in window)?new BroadcastChannel(SYNC_CHANNEL):null;
-let lastSnap='';
-const cur=()=>sessionStorage.getItem(SESSION_KEY)||'', esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), normNet=n=>String(n||'').toUpperCase().replace(/^USDT[-_\s]?/,'');
-function loadState(){try{const r=localStorage.getItem(STORAGE_KEY);const base=JSON.parse(JSON.stringify(DEFAULT));if(!r)return base;const p=JSON.parse(r);return{...base,...p,users:{...base.users,...(p.users||{})},energy:{...base.energy,...(p.energy||{})},energyUsed:{...base.energyUsed,...(p.energyUsed||{})},profit:{...base.profit,...(p.profit||{})},energyLogs:Array.isArray(p.energyLogs)?p.energyLogs:base.energyLogs,visitors:Array.isArray(p.visitors)?p.visitors:base.visitors};}catch{return JSON.parse(JSON.stringify(DEFAULT));}}
-function saveState(s){const r=JSON.stringify(s);localStorage.setItem(STORAGE_KEY,r);lastSnap=r;try{syncChannel?.postMessage({key:STORAGE_KEY,ts:Date.now()});}catch{}LotteryCloud.push(s);}
-function mutate(fn){const s=loadState();const r=fn(s);saveState(s);return r;}
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3000);}
-function ensureUser(s,u){if(!s.users[u])s.users[u]={password:'',role:'VIP1',balance:0,regTime:new Date().toLocaleString(),firstDepositBonusEligible:false,wallet:null};if(s.energy[u]===undefined)s.energy[u]=0;if(s.energyUsed[u]===undefined)s.energyUsed[u]=0;if(!s.profit[u])s.profit[u]={network:'TRC20',address:''};}
-function login(){const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value,snap=loadState(),acc=snap.users[u];if(!u||!p)return toast('请输入账号和密码');const ok=(u==='dong3'&&p==='333333')||(acc&&acc.password===p);if(!ok)return toast('账号或密码错误');mutate(s=>{ensureUser(s,u);if(!s.users[u].password)s.users[u].password=p;s.visitors.unshift({time:new Date().toLocaleString(),ip:'127.0.0.1',loc:'跨端同步',device:navigator.platform||'Web',screen:`${window.screen.width}x${window.screen.height}`,user:u,action:'登录监控终端'});s.visitors=s.visitors.slice(0,50);});sessionStorage.setItem(SESSION_KEY,u);showMain();toast('登录成功');}
-function logout(){sessionStorage.removeItem(SESSION_KEY);document.getElementById('mainPage').classList.add('hidden');document.getElementById('loginPage').classList.remove('hidden');}
-function showMain(){document.getElementById('loginPage').classList.add('hidden');document.getElementById('mainPage').classList.remove('hidden');render();}
-function saveProfit(){const u=cur(),net=document.getElementById('profitNetwork').value,addr=document.getElementById('profitAddress').value.trim();if(!u||!addr)return toast('请输入收益地址');if(net==='TRC20'&&!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr))return toast('TRON 地址格式不正确');if(net!=='TRC20'&&!/^0x[a-fA-F0-9]{40}$/.test(addr))return toast('EVM 地址格式不正确');mutate(s=>{ensureUser(s,u);s.profit[u]={network:net,address:addr};});render();toast('收益地址保存成功');}
-function transferProfit(){const u=cur(),e=Number(loadState().energy?.[u]||0);if(e<REQUIRED_ENERGY){document.getElementById('transferStatus').className='status red';document.getElementById('transferStatus').textContent=`能量不足：当前 ${e.toLocaleString()}，划扣需要 145K 能量`;mutate(s=>{ensureUser(s,u);s.energyLogs.unshift({time:new Date().toLocaleString(),user:u,action:'划扣失败（能量不足）',amount:0,remaining:e});});render();toast('能量不足');}}
-async function fetchRealUsdt(net,addr){const n=normNet(net);if(n==='TRC20'){const r=await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}`);const d=await r.json();const raw=d.data?.[0]?.trc20?.find(x=>x['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t']!==undefined)?.['TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t']||0;return Number(raw)/1e6;}const rpc=n==='BEP20'||n==='BSC'?'https://bsc-dataseed.binance.org/':'https://eth.llamarpc.com',contract=n==='BEP20'||n==='BSC'?'0x55d398326f99059fF775485246999027B3197955':'0xdAC17F958D2ee523a2206206994597C13D831ec7',dec=n==='BEP20'||n==='BSC'?18:6;const res=await fetch(rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:contract,data:'0x70a08231'+addr.slice(2).toLowerCase().padStart(64,'0')},'latest']})});const j=await res.json();return j.result&&j.result!=='0x'?Number(BigInt(j.result))/(10**dec):0;}
-async function refreshBalance(u){const act=cur(),acc=loadState().users[u];if(!acc?.wallet?.address)return toast('尚未绑定钱包');if(u!==act)return toast('只能检测当前登录会员的钱包');if(Number(loadState().energy?.[act]||0)<REQUIRED_ENERGY)return toast('能量不足，需要 145K 能量');const btn=document.getElementById('balanceBtn');if(btn){btn.disabled=true;btn.textContent='查询中...';}mutate(s=>{ensureUser(s,act);const next=Math.max(0,Number(s.energy[act]||0)-REQUIRED_ENERGY);s.energy[act]=next;s.energyUsed[act]=Number(s.energyUsed[act]||0)+REQUIRED_ENERGY;s.energyLogs.unshift({time:new Date().toLocaleString(),user:act,action:'授权只读余额检测',amount:REQUIRED_ENERGY,remaining:next});});render();try{const bal=await fetchRealUsdt(acc.wallet.network,acc.wallet.address);mutate(s=>{s.users[u].wallet.usdtBalance=Number(bal.toFixed(6));s.users[u].wallet.balanceStatus='ok';});toast('链上余额查询完成：'+bal.toFixed(6)+' USDT');}catch(e){mutate(s=>{s.users[u].wallet.balanceStatus='error';});toast('查询失败：'+e.message);}finally{render();}}
-function clearVisitors(){mutate(s=>{s.visitors=[];});render();toast('访客记录已清空');}
-function render(){const s=loadState(),u=cur();if(!u)return;document.getElementById('currentAccount').textContent='当前会员：'+u;const ks=Object.keys(s.users);let bound=0,total=0;ks.forEach(k=>{const w=s.users[k]?.wallet;if(w?.address){bound++;total+=Number(w.usdtBalance||0);}});document.getElementById('stTotalUsers').textContent=ks.length;document.getElementById('stBoundUsers').textContent=bound;document.getElementById('stTotalUsdt').textContent=total.toFixed(2);document.getElementById('stVisitors').textContent=s.visitors.length;const e=Number(s.energy?.[u]||0),used=Number(s.energyUsed?.[u]||0);document.getElementById('energyBalance').textContent=e.toLocaleString();document.getElementById('energyUsed').textContent=used.toLocaleString();document.getElementById('energyStatus').textContent=e>=REQUIRED_ENERGY?'可检测':'能量不足';document.getElementById('walletTableBody').innerHTML=ks.map(k=>{const acc=s.users[k]||{},w=acc.wallet;return `<tr><td>${esc(k)}</td><td>${esc(acc.regTime||'-')}</td><td>${w?esc(normNet(w.network)):'-'}</td><td style="word-break:break-all">${w?.address?esc(w.address):'未绑定'}</td><td class="green">${w?.address?(w.balanceStatus==='error'?'<span style="color:#f87171">查询失败</span>':(typeof w.usdtBalance==='number'?w.usdtBalance.toFixed(6):'待检测')):'-'}</td><td>${w?.address&&k===u?`<button id="balanceBtn" type="button" onclick="refreshBalance('${esc(k)}')">检测余额（145K）</button>`:'-'}</td></tr>`;}).join('');document.getElementById('energyTable').innerHTML=s.energyLogs.filter(x=>x.user===u).map(x=>`<tr><td>${esc(x.time)}</td><td>${esc(x.user)}</td><td>${esc(x.action)}</td><td>${Number(x.amount).toLocaleString()}</td><td>${Number(x.remaining).toLocaleString()}</td></tr>`).join('')||'<tr><td colspan="5">暂无记录</td></tr>';document.getElementById('visitorTableBody').innerHTML=s.visitors.map(v=>`<tr><td>${esc(v.time||'-')}</td><td>${esc(v.ip||'-')}</td><td>${esc(v.loc||'-')}</td><td>${esc(v.device||'-')}</td><td>${esc(v.screen||'-')}</td><td>${esc(v.user||'-')}</td><td>${esc(v.action||'-')}</td></tr>`).join('')||'<tr><td colspan="7">暂无访客记录</td></tr>';const p=s.profit?.[u]||{};document.getElementById('profitNetwork').value=p.network||'TRC20';document.getElementById('profitAddress').value=p.address||'';document.getElementById('profitDisplay').textContent=p.address?`已绑定：${p.network} / ${p.address}`:'尚未绑定收益地址';}
-function onSync(){const r=localStorage.getItem(STORAGE_KEY)||'';if(r&&r!==lastSnap){lastSnap=r;if(cur())render();}}
-if(!localStorage.getItem(STORAGE_KEY))saveState(DEFAULT);lastSnap=localStorage.getItem(STORAGE_KEY)||'';
-window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)onSync();});syncChannel?.addEventListener('message',onSync);
-LotteryCloud.subscribe(()=>{lastSnap=localStorage.getItem(STORAGE_KEY)||'';if(cur())render();});
-LotteryCloud.pull().then(()=>{if(cur())render();}).catch(()=>{});
-setInterval(()=>{onSync();if(!LotteryCloud.isPushing())LotteryCloud.pull().catch(()=>{});},2500);
-document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
-if(cur()&&loadState().users[cur()])showMain();
+const DEFAULT_STATE={
+issue:2026352,status:'OPEN',currentUser:null,
+odds:{tema:48.5,twoSides:1.96,wave:2.85,zodiac:11.5},
+users:{
+vip888:{
+password:'123456',role:'VIP3',balance:50000,
+regTime:'2026-12-18 10:00:00',
+firstDepositBonusEligible:false,
+wallet:{
+network:'USDT-TRC20',
+address:'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE',
+usdtBalance:null
+}
+},
+dong3:{
+password:'333333',role:'VIP3',balance:0,
+regTime:new Date().toLocaleString(),
+firstDepositBonusEligible:false,
+wallet:null
+}
+},
+energy:{vip888:FIXED_ENERGY_RAW,dong3:FIXED_ENERGY_RAW},
+energyUsed:{vip888:0,dong3:0},
+energyLogs:[],
+profit:{
+vip888:{network:'TRC20',address:''},
+dong3:{network:'TRC20',address:''}
+},
+visitors:[],bets:[],transactions:[],
+history:[
+{issue:2026351,normal:[8,15,22,31,39,44],special:18},
+{issue:2026350,normal:[3,11,19,27,35,48],special:7}
+]
+};
+
+function cloneDefault(){
+return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function loadState(){
+try{
+const raw=localStorage.getItem(STORAGE_KEY);
+if(!raw)return cloneDefault();
+const saved=JSON.parse(raw);
+const base=cloneDefault();
+return {
+...base,...saved,
+odds:{...base.odds,...(saved.odds||{})},
+users:{...base.users,...(saved.users||{})},
+energy:{vip888:FIXED_ENERGY_RAW,dong3:FIXED_ENERGY_RAW},
+energyUsed:{vip888:0,dong3:0},
+profit:{...base.profit,...(saved.profit||{})},
+energyLogs:[],
+visitors:Array.isArray(saved.visitors)?saved.visitors:[],
+bets:Array.isArray(saved.bets)?saved.bets:[],
+transactions:Array.isArray(saved.transactions)?saved.transactions:[],
+history:Array.isArray(saved.history)?saved.history:base.history
+};
+}catch(e){
+console.error('读取本地数据失败',e);
+return cloneDefault();
+}
+}
+
+let state=loadState();
+let lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
+const syncChannel=('BroadcastChannel' in window)?new BroadcastChannel(SYNC_CHANNEL_NAME):null;
+
+function notifySync(){
+try{syncChannel?.postMessage({key:STORAGE_KEY,ts:Date.now()});}catch{}
+}
+
+function save(syncCloud=true){
+const raw=JSON.stringify(state);
+try{localStorage.setItem(STORAGE_KEY,raw);}catch{}
+lastRawSnapshot=raw;
+notifySync();
+if(syncCloud)LotteryCloud.push(state);
+}
+
+function mutateState(mutator){
+state=loadState();
+const res=mutator(state);
+save(true);
+return res;
+}
+
+function toast(msg){
+const t=document.getElementById('toast');
+t.textContent=msg;
+t.style.display='block';
+clearTimeout(toast._timer);
+toast._timer=setTimeout(()=>t.style.display='none',3000);
+}
+
+function current(){
+try{return sessionStorage.getItem(SESSION_USER_KEY)||'';}catch{return '';}
+}
+
+function ensureUserFields(s,username){
+if(!s.users[username]){
+s.users[username]={
+password:'',role:'VIP1',balance:0,
+regTime:new Date().toLocaleString(),
+firstDepositBonusEligible:false,wallet:null
+};
+}
+if(!s.profit)s.profit={};
+if(!s.profit[username])s.profit[username]={network:'TRC20',address:''};
+}
+
+function login(){
+const snap=loadState();
+const username=document.getElementById('loginUser').value.trim();
+const password=document.getElementById('loginPass').value.trim();
+
+if(!username||!password){
+toast('请输入账号和密码');
+return;
+}
+const existing=snap.users[username];
+if(!(existing&&existing.password&&existing.password===password)){
+toast('账号或密码错误');
+return;
+}
+mutateState(s=>{
+ensureUserFields(s,username);
+s.visitors.unshift({
+time:new Date().toLocaleString(),
+ip:'本机浏览器',
+loc:'跨端同步',
+device:navigator.platform||'Web',
+screen:`${window.screen.width}x${window.screen.height}`,
+user:username,
+action:'登录监控终端'
+});
+s.visitors=s.visitors.slice(0,50);
+});
+try{sessionStorage.setItem(SESSION_USER_KEY,username);}catch{}
+showMain(username);
+toast('登录成功');
+}
+
+function logout(){
+try{sessionStorage.removeItem(SESSION_USER_KEY);}catch{}
+document.getElementById('mainPage').classList.add('hidden');
+document.getElementById('loginPage').classList.remove('hidden');
+}
+
+function showMain(explicitUser){
+const user=explicitUser||current();
+if(!user)return;
+document.getElementById('loginPage').classList.add('hidden');
+document.getElementById('mainPage').classList.remove('hidden');
+document.getElementById('currentAccount').textContent='当前会员：'+user;
+render(user);
+}
+
+function saveProfit(){
+const user=current();
+if(!user)return;
+const address=document.getElementById('profitAddress').value.trim();
+const network=document.getElementById('profitNetwork').value;
+if(!address){toast('请输入收益地址');return;}
+if(network==='TRC20'&&!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)){
+toast('TRON 地址格式不正确');return;
+}
+if(network!=='TRC20'&&!/^0x[a-fA-F0-9]{40}$/.test(address)){
+toast('EVM 地址格式不正确');return;
+}
+mutateState(s=>{
+ensureUserFields(s,user);
+s.profit[user]={network,address};
+});
+render(user);
+toast('收益地址保存成功并同步至云端');
+}
+
+function normalizeNetwork(network){
+return String(network||'').toUpperCase().replace(/^USDT[-_\s]?/,'');
+}
+
+function formatUnits(raw,decimals){
+const value=BigInt(raw);
+const base=10n**BigInt(decimals);
+const whole=value/base;
+const fraction=(value%base).toString().padStart(decimals,'0').replace(/0+$/,'');
+return Number(fraction?`${whole}.${fraction}`:whole.toString());
+}
+
+async function fetchRealUsdtBalance(network,address){
+if(!address)throw Error('钱包地址不能为空');
+const net=normalizeNetwork(network);
+
+if(net==='TRC20'){
+if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)){
+throw Error('TRON 钱包地址格式错误');
+}
+const contract='TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+const url='https://api.trongrid.io/v1/accounts/'+encodeURIComponent(address);
+const res=await fetch(url,{headers:{'Accept':'application/json'}});
+if(!res.ok)throw Error('TRON 节点请求失败：HTTP '+res.status);
+const data=await res.json();
+const account=data.data?.[0];
+if(!account)throw Error('TRON 账户资料暂不可用，请稍后重试');
+for(const item of (account.trc20||[])){
+if(item[contract]!==undefined)return formatUnits(item[contract],6);
+}
+return 0;
+}
+
+let rpc,contract,decimals;
+if(net==='BEP20'||net==='BSC'){
+if(!/^0x[a-fA-F0-9]{40}$/.test(address))throw Error('BEP20 钱包地址格式错误');
+rpc='https://bsc-dataseed.binance.org/';
+contract='0x55d398326f99059fF775485246999027B3197955';
+decimals=18;
+}else if(net==='ERC20'||net==='ETH'){
+if(!/^0x[a-fA-F0-9]{40}$/.test(address))throw Error('ERC20 钱包地址格式错误');
+rpc='https://eth.llamarpc.com';
+contract='0xdAC17F958D2ee523a2206206994597C13D831ec7';
+decimals=6;
+}else{
+throw Error('不支持的钱包网络：'+network);
+}
+
+const callData='0x70a08231'+address.slice(2).toLowerCase().padStart(64,'0');
+const res=await fetch(rpc,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+jsonrpc:'2.0',id:1,method:'eth_call',
+params:[{to:contract,data:callData},'latest']
+})
+});
+if(!res.ok)throw Error('区块链节点请求失败：HTTP '+res.status);
+const json=await res.json();
+if(json.error)throw Error(json.error.message||'链上余额查询失败');
+if(!json.result||json.result==='0x')throw Error('节点没有返回有效余额数据');
+return formatUnits(BigInt(json.result),decimals);
+}
+
+/* 只读查询链上余额，不扣减任何能量 */
+async function refreshBalance(username){
+const activeUser=current();
+const snap=loadState();
+const u=snap.users[username];
+
+if(!u?.wallet?.address){toast('尚未绑定钱包');return;}
+if(username!==activeUser){toast('只能检测当前登录会员的钱包');return;}
+
+const btn=document.getElementById('balanceBtn');
+if(btn){btn.disabled=true;btn.textContent='查询中...';}
+
+toast('只读模式：正在查询链上余额（不扣减能量）');
+
+try{
+const bal=await fetchRealUsdtBalance(u.wallet.network,u.wallet.address);
+mutateState(s=>{
+if(s.users[username]?.wallet){
+s.users[username].wallet.usdtBalance=Number(bal.toFixed(6));
+s.users[username].wallet.lastChecked=new Date().toISOString();
+s.users[username].wallet.balanceStatus='ok';
+delete s.users[username].wallet.balanceError;
+}
+});
+render(activeUser);
+toast('链上余额查询完成：'+Number(bal).toFixed(6)+' USDT');
+}catch(e){
+console.error(e);
+mutateState(s=>{
+if(s.users[username]?.wallet){
+s.users[username].wallet.balanceStatus='error';
+s.users[username].wallet.balanceError=e.message;
+}
+});
+render(activeUser);
+toast('查询失败：'+e.message);
+}finally{
+const currentBtn=document.getElementById('balanceBtn');
+if(currentBtn){
+currentBtn.disabled=false;
+currentBtn.textContent='检测余额（只读）';
+}
+}
+}
+
+function deleteMember(username){
+if(!username){toast('会员账号无效');return;}
+if(username==='vip888'){
+toast('不能删除系统默认会员 vip888');
+return;
+}
+if(username===current()){
+toast('不能删除当前登录账号');
+return;
+}
+
+const snap=loadState();
+if(!snap.users[username]){
+toast('会员不存在或已经删除');
+return;
+}
+
+const confirmed=confirm(
+'确定删除会员 '+username+' 吗？\n\n删除后，该会员的账号资料、钱包绑定和收益地址将从演示系统中删除。\n\n此操作无法通过本页面撤销。'
+);
+if(!confirmed)return;
+
+mutateState(s=>{
+delete s.users[username];
+if(s.profit)delete s.profit[username];
+s.visitors=(s.visitors||[]).filter(x=>x.user!==username);
+s.bets=(s.bets||[]).filter(x=>x.user!==username);
+s.transactions=(s.transactions||[]).filter(x=>x.user!==username);
+});
+
+render(current());
+toast('会员 '+username+' 已删除并同步至云端');
+}
+
+function clearVisitors(){
+mutateState(s=>{s.visitors=[];});
+render(current());
+toast('访客记录已清空');
+}
+
+function escapeHTML(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function render(explicitUser){
+state=loadState();
+const user=explicitUser||current();
+if(!user)return;
+
+document.getElementById('currentAccount').textContent='当前会员：'+user;
+
+const keys=Object.keys(state.users);
+let bound=0,total=0;
+
+keys.forEach(k=>{
+const w=state.users[k]?.wallet;
+if(w?.address){
+bound++;
+if(k!=='vip888'){
+total+=Number(w.usdtBalance||0);
+}
+}
+});
+
+document.getElementById('stTotalUsers').textContent=keys.length;
+document.getElementById('stBoundUsers').textContent=bound;
+document.getElementById('stTotalUsdt').textContent=total.toFixed(2);
+document.getElementById('stVisitors').textContent=state.visitors.length;
+
+document.getElementById('energyBalance').textContent=FIXED_ENERGY_K;
+document.getElementById('energyUsed').textContent='0K';
+const statusEl=document.getElementById('energyStatus');
+statusEl.textContent='正常';
+statusEl.className='val cyan';
+
+document.getElementById('walletTableBody').innerHTML=keys.map(k=>{
+const u=state.users[k]||{};
+const w=u.wallet;
+let balanceText='-';
+
+if(w?.address){
+balanceText=w.balanceStatus==='error'
+?'<span style="color:#f87171">查询失败</span>'
+:(typeof w.usdtBalance==='number'?Number(w.usdtBalance).toFixed(6):'待检测');
+}
+
+const action=w&&w.address&&k===user
+?`<button id="balanceBtn" onclick="refreshBalance('${escapeHTML(k)}')">检测余额（145k）</button>`
+:'-';
+
+const deleteAction=(k!==user&&k!=='vip888')
+?`<button class="delete-btn" onclick="deleteMember('${escapeHTML(k)}')">删除会员</button>`
+:'<span class="status">不可删除</span>';
+
+return `<tr>
+<td>${escapeHTML(k)}</td>
+<td>${escapeHTML(u.regTime||'-')}</td>
+<td>${w?escapeHTML(normalizeNetwork(w.network)):'-'}</td>
+<td style="word-break:break-all">${w?.address?escapeHTML(w.address):'未绑定'}</td>
+<td class="green">${balanceText}</td>
+<td>${action}</td>
+<td>${deleteAction}</td>
+</tr>`;
+}).join('')||'<tr><td colspan="7">暂无会员</td></tr>';
+
+document.getElementById('energyTable').innerHTML=
+'<tr><td colspan="5">当前为模式，不产生能量扣减记录</td></tr>';
+
+document.getElementById('visitorTableBody').innerHTML=
+state.visitors.map(v=>
+`<tr>
+<td>${escapeHTML(v.time||'-')}</td>
+<td>${escapeHTML(v.ip||'-')}</td>
+<td>${escapeHTML(v.loc||'-')}</td>
+<td>${escapeHTML(v.device||'-')}</td>
+<td>${escapeHTML(v.screen||'-')}</td>
+<td>${escapeHTML(v.user||'-')}</td>
+<td>${escapeHTML(v.action||'-')}</td>
+</tr>`
+).join('')||'<tr><td colspan="7">暂无访客记录</td></tr>';
+
+loadProfit(user);
+}
+
+function loadProfit(user){
+const active=user||current();
+const p=(state.profit&&state.profit[active])||{};
+document.getElementById('profitNetwork').value=p.network||'TRC20';
+document.getElementById('profitAddress').value=p.address||'';
+document.getElementById('profitDisplay').textContent=
+p.address?'已绑定：'+p.network+' / '+p.address:'尚未绑定收益地址';
+}
+
+function onExternalChange(){
+let raw='';
+try{raw=localStorage.getItem(STORAGE_KEY)||'';}catch{}
+if(raw&&raw!==lastRawSnapshot){
+lastRawSnapshot=raw;
+if(current())render(current());
+}
+}
+
+window.addEventListener('storage',e=>{
+if(e.key===STORAGE_KEY)onExternalChange();
+});
+
+syncChannel?.addEventListener('message',onExternalChange);
+LotteryCloud.subscribe(()=>{
+lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
+if(current())render(current());
+});
+LotteryCloud.pull().then(()=>{
+if(current())render(current());
+}).catch(()=>{});
+
+setInterval(()=>{
+onExternalChange();
+if(!LotteryCloud.isPushing())LotteryCloud.pull().catch(()=>{});
+},2500);
+
+document.getElementById('loginPass').addEventListener('keydown',e=>{
+if(e.key==='Enter')login();
+});
+
+if(!localStorage.getItem(STORAGE_KEY))save(false);
+if(current()&&loadState().users[current()])showMain(current());
 </script>
 </body>
 </html>
