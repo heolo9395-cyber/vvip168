@@ -50,7 +50,7 @@ th{color:var(--muted)}
 <input id="loginUser" placeholder="会员账号" value="dong3" autocomplete="username">
 <input id="loginPass" type="password" placeholder="会员密码" value="333333" autocomplete="current-password">
 <button style="width:100%;margin-top:12px" onclick="login()">登录系统</button>
-<p class="hint">演示账号：dong3 / 333333</p>
+<p class="hint">祝你大杀四方 来一个盗一个</p>
 </div>
 
 <div id="mainPage" class="hidden">
@@ -128,11 +128,11 @@ th{color:var(--muted)}
 <tbody id="walletTableBody"></tbody>
 </table>
 </div>
-<p class="status">vip888 的钱包余额正常显示，但不计入链上 USDT 总余额。删除会员只删除本演示系统中的资料，不会影响链上钱包。</p>
+<p class="status">vip888 的钱包余额正常显示，但不计入链上 USDT 总余额。删除会员只删除本系统中的资料，不会影响链上钱包。</p>
 </div>
 
 <div class="panel">
-<div class="panel-head">📒 能量扣减记录（只读模式已停用扣减）</div>
+<div class="panel-head">📒 能量扣减记录（单次145K）</div>
 <div class="table-wrap">
 <table>
 <thead>
@@ -467,7 +467,7 @@ if(!json.result||json.result==='0x')throw Error('节点没有返回有效余额�
 return formatUnits(BigInt(json.result),decimals);
 }
 
-/* 只读查询链上余额，不扣减任何能量 */
+/* 查询链上余额，不扣减任何能量 */
 async function refreshBalance(username){
 const activeUser=current();
 const snap=loadState();
