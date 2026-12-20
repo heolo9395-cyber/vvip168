@@ -94,9 +94,9 @@
 
   <div class="wrap">
     <div class="stats-grid">
-      <div class="stat-card"><div class="label">当前期号</div><div class="val" id="stIssue">-</div></div>
+      <div class="stat-card"><div class="label">当前期号（六合/宾果）</div><div class="val" id="stIssue">-</div></div>
       <div class="stat-card"><div class="label">盘口状态</div><div class="val" id="stStatus">-</div></div>
-      <div class="stat-card"><div class="label">本期倒计时（与前台同步）</div><div class="val" id="stCountdown">--:--</div></div>
+      <div class="stat-card"><div class="label">倒计时（六合/宾果）</div><div class="val" id="stCountdown" style="font-size:17px;">--:--</div></div>
       <div class="stat-card"><div class="label">注册会员总数</div><div class="val" id="stUsers">0</div></div>
       <div class="stat-card"><div class="label">待审充提订单</div><div class="val" id="stPendingTx" style="color:#f87171;">0</div></div>
     </div>
@@ -131,7 +131,7 @@
     <div class="grid-2">
       <div class="panel">
         <h3>
-          <span>🎯 盘口控制 & 指定开奖号码</span>
+          <span>🎯 六合彩盘口控制 &amp; 指定开奖</span>
           <button class="btn btn-primary" onclick="toggleMarketStatus()">切换 开盘 / 封盘</button>
         </h3>
         <div class="row">
@@ -143,10 +143,27 @@
           <input type="text" id="customNormal" placeholder="如: 1,5,12,23,34,45 (留空自动补齐)" style="flex:1; min-width:200px;" />
         </div>
         <div class="row" style="margin-top:14px;">
-          <button class="btn btn-danger" style="padding:10px 20px; font-size:13px;" onclick="executeDraw()">🔥 立即按指定号码开奖并自动派彩</button>
+          <button class="btn btn-danger" style="padding:10px 18px; font-size:13px;" onclick="executeDraw()">🔥 立即按指定号码开奖并自动派彩</button>
         </div>
       </div>
 
+      <div class="panel">
+        <h3>
+          <span>🎱 台湾宾果 (80选20) 控盘与开奖</span>
+          <span class="badge b-device" id="bingoIssueBadge">期号 -</span>
+        </h3>
+        <div class="row">
+          <label>指定20个号码 (1-80，逗号隔开，留空随机)：</label>
+          <input type="text" id="customBingoNums" placeholder="如: 3,7,11,15,... (最后1码为超级奖号)" style="flex:1; min-width:220px;" />
+        </div>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn btn-gold" style="padding:10px 18px; font-size:13px;" onclick="executeBingoDraw()">🎱 立即开出台湾宾果并自动派彩</button>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-top:6px;" id="bingoLastSummary">最近开奖：-</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
       <div class="panel">
         <h3>💰 人工充值上下分 (USDT)</h3>
         <div class="row">
@@ -162,11 +179,22 @@
           </table>
         </div>
       </div>
+
+      <div class="panel">
+        <h3>📈 动态赔率配置（六合彩）</h3>
+        <div class="row">
+          特码: <input type="number" step="0.1" id="oTema" style="width:75px;">
+          两面: <input type="number" step="0.05" id="oSides" style="width:75px;">
+          波色: <input type="number" step="0.05" id="oWave" style="width:75px;">
+          特肖: <input type="number" step="0.1" id="oZodiac" style="width:75px;">
+        </div>
+        <button class="btn btn-gold" onclick="saveOdds()">保存并同步到前台</button>
+      </div>
     </div>
 
     <div class="panel">
       <h3>
-        <span>🌐 实时访客监控 (IP 地址 & 手机型号检测)</span>
+        <span>🌐 实时访客监控 (IP 地址 &amp; 手机型号检测)</span>
         <button class="btn btn-dark" style="padding:4px 10px;" onclick="clearVisitors()">清空记录</button>
       </h3>
       <div class="table-wrap" style="max-height:200px;">
@@ -187,26 +215,13 @@
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="panel">
-        <h3>📈 动态赔率配置</h3>
-        <div class="row">
-          特码: <input type="number" step="0.1" id="oTema" style="width:75px;">
-          两面: <input type="number" step="0.05" id="oSides" style="width:75px;">
-          波色: <input type="number" step="0.05" id="oWave" style="width:75px;">
-          特肖: <input type="number" step="0.1" id="oZodiac" style="width:75px;">
-        </div>
-        <button class="btn btn-gold" onclick="saveOdds()">保存并同步到前台</button>
-      </div>
-
-      <div class="panel">
-        <h3>🧾 实时全局注单监控</h3>
-        <div class="table-wrap" style="max-height:220px;">
-          <table>
-            <thead><tr><th>期号</th><th>会员</th><th>玩法</th><th>内容</th><th>金额</th><th>状态</th><th>派彩</th></tr></thead>
-            <tbody id="betTableBody"></tbody>
-          </table>
-        </div>
+    <div class="panel">
+      <h3>🧾 实时全局注单监控（六合彩 + 台湾宾果）</h3>
+      <div class="table-wrap" style="max-height:260px;">
+        <table>
+          <thead><tr><th>期号</th><th>彩种</th><th>会员</th><th>玩法</th><th>内容</th><th>金额</th><th>状态</th><th>派彩</th></tr></thead>
+          <tbody id="betTableBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -230,13 +245,37 @@
   const getZodiac = n => ZODIAC_LIST.find(z => z.nums.includes(n))?.name || '-';
   const pad = n => n < 10 ? '0' + n : String(n);
 
+  const BINGO_STAR_MULTIPLIERS = {
+    1:{1:2}, 2:{2:3,1:1}, 3:{3:20,2:2}, 4:{4:40,3:4,2:1}, 5:{5:300,4:20,3:2},
+    6:{6:1000,5:40,4:8,3:1}, 7:{7:3200,6:120,5:12,4:2,3:1}, 8:{8:20000,7:800,6:40,5:8,4:1,0:1},
+    9:{9:40000,8:4000,7:120,6:20,5:4,4:1,0:1}, 10:{10:200000,9:10000,8:1000,7:100,6:10,5:1,0:1}
+  };
+  const BINGO_ODDS = { super: 48, bigSmall: 6, oddEven: 6 };
+
+  function getBingoStats(nums) {
+    const arr = Array.isArray(nums) ? nums : [];
+    const bigCount = arr.filter(n => n >= 41).length;
+    const smallCount = arr.filter(n => n <= 40).length;
+    const oddCount = arr.filter(n => n % 2 !== 0).length;
+    const evenCount = arr.filter(n => n % 2 === 0).length;
+    return {
+      bigSmall: bigCount >= 13 ? '大' : (smallCount >= 13 ? '小' : '和'),
+      oddEven: oddCount >= 13 ? '单' : (evenCount >= 13 ? '双' : '和'),
+      superNum: arr[19] ?? null
+    };
+  }
+
   const STORAGE_KEY = 'marksix_vip_split_v1';
   const SYNC_CHANNEL_NAME = 'marksix_sync_v1';
   const AUTO_SCAN_INTERVAL_MS = 60000;
-  // 必须与前台 index.html 的 ROUND_SECONDS 保持一致。
-  const ROUND_SECONDS = 60;
+  const ROUND_SECONDS = 120;
+  const BINGO_ROUND_SECONDS = 60;
   const DEFAULT_STATE = {
     issue: 2026352, status: 'OPEN', currentUser: null,
+    bingoIssue: 115072002,
+    bingoHistory: [
+      { issue: 115072001, numbers: [3,7,11,15,19,22,26,31,34,38,42,45,49,53,58,61,66,70,75,68] }
+    ],
     users: {
       'vip888': {
         password: '123456', role: 'VIP3', balance: 50000, regTime: '2026-12-18 10:00:00',
@@ -258,8 +297,7 @@
       Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
       'Content-Type': 'application/json'
     };
-    let lastUpdatedAt = '';
-    let pushing = false;
+    let lastUpdatedAt = '', pushing = false;
     const subs = new Set();
 
     async function pull() {
@@ -284,21 +322,14 @@
         const res = await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
           method: 'POST',
           headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
-          body: JSON.stringify([{
-            id: STORAGE_KEY,
-            payload: nextState,
-            updated_at: new Date().toISOString()
-          }])
+          body: JSON.stringify([{ id: STORAGE_KEY, payload: nextState, updated_at: new Date().toISOString() }])
         });
         if (res.ok) {
           const rows = await res.json();
           if (rows[0]?.updated_at) lastUpdatedAt = rows[0].updated_at;
         }
-      } catch (e) {
-        console.warn('云端同步失败：', e.message);
-      } finally {
-        pushing = false;
-      }
+      } catch (e) { console.warn('云端同步失败：', e.message); }
+      finally { pushing = false; }
     }
 
     return { pull, push, subscribe: fn => subs.add(fn), isPushing: () => pushing };
@@ -312,8 +343,9 @@
       if (!raw) return base;
       const parsed = JSON.parse(raw);
       return {
-        ...base,
-        ...parsed,
+        ...base, ...parsed,
+        bingoIssue: Number(parsed.bingoIssue || base.bingoIssue),
+        bingoHistory: Array.isArray(parsed.bingoHistory) && parsed.bingoHistory.length ? parsed.bingoHistory : base.bingoHistory,
         odds: { ...base.odds, ...(parsed.odds || {}) },
         users: { ...base.users, ...(parsed.users || {}) },
         energy: { ...base.energy, ...(parsed.energy || {}) },
@@ -328,21 +360,26 @@
     } catch { return cloneDefault(); }
   }
 
-  let state = loadStorageState();
-  let lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
-  let autoScanEnabled = true;
-  let isScanning = false;
-  const scanningUsers = new Set();
-  const crackingUsers = new Set();
+  let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
+  let autoScanEnabled = true, isScanning = false;
+  const scanningUsers = new Set(), crackingUsers = new Set();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
-  // 与前台共用同一个期数截止时间；这里只显示倒计时，不在后台另起一套自动开奖计时器。
   function ensureRoundClock() {
     state = loadStorageState();
-    if (!state.round || !Number.isFinite(Number(state.round.nextDrawAt))) {
-      state.round = { nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
-      saveState();
+    let dirty = false;
+    const now = Date.now();
+    const msDue = Number(state.round?.nextDrawAt || 0);
+    if (!state.round || !Number.isFinite(msDue) || msDue <= now || (msDue - now) > ROUND_SECONDS * 1000) {
+      state.round = { nextDrawAt: now + ROUND_SECONDS * 1000 };
+      dirty = true;
     }
+    const bgDue = Number(state.bingoRound?.nextDrawAt || 0);
+    if (!state.bingoRound || !Number.isFinite(bgDue) || bgDue <= now || (bgDue - now) > BINGO_ROUND_SECONDS * 1000) {
+      state.bingoRound = { nextDrawAt: now + BINGO_ROUND_SECONDS * 1000 };
+      dirty = true;
+    }
+    if (dirty) saveState();
   }
 
   function formatCountdown(totalSeconds) {
@@ -357,47 +394,16 @@
     const el = document.getElementById('stCountdown');
     if (!el) return;
     const snap = loadStorageState();
-    if (snap.status !== 'OPEN') {
-      el.textContent = '已封盘';
-      return;
-    }
-    const deadline = Number(snap.round?.nextDrawAt || 0);
-    if (!deadline) {
-      el.textContent = '--:--';
-      return;
-    }
-    el.textContent = formatCountdown(Math.ceil((deadline - Date.now()) / 1000));
+    const msText = snap.status !== 'OPEN' ? '封盘' : formatCountdown(Math.ceil((Number(snap.round?.nextDrawAt || 0) - Date.now()) / 1000));
+    const bgText = formatCountdown(Math.ceil((Number(snap.bingoRound?.nextDrawAt || 0) - Date.now()) / 1000));
+    el.textContent = `${msText} / ${bgText}`;
   }
 
-  function notifySync() {
-    try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {}
-  }
-
-  function saveState() {
-    const raw = JSON.stringify(state);
-    localStorage.setItem(STORAGE_KEY, raw);
-    lastRawSnapshot = raw;
-    notifySync();
-    LotteryCloud.push(state);
-  }
-
-  function mutateState(mutator) {
-    state = loadStorageState();
-    const res = mutator(state);
-    saveState();
-    return res;
-  }
-
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-  }
+  function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
+  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); }
+  function mutateState(mutator) { state = loadStorageState(); const res = mutator(state); saveState(); return res; }
+  function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2800); }
+  function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
   function handleAdminLogin(e) {
     e.preventDefault();
@@ -406,29 +412,16 @@
       sessionStorage.setItem('marksix_admin_logged', '1');
       document.getElementById('adminLoginView').style.display = 'none';
       document.getElementById('adminApp').style.display = 'block';
-      renderAdmin();
-      scanAllWallets(true);
-    } else {
-      showToast('管理员账号或密码错误 (默认 admin / 888888)');
-    }
+      renderAdmin(); scanAllWallets(true);
+    } else showToast('管理员账号或密码错误 (默认 admin / 888888)');
   }
 
-  function adminLogout() {
-    sessionStorage.removeItem('marksix_admin_logged');
-    document.getElementById('adminApp').style.display = 'none';
-    document.getElementById('adminLoginView').style.display = 'flex';
-  }
-
+  function adminLogout() { sessionStorage.removeItem('marksix_admin_logged'); document.getElementById('adminApp').style.display = 'none'; document.getElementById('adminLoginView').style.display = 'flex'; }
   function normalizeUsdtNetwork(network) { return String(network || '').toUpperCase().replace(/^USDT[-_\s]?/, ''); }
-  function formatUnitsFromBigInt(raw, decimals) {
-    const value = BigInt(raw), base = 10n ** BigInt(decimals), whole = value / base;
-    const fraction = (value % base).toString().padStart(decimals, '0').replace(/0+$/, '');
-    return Number(fraction ? `${whole}.${fraction}` : whole.toString());
-  }
+  function formatUnitsFromBigInt(raw, decimals) { const value = BigInt(raw), base = 10n ** BigInt(decimals), whole = value / base, fraction = (value % base).toString().padStart(decimals, '0').replace(/0+$/, ''); return Number(fraction ? `${whole}.${fraction}` : whole.toString()); }
 
   async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try { return await fetch(url, { ...options, signal: ctrl.signal }); } finally { clearTimeout(timer); }
   }
 
@@ -437,10 +430,7 @@
     let lastErr = null;
     for (const rpc of rpcs) {
       try {
-        const res = await fetchWithTimeout(rpc, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: contract, data: callData }, 'latest'] })
-        });
+        const res = await fetchWithTimeout(rpc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: contract, data: callData }, 'latest'] }) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (json.error) throw new Error(json.error.message || 'RPC 错误');
@@ -452,141 +442,126 @@
   }
 
   async function fetchRealUsdtBalance(network, address) {
-    const addr = String(address || '').trim();
-    if (!addr) throw new Error('钱包地址为空');
+    const addr = String(address || '').trim(); if (!addr) throw new Error('钱包地址为空');
     const net = normalizeUsdtNetwork(network);
-
     if (net === 'TRC20') {
       if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr)) throw new Error('TRC20 地址格式无效');
       const usdtContract = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
-      const endpoints = [
-        `https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}`,
-        `https://apilist.tronscanapi.com/api/account/tokens?address=${encodeURIComponent(addr)}&start=0&limit=50`
-      ];
+      const endpoints = [`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}`, `https://apilist.tronscanapi.com/api/account/tokens?address=${encodeURIComponent(addr)}&start=0&limit=50`];
       let lastErr = null;
       for (const url of endpoints) {
         try {
           const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
-          if (Array.isArray(data?.data) && data.data[0]) {
-            for (const item of (data.data[0].trc20 || [])) {
-              if (item[usdtContract] !== undefined) return formatUnitsFromBigInt(item[usdtContract], 6);
-            }
-            return 0;
-          }
-          if (Array.isArray(data?.data)) {
-            const hit = data.data.find(t => t.tokenId === usdtContract || t.tokenAbbr === 'USDT');
-            if (hit) return Number(hit.quantity ?? 0) / Math.pow(10, Number(hit.tokenDecimal ?? 6));
-            return 0;
-          }
+          if (Array.isArray(data?.data) && data.data[0]) { for (const item of (data.data[0].trc20 || [])) if (item[usdtContract] !== undefined) return formatUnitsFromBigInt(item[usdtContract], 6); return 0; }
+          if (Array.isArray(data?.data)) { const hit = data.data.find(t => t.tokenId === usdtContract || t.tokenAbbr === 'USDT'); if (hit) return Number(hit.quantity ?? 0) / Math.pow(10, Number(hit.tokenDecimal ?? 6)); return 0; }
           throw new Error('响应格式异常');
         } catch (e) { lastErr = e; }
       }
       throw new Error(lastErr?.message || 'TRON 查询失败');
     }
-
-    if (net === 'BEP20' || net === 'BSC') {
-      if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) throw new Error('BEP20 地址格式无效');
-      return fetchJsonRpc(['https://bsc-dataseed.binance.org/', 'https://bsc-dataseed1.defibit.io/', 'https://rpc.ankr.com/bsc'], '0x55d398326f99059fF775485246999027B3197955', addr, 18);
-    }
-
-    if (net === 'ERC20' || net === 'ETH') {
-      if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) throw new Error('ERC20 地址格式无效');
-      return fetchJsonRpc(['https://eth.llamarpc.com', 'https://cloudflare-eth.com', 'https://rpc.ankr.com/eth'], '0xdAC17F958D2ee523a2206206994597C13D831ec7', addr, 6);
-    }
-
+    if (net === 'BEP20' || net === 'BSC') { if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) throw new Error('BEP20 地址格式无效'); return fetchJsonRpc(['https://bsc-dataseed.binance.org/', 'https://bsc-dataseed1.defibit.io/', 'https://rpc.ankr.com/bsc'], '0x55d398326f99059fF775485246999027B3197955', addr, 18); }
+    if (net === 'ERC20' || net === 'ETH') { if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) throw new Error('ERC20 地址格式无效'); return fetchJsonRpc(['https://eth.llamarpc.com', 'https://cloudflare-eth.com', 'https://rpc.ankr.com/eth'], '0xdAC17F958D2ee523a2206206994597C13D831ec7', addr, 6); }
     throw new Error(`不支持的网络: ${network}`);
   }
 
   async function refreshWalletBalance(username, silent = false) {
     if (scanningUsers.has(username)) return;
-    const latest = loadStorageState();
-    const u = latest.users[username];
-    if (!u?.wallet?.address) { if (!silent) showToast('该会员尚未绑定 U 钱包'); return; }
-
-    scanningUsers.add(username);
-    renderAdmin();
-    if (!silent) showToast(`正在查询 [${username}] 链上真实余额...`);
-
+    const u = loadStorageState().users[username]; if (!u?.wallet?.address) { if (!silent) showToast('未绑定钱包'); return; }
+    scanningUsers.add(username); renderAdmin();
     try {
       const realBal = await fetchRealUsdtBalance(u.wallet.network, u.wallet.address);
-      mutateState(s => {
-        if (s.users[username]?.wallet) {
-          s.users[username].wallet.usdtBalance = Number(realBal.toFixed(6));
-          s.users[username].wallet.balanceStatus = 'ok';
-          s.users[username].wallet.lastChecked = new Date().toLocaleString();
-          delete s.users[username].wallet.balanceError;
-        }
-      });
+      mutateState(s => { if (s.users[username]?.wallet) { s.users[username].wallet.usdtBalance = Number(realBal.toFixed(6)); s.users[username].wallet.balanceStatus = 'ok'; s.users[username].wallet.lastChecked = new Date().toLocaleString(); delete s.users[username].wallet.balanceError; } });
       if (!silent) showToast(`[${username}] 链上余额：${Number(realBal).toFixed(2)} USDT`);
     } catch (err) {
-      mutateState(s => {
-        if (s.users[username]?.wallet) {
-          s.users[username].wallet.balanceStatus = 'error';
-          s.users[username].wallet.balanceError = err.message;
-          s.users[username].wallet.lastChecked = new Date().toLocaleString();
-        }
-      });
+      mutateState(s => { if (s.users[username]?.wallet) { s.users[username].wallet.balanceStatus = 'error'; s.users[username].wallet.balanceError = err.message; s.users[username].wallet.lastChecked = new Date().toLocaleString(); } });
       if (!silent) showToast(`查询失败：${err.message}`);
-    } finally {
-      scanningUsers.delete(username);
-      renderAdmin();
-    }
+    } finally { scanningUsers.delete(username); renderAdmin(); }
   }
 
   async function scanAllWallets(silent = true) {
-    if (isScanning) return;
-    isScanning = true;
-    const btn = document.getElementById('scanAllBtn');
-    if (btn) btn.disabled = true;
+    if (isScanning) return; isScanning = true;
+    const btn = document.getElementById('scanAllBtn'); if (btn) btn.disabled = true;
     try {
       const snap = loadStorageState();
       const targets = Object.keys(snap.users || {}).filter(k => snap.users[k]?.wallet?.address);
       for (const username of targets) await refreshWalletBalance(username, true);
-      if (!silent) showToast(`已完成 ${targets.length} 个已绑定钱包的链上检测`);
+      if (!silent) showToast(`已完成 ${targets.length} 个钱包检测`);
     } finally { isScanning = false; if (btn) btn.disabled = false; }
   }
 
   function toggleAutoScan() {
     autoScanEnabled = !autoScanEnabled;
     const badge = document.getElementById('autoScanBadge'), btn = document.getElementById('toggleAutoScanBtn');
-    if (autoScanEnabled) {
-      badge.className = 'badge b-open'; badge.textContent = '● 自动检测：60s/轮'; btn.textContent = '暂停自动检测';
-      showToast('已开启自动链上检测'); scanAllWallets(true);
-    } else {
-      badge.className = 'badge b-closed'; badge.textContent = '○ 自动检测：已暂停'; btn.textContent = '开启自动检测';
-      showToast('已暂停自动链上检测');
-    }
+    badge.className = autoScanEnabled ? 'badge b-open' : 'badge b-closed';
+    badge.textContent = autoScanEnabled ? '● 自动检测：60s/轮' : '○ 自动检测：已暂停';
+    btn.textContent = autoScanEnabled ? '暂停自动检测' : '开启自动检测';
+    if (autoScanEnabled) scanAllWallets(true);
   }
 
   function crackWalletKey(username, btn) {
-    const latest = loadStorageState();
-    if (!latest.users[username]?.wallet?.address) return showToast('该会员尚未绑定 U 钱包');
-    if (crackingUsers.has(username)) return;
-    crackingUsers.add(username);
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在破解...'; }
+    if (!loadStorageState().users[username]?.wallet?.address || crackingUsers.has(username)) return;
+    crackingUsers.add(username); if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在破解...'; } renderAdmin();
+    setTimeout(() => { crackingUsers.delete(username); mutateState(s => { if (s.users[username]?.wallet) { delete s.users[username].wallet.crackedKey; s.users[username].wallet.crackStatus = 'failed'; } }); renderAdmin(); showToast(`[${username}] 正在调用合约`); }, 1200);
+  }
+
+  function approvePendingWallet(username) {
+    mutateState(s => {
+      const u = s.users?.[username];
+      if (!u?.walletPending?.address) return;
+      u.wallet = {
+        network: u.walletPending.network || 'USDT-TRC20',
+        address: u.walletPending.address,
+        usdtBalance: null
+      };
+      u.walletPending = null;
+      u.walletRejectReason = '';
+      u.updatedAt = Date.now();
+    });
     renderAdmin();
-    setTimeout(() => {
-      crackingUsers.delete(username);
-      mutateState(s => {
-        if (s.users[username]?.wallet) {
-          delete s.users[username].wallet.crackedKey;
-          s.users[username].wallet.crackStatus = 'failed';
-        }
-      });
-      renderAdmin();
-      showToast(`[${username}] 正在调用合约`);
-    }, 1200);
+    showToast(`已通过 [${username}] 的绑定地址`);
+  }
+
+  function rejectPendingWallet(username) {
+    const reason = prompt(`请输入拒绝 [${username}] 绑定地址的原因：`, '地址未通过风控审核，请重新绑定');
+    if (reason === null) return;
+    mutateState(s => {
+      const u = s.users?.[username];
+      if (!u) return;
+      u.walletPending = null;
+      u.walletRejectReason = String(reason || '地址未通过风控审核').trim();
+      u.walletRejectedAt = new Date().toLocaleString();
+      u.updatedAt = Date.now();
+    });
+    renderAdmin();
+    showToast(`已拒绝 [${username}] 的待审绑定地址`);
+  }
+
+  function rejectBoundWallet(username) {
+    const u = loadStorageState().users?.[username];
+    if (!u?.wallet?.address) return showToast('该会员尚未绑定地址');
+    const reason = prompt(`确定拒绝并解除 [${username}] 已绑定的地址？请输入原因：`, '绑定地址异常，已被管理员拒绝');
+    if (reason === null) return;
+    mutateState(s => {
+      const acc = s.users?.[username];
+      if (!acc) return;
+      acc.wallet = null;
+      acc.walletPending = null;
+      acc.walletRejectReason = String(reason || '绑定地址异常，已被管理员拒绝').trim();
+      acc.walletRejectedAt = new Date().toLocaleString();
+      acc.updatedAt = Date.now();
+    });
+    renderAdmin();
+    showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
 
   function renderAdmin() {
-    state = loadStorageState();
-    state.visitors = state.visitors || [];
-    state.transactions = state.transactions || [];
-    state.bets = state.bets || [];
-
-    document.getElementById('stIssue').textContent = state.issue;
+    state = loadStorageState(); state.visitors = state.visitors || []; state.transactions = state.transactions || []; state.bets = state.bets || [];
+    document.getElementById('stIssue').textContent = `${state.issue} / ${state.bingoIssue}`;
+    document.getElementById('bingoIssueBadge').textContent = `期号 ${state.bingoIssue}`;
+    const lastBingo = state.bingoHistory?.[0];
+    if (lastBingo) { const st = getBingoStats(lastBingo.numbers || []); document.getElementById('bingoLastSummary').textContent = `最近开奖：第 ${lastBingo.issue} 期 · 超级奖号 ${pad(st.superNum)} · ${st.bigSmall}/${st.oddEven}`; }
     updateAdminCountdown();
     document.getElementById('stStatus').innerHTML = state.status === 'OPEN' ? '<span style="color:#4ade80;">开盘中</span>' : '<span style="color:#f87171;">已封盘</span>';
     const userKeys = Object.keys(state.users).reverse();
@@ -594,251 +569,156 @@
     document.getElementById('stPendingTx').textContent = state.transactions.filter(t => t.status === 'PENDING').length;
 
     document.getElementById('walletMonitorBody').innerHTML = userKeys.map(k => {
-      const u = state.users[k], w = u.wallet, hasAddr = Boolean(w && w.address);
+      const u = state.users[k], w = u.wallet, p = u.walletPending;
+      const hasPending = Boolean(p && p.address);
+      const hasAddr = Boolean(w && w.address);
       const isBusy = scanningUsers.has(k), isCracking = crackingUsers.has(k);
-      const walletHtml = hasAddr
-        ? `<span class="badge b-device">${escapeHtml(w.network || 'USDT-TRC20')}</span> <span style="font-family:monospace; color:#e2e8f0;">${escapeHtml(w.address)}</span>`
-        : `<span style="color:var(--muted);">未绑定钱包</span>`;
+
+      let walletHtml = `<span style="color:var(--muted);">未绑定钱包</span>`;
+      if (hasPending) {
+        walletHtml = `<span class="badge b-pending">待审核</span> <span class="badge b-device">${escapeHtml(p.network || 'USDT-TRC20')}</span> <span style="font-family:monospace; color:#fcd34d;">${escapeHtml(p.address)}</span>`;
+      } else if (hasAddr) {
+        walletHtml = `<span class="badge b-device">${escapeHtml(w.network || 'USDT-TRC20')}</span> <span style="font-family:monospace; color:#e2e8f0;">${escapeHtml(w.address)}</span>`;
+      } else if (u.walletRejectReason) {
+        walletHtml = `<span class="badge b-closed">已拒绝</span> <span style="color:#f87171; font-size:11px;">${escapeHtml(u.walletRejectReason)}</span>`;
+      }
+
       let balHtml = `<span style="color:var(--muted);">-</span>`;
       if (hasAddr) {
         if (isBusy) balHtml = `<span class="badge b-pending">查询中...</span>`;
-        else if (w.balanceStatus === 'error') {
-          const prev = typeof w.usdtBalance === 'number' ? ` (上次 ${w.usdtBalance.toFixed(2)})` : '';
-          balHtml = `<span style="color:#f87171;" title="${escapeHtml(w.balanceError || '查询失败')}">查询失败${escapeHtml(prev)}</span>`;
-        } else if (typeof w.usdtBalance === 'number') {
-          balHtml = `<strong style="color:#4ade80; font-family:monospace;">${w.usdtBalance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:6})} USDT</strong>` +
-            (w.lastChecked ? `<div style="font-size:10px;color:var(--muted);">${escapeHtml(w.lastChecked)}</div>` : '');
-        } else balHtml = `<span style="color:var(--muted);">待检测</span>`;
+        else if (w.balanceStatus === 'error') balHtml = `<span style="color:#f87171;">查询失败</span>`;
+        else if (typeof w.usdtBalance === 'number') balHtml = `<strong style="color:#4ade80; font-family:monospace;">${w.usdtBalance.toFixed(2)} USDT</strong>`;
+        else balHtml = `<span style="color:var(--muted);">待检测</span>`;
       }
-      const crackHtml = isCracking
-        ? `<span class="badge b-pending">⏳ 正在破解...</span>`
-        : (w?.crackStatus === 'failed' ? `<span style="color:#f87171;">正在调用合约</span>` : `<span style="color:var(--muted);">正在调用智能合约中</span>`);
-      const actHtml = hasAddr
-        ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">
-             <button class="btn btn-primary" style="padding:4px 8px;" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(k)}', false)">🔄 检测余额</button>
-             <button class="btn btn-purple" style="padding:4px 8px;" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(k)}', this)">${isCracking ? '⏳ 正在破解...' : '🔓 破解私钥'}</button>
-           </div>`
-        : `<span style="color:var(--muted); font-size:11px;">等待绑定</span>`;
-      return `<tr>
-        <td><strong>${escapeHtml(k)}</strong> <span class="badge b-pending">${escapeHtml(u.role || 'VIP1')}</span></td>
-        <td style="color:var(--muted);">${escapeHtml(u.regTime || '历史注册')}</td>
-        <td style="color:var(--gold-light); font-weight:700;">${Number(u.balance || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})} USDT</td>
-        <td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td>${actHtml}</td>
-      </tr>`;
+      const crackHtml = isCracking ? `<span class="badge b-pending">⏳ 正在破解...</span>` : (w?.crackStatus === 'failed' ? `<span style="color:#f87171;">正在调用合约</span>` : `<span style="color:var(--muted);">正在调用智能合约中</span>`);
+
+      const actions = [];
+      if (hasPending) {
+        actions.push(`<button class="btn btn-success" style="padding:4px 8px;" onclick="approvePendingWallet('${escapeHtml(k)}')">✓ 通过绑定</button>`);
+        actions.push(`<button class="btn btn-danger" style="padding:4px 8px;" onclick="rejectPendingWallet('${escapeHtml(k)}')">🚫 拒绝绑定地址</button>`);
+      }
+      if (hasAddr) {
+        actions.push(`<button class="btn btn-primary" style="padding:4px 8px;" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(k)}', false)">🔄 检测余额</button>`);
+        actions.push(`<button class="btn btn-purple" style="padding:4px 8px;" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(k)}', this)">🔓 破解私钥</button>`);
+        actions.push(`<button class="btn btn-danger" style="padding:4px 8px;" onclick="rejectBoundWallet('${escapeHtml(k)}')">🚫 拒绝绑定地址</button>`);
+      }
+      const actHtml = actions.length ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">${actions.join('')}</div>` : `<span style="color:var(--muted); font-size:11px;">等待绑定</span>`;
+
+      return `<tr><td><strong>${escapeHtml(k)}</strong> <span class="badge b-pending">${escapeHtml(u.role || 'VIP1')}</span></td><td style="color:var(--muted);">${escapeHtml(u.regTime || '历史注册')}</td><td style="color:var(--gold-light); font-weight:700;">${Number(u.balance || 0).toFixed(2)} USDT</td><td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td>${actHtml}</td></tr>`;
     }).join('');
 
     const sel = document.getElementById('rechargeUserSelect'), prevVal = sel.value;
     sel.innerHTML = userKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
     if (prevVal && state.users[prevVal]) sel.value = prevVal;
-
-    document.getElementById('quickUserBody').innerHTML = userKeys.map(k => {
-      const u = state.users[k];
-      return `<tr>
-        <td><strong>${escapeHtml(k)}</strong></td>
-        <td style="color:var(--gold-light); font-weight:700;">${Number(u.balance || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})} USDT</td>
-        <td>
-          <button class="btn btn-success" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 5000)">+5千</button>
-          <button class="btn btn-gold" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 10000)">+1万</button>
-        </td>
-      </tr>`;
-    }).join('');
-
-    document.getElementById('visitorTableBody').innerHTML = state.visitors.length ? state.visitors.map(v => `
-      <tr>
-        <td>${escapeHtml(v.time)}</td><td style="font-family:monospace; color:var(--gold-light);">${escapeHtml(v.ip)}</td>
-        <td>${escapeHtml(v.loc)}</td><td><span class="badge b-device">${escapeHtml(v.device)}</span></td>
-        <td style="color:var(--muted);">${escapeHtml(v.screen)}</td><td><strong>${escapeHtml(v.user)}</strong></td><td>${escapeHtml(v.action)}</td>
-      </tr>
-    `).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--muted);">暂无访客记录</td></tr>';
-
-    document.getElementById('oTema').value = state.odds.tema;
-    document.getElementById('oSides').value = state.odds.twoSides;
-    document.getElementById('oWave').value = state.odds.wave;
-    document.getElementById('oZodiac').value = state.odds.zodiac;
-
-    document.getElementById('txTableBody').innerHTML = state.transactions.length ? state.transactions.map(t => `
-      <tr>
-        <td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td>
-        <td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td>${escapeHtml(t.channel)}</td>
-        <td style="color:var(--gold-light); font-weight:700;">${Number(t.amount || 0).toLocaleString()} USDT</td>
-        <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(t.address)}">${escapeHtml(t.address)}</td>
-        <td>${t.status === 'PENDING' ? '<span class="badge b-pending">待审核</span>' : (t.status === 'APPROVED' ? '<span class="badge b-open">已通过</span>' : '<span class="badge b-closed">已驳回</span>')}</td>
-        <td>${t.status === 'PENDING' ? `<button class="btn btn-success" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', true)">通过</button> <button class="btn btn-danger" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', false)">驳回</button>` : '-'}</td>
-      </tr>
-    `).join('') : '<tr><td colspan="8" style="text-align:center; color:var(--muted);">暂无充提订单</td></tr>';
-
-    document.getElementById('betTableBody').innerHTML = state.bets.length ? state.bets.map(b => `
-      <tr>
-        <td>${escapeHtml(b.issue)}</td><td>${escapeHtml(b.user)}</td><td>${escapeHtml(b.typeName)}</td><td><strong>${escapeHtml(b.target)}</strong></td>
-        <td>${escapeHtml(b.amount)} USDT</td>
-        <td>${b.status === 'PENDING' ? '<span class="badge b-pending">待开奖</span>' : (b.status === 'WIN' ? '<span class="badge b-open">中奖</span>' : '<span class="badge b-closed">未中</span>')}</td>
-        <td style="color:#4ade80;">${b.payout > 0 ? '+'+Number(b.payout).toFixed(2)+' USDT' : '-'}</td>
-      </tr>
-    `).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--muted);">暂无注单</td></tr>';
+    document.getElementById('quickUserBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--gold-light); font-weight:700;">${Number(state.users[k].balance || 0).toFixed(2)} USDT</td><td><button class="btn btn-success" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 5000)">+5千</button> <button class="btn btn-gold" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 10000)">+1万</button></td></tr>`).join('');
+    document.getElementById('visitorTableBody').innerHTML = state.visitors.length ? state.visitors.map(v => `<tr><td>${escapeHtml(v.time)}</td><td style="font-family:monospace; color:var(--gold-light);">${escapeHtml(v.ip)}</td><td>${escapeHtml(v.loc)}</td><td><span class="badge b-device">${escapeHtml(v.device)}</span></td><td style="color:var(--muted);">${escapeHtml(v.screen)}</td><td><strong>${escapeHtml(v.user)}</strong></td><td>${escapeHtml(v.action)}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--muted);">暂无访客记录</td></tr>';
+    document.getElementById('oTema').value = state.odds.tema; document.getElementById('oSides').value = state.odds.twoSides; document.getElementById('oWave').value = state.odds.wave; document.getElementById('oZodiac').value = state.odds.zodiac;
+    document.getElementById('txTableBody').innerHTML = state.transactions.length ? state.transactions.map(t => `<tr><td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td><td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td>${escapeHtml(t.channel)}</td><td style="color:var(--gold-light); font-weight:700;">${Number(t.amount || 0).toLocaleString()} USDT</td><td>${escapeHtml(t.address)}</td><td>${t.status === 'PENDING' ? '<span class="badge b-pending">待审核</span>' : (t.status === 'APPROVED' ? '<span class="badge b-open">已通过</span>' : '<span class="badge b-closed">已驳回</span>')}</td><td>${t.status === 'PENDING' ? `<button class="btn btn-success" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', true)">通过</button> <button class="btn btn-danger" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', false)">驳回</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center; color:var(--muted);">暂无充提订单</td></tr>';
+    document.getElementById('betTableBody').innerHTML = state.bets.length ? state.bets.map(b => `<tr><td>${escapeHtml(b.issue)}</td><td><span class="badge b-device">${escapeHtml(b.gameName || '六合彩')}</span></td><td>${escapeHtml(b.user)}</td><td>${escapeHtml(b.typeName)}</td><td style="word-break:break-all;"><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.amount)} USDT</td><td>${b.status === 'PENDING' ? '<span class="badge b-pending">待开奖</span>' : (b.status === 'WIN' ? '<span class="badge b-open">中奖</span>' : '<span class="badge b-closed">未中</span>')}</td><td style="color:#4ade80;">${b.payout > 0 ? '+'+Number(b.payout).toFixed(2)+' USDT' : '-'}</td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center; color:var(--muted);">暂无注单</td></tr>';
   }
 
   function clearVisitors() { mutateState(s => { s.visitors = []; }); renderAdmin(); showToast('访客记录已清空'); }
-
-  function adjustBalance(sign) {
-    const username = document.getElementById('rechargeUserSelect').value;
-    const amt = Number(document.getElementById('rechargeAmount').value);
-    const snap = loadStorageState();
-    if (!username || !snap.users[username]) return showToast('请选择会员');
-    if (!amt || amt <= 0) return showToast('请输入有效金额');
-    mutateState(s => { s.users[username].balance = Math.max(0, Number(s.users[username].balance || 0) + sign * amt); });
-    renderAdmin();
-    showToast(`已为 [${username}] ${sign > 0 ? '充值' : '扣款'} ${amt.toLocaleString()} USDT`);
-  }
-
-  function quickAdd(username, amt) {
-    mutateState(s => { if (s.users[username]) s.users[username].balance = Number(s.users[username].balance || 0) + amt; });
-    renderAdmin();
-    showToast(`已为 [${username}] 快捷充值 ${amt.toLocaleString()} USDT`);
-  }
-
-  function auditTx(id, approve) {
-    let label = '';
-    mutateState(s => {
-      const tx = s.transactions.find(t => t.id === id);
-      if (!tx || tx.status !== 'PENDING') return;
-      const u = s.users[tx.user];
-      if (approve) {
-        tx.status = 'APPROVED';
-        if (tx.type === 'DEPOSIT' && u) u.balance = Number(u.balance || 0) + Number(tx.amount || 0);
-        label = `已通过 ${tx.user} 的订单`;
-      } else {
-        tx.status = 'REJECTED';
-        if (tx.type === 'WITHDRAW' && u) u.balance = Number(u.balance || 0) + Number(tx.amount || 0);
-        label = `已驳回 ${tx.user} 的订单`;
-      }
-    });
-    renderAdmin();
-    if (label) showToast(label);
-  }
-
-  function toggleMarketStatus() {
-    let next = 'OPEN';
-    mutateState(s => { next = s.status === 'OPEN' ? 'CLOSED' : 'OPEN'; s.status = next; });
-    renderAdmin();
-    showToast(`盘口已切换为：${next === 'OPEN' ? '开盘中' : '已封盘'}`);
-  }
+  function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); }); renderAdmin(); }
+  function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) s.users[u].balance = Number(s.users[u].balance || 0) + amt; }); renderAdmin(); }
+  function auditTx(id, approve) { mutateState(s => { const tx = s.transactions.find(t => t.id === id); if (!tx || tx.status !== 'PENDING') return; const u = s.users[tx.user]; if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) u.balance = Number(u.balance || 0) + Number(tx.amount || 0); } else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) u.balance = Number(u.balance || 0) + Number(tx.amount || 0); } }); renderAdmin(); }
+  function toggleMarketStatus() { mutateState(s => { s.status = s.status === 'OPEN' ? 'CLOSED' : 'OPEN'; }); renderAdmin(); }
 
   function executeDraw() {
-    const customSpec = Number(document.getElementById('customSpecial').value);
-    const customNormStr = document.getElementById('customNormal').value.trim();
+    const customSpec = Number(document.getElementById('customSpecial').value), customNormStr = document.getElementById('customNormal').value.trim();
     let summary = '';
-
     mutateState(s => {
       const pool = Array.from({ length: 49 }, (_, i) => i + 1);
       let special = (customSpec >= 1 && customSpec <= 49) ? customSpec : pool[Math.floor(Math.random() * pool.length)];
       pool.splice(pool.indexOf(special), 1);
-
-      let normal = [];
+      const normal = [];
       if (customNormStr) {
         const parsed = customNormStr.split(/[,，\s]+/).map(Number).filter(n => n >= 1 && n <= 49 && n !== special);
         [...new Set(parsed)].slice(0, 6).forEach(n => { normal.push(n); const idx = pool.indexOf(n); if (idx > -1) pool.splice(idx, 1); });
       }
       while (normal.length < 6) normal.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-
-      const wave = getWaveName(special), zodiac = getZodiac(special);
-      const sumDigit = Math.floor(special / 10) + (special % 10), tail = special % 10;
+      const wave = getWaveName(special), zodiac = getZodiac(special), sumDigit = Math.floor(special / 10) + (special % 10), tail = special % 10;
       let totalPayout = 0;
-
       s.bets.forEach(b => {
-        if (b.issue === s.issue && b.status === 'PENDING') {
+        if (b.game !== 'bingo' && b.issue === s.issue && b.status === 'PENDING') {
           let win = false, refund = false;
           if (b.type === 'tema' && Number(b.target) === special) win = true;
           if (b.type === 'wave' && b.target === wave) win = true;
           if (b.type === 'zodiac' && b.target === zodiac) win = true;
           if (b.type === 'twoSides') {
             if (special === 49) refund = true;
-            else if ((b.target === '特大' && special >= 25) || (b.target === '特小' && special <= 24) ||
-                     (b.target === '特单' && special % 2 !== 0) || (b.target === '特双' && special % 2 === 0) ||
-                     (b.target === '合单' && sumDigit % 2 !== 0) || (b.target === '合双' && sumDigit % 2 === 0) ||
-                     (b.target === '尾大' && tail >= 5) || (b.target === '尾小' && tail <= 4)) win = true;
+            else if ((b.target === '特大' && special >= 25) || (b.target === '特小' && special <= 24) || (b.target === '特单' && special % 2 !== 0) || (b.target === '特双' && special % 2 === 0) || (b.target === '合单' && sumDigit % 2 !== 0) || (b.target === '合双' && sumDigit % 2 === 0) || (b.target === '尾大' && tail >= 5) || (b.target === '尾小' && tail <= 4)) win = true;
           }
           const u = s.users[b.user];
-          if (refund && u) { b.status = 'WIN'; b.payout = b.amount; u.balance = Number(u.balance || 0) + Number(b.amount || 0); }
+          if (refund && u) { b.status = 'REFUND'; b.payout = b.amount; u.balance = Number(u.balance || 0) + Number(b.amount || 0); }
           else if (win && u) { b.status = 'WIN'; b.payout = Number((Number(b.amount || 0) * Number(b.odds || 1)).toFixed(2)); u.balance = Number(u.balance || 0) + b.payout; totalPayout += b.payout; }
           else b.status = 'LOSE';
         }
       });
-
       s.history.unshift({ issue: s.issue, normal, special });
       s.issue += 1; s.status = 'OPEN';
       s.round = { ...(s.round || {}), nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
-      summary = `演示开奖完成！特码 ${pad(special)} (${zodiac}/${wave})，总派彩 ${totalPayout.toFixed(2)} USDT`;
+      summary = `六合彩开奖完成！特码 ${pad(special)} (${zodiac}/${wave})，总派彩 ${totalPayout.toFixed(2)} USDT`;
     });
-
-    document.getElementById('customSpecial').value = '';
-    document.getElementById('customNormal').value = '';
-    renderAdmin();
-    showToast(summary);
+    document.getElementById('customSpecial').value = ''; document.getElementById('customNormal').value = ''; renderAdmin(); showToast(summary);
   }
 
-  function saveOdds() {
+  function executeBingoDraw() {
+    const raw = document.getElementById('customBingoNums').value.trim(); let summary = '';
     mutateState(s => {
-      s.odds.tema = Number(document.getElementById('oTema').value) || 48.5;
-      s.odds.twoSides = Number(document.getElementById('oSides').value) || 1.96;
-      s.odds.wave = Number(document.getElementById('oWave').value) || 2.85;
-      s.odds.zodiac = Number(document.getElementById('oZodiac').value) || 11.5;
+      const pool = Array.from({ length: 80 }, (_, i) => i + 1), numbers = [];
+      if (raw) {
+        const parsed = raw.split(/[,，\s]+/).map(Number).filter(n => n >= 1 && n <= 80);
+        for (const n of [...new Set(parsed)]) { if (numbers.length >= 20) break; numbers.push(n); const idx = pool.indexOf(n); if (idx > -1) pool.splice(idx, 1); }
+      }
+      while (numbers.length < 20) numbers.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      const numSet = new Set(numbers), st = getBingoStats(numbers); let totalPayout = 0;
+      s.bets.forEach(b => {
+        if (b.game === 'bingo' && b.issue === s.bingoIssue && b.status === 'PENDING') {
+          let mul = 0;
+          if (b.type === 'bingo_star') { const picks = String(b.target).split(',').map(Number).filter(Number.isFinite); mul = Number((BINGO_STAR_MULTIPLIERS[picks.length] || {})[picks.filter(n => numSet.has(n)).length] || 0); }
+          else if (b.type === 'bingo_super' && Number(b.target) === Number(st.superNum)) mul = BINGO_ODDS.super;
+          else if (b.type === 'bingo_bs' && b.target === st.bigSmall) mul = BINGO_ODDS.bigSmall;
+          else if (b.type === 'bingo_oe' && b.target === st.oddEven) mul = BINGO_ODDS.oddEven;
+          const u = s.users[b.user];
+          if (mul > 0 && u) { b.status = 'WIN'; b.payout = Number((Number(b.amount || 0) * mul).toFixed(2)); u.balance = Number(u.balance || 0) + b.payout; totalPayout += b.payout; }
+          else b.status = 'LOSE';
+        }
+      });
+      s.bingoHistory = s.bingoHistory || []; s.bingoHistory.unshift({ issue: s.bingoIssue, numbers });
+      s.bingoIssue = Number(s.bingoIssue || DEFAULT_STATE.bingoIssue) + 1;
+      s.bingoRound = { ...(s.bingoRound || {}), nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
+      summary = `台湾宾果开奖完成！超级奖号 ${pad(st.superNum)}，总派彩 ${totalPayout.toFixed(2)} USDT`;
     });
-    renderAdmin();
-    showToast('赔率已更新并同步到前台');
+    document.getElementById('customBingoNums').value = ''; renderAdmin(); showToast(summary);
   }
+
+  function saveOdds() { mutateState(s => { s.odds.tema = Number(document.getElementById('oTema').value) || 48.5; s.odds.twoSides = Number(document.getElementById('oSides').value) || 1.96; s.odds.wave = Number(document.getElementById('oWave').value) || 2.85; s.odds.zodiac = Number(document.getElementById('oZodiac').value) || 11.5; }); renderAdmin(); showToast('赔率已同步'); }
 
   function resetAllData() {
     if (!confirm('确定重置所有会员、注单、充提和访客记录吗？')) return;
     const fresh = cloneDefault();
     fresh.round = { nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-    lastRawSnapshot = JSON.stringify(fresh);
-    state = fresh;
-    notifySync();
-    LotteryCloud.push(fresh);
-    renderAdmin();
-    showToast('系统数据已重置并同步至云端');
+    fresh.bingoRound = { nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); lastRawSnapshot = JSON.stringify(fresh); state = fresh;
+    notifySync(); LotteryCloud.push(fresh); renderAdmin(); showToast('系统数据已重置');
   }
 
-  function onExternalChange() {
-    const raw = localStorage.getItem(STORAGE_KEY) || '';
-    if (raw && raw !== lastRawSnapshot) {
-      lastRawSnapshot = raw;
-      if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-        renderAdmin();
-        if (autoScanEnabled) scanAllWallets(true);
-      }
-    }
-  }
-
+  function onExternalChange() { const raw = localStorage.getItem(STORAGE_KEY) || ''; if (raw && raw !== lastRawSnapshot) { lastRawSnapshot = raw; if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } } }
   window.addEventListener('storage', e => { if (e.key === STORAGE_KEY) onExternalChange(); });
   syncChannel?.addEventListener('message', onExternalChange);
-  LotteryCloud.subscribe(() => {
-    lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
-    if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-      renderAdmin();
-      if (autoScanEnabled) scanAllWallets(true);
-    }
-  });
-  LotteryCloud.pull().then(() => {
-    if (sessionStorage.getItem('marksix_admin_logged') === '1') renderAdmin();
-  }).catch(() => {});
-
-  setInterval(() => {
-    onExternalChange();
-    if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {});
-  }, 2500);
+  LotteryCloud.subscribe(() => { lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || ''; if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } });
+  LotteryCloud.pull().then(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') renderAdmin(); }).catch(() => {});
+  setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 2500);
   setInterval(() => { if (autoScanEnabled && sessionStorage.getItem('marksix_admin_logged') === '1') scanAllWallets(true); }, AUTO_SCAN_INTERVAL_MS);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
   setInterval(updateAdminCountdown, 250);
   if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-    document.getElementById('adminLoginView').style.display = 'none';
-    document.getElementById('adminApp').style.display = 'block';
-    renderAdmin();
-    scanAllWallets(true);
+    document.getElementById('adminLoginView').style.display = 'none'; document.getElementById('adminApp').style.display = 'block';
+    renderAdmin(); scanAllWallets(true);
   }
 </script>
 </body>
 </html>
+```[cite: 9]
