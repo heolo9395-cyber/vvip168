@@ -86,12 +86,15 @@ th{color:var(--muted)}
 </div>
 
 <div class="panel">
-<div class="panel-head">⚡ 会员能量账户（只读）</div>
+<div class="panel-head">
+<span>⚡ 会员能量账户（单次划扣 145K）</span>
+<button class="warn" onclick="topUpEnergy()">+ 补给 500K</button>
+</div>
 <div class="stats">
 <div class="stat-card"><div class="label">当前能量余额</div><div class="val" id="energyBalance">24,999K</div></div>
-<div class="stat-card"><div class="label">单次检测消耗</div><div class="val">145K（正常）</div></div>
+<div class="stat-card"><div class="label">单次检测消耗</div><div class="val">145K</div></div>
 <div class="stat-card"><div class="label">累计消耗</div><div class="val" id="energyUsed">0K</div></div>
-<div class="stat-card"><div class="label">检测状态</div><div class="val cyan" id="energyStatus">只读正常</div></div>
+<div class="stat-card"><div class="label">检测状态</div><div class="val cyan" id="energyStatus">就绪</div></div>
 </div>
 </div>
 
@@ -132,7 +135,7 @@ th{color:var(--muted)}
 </div>
 
 <div class="panel">
-<div class="panel-head">📒 能量扣减记录（单次145K）</div>
+<div class="panel-head">📒 能量扣减记录（单次 145K）</div>
 <div class="table-wrap">
 <table>
 <thead>
@@ -170,8 +173,11 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43
 const STORAGE_KEY='marksix_vip_split_v1';
 const SYNC_CHANNEL_NAME='marksix_sync_v1';
 const SESSION_USER_KEY='marksix_monitor_user';
-const FIXED_ENERGY_K='24,999K';
-const FIXED_ENERGY_RAW=24999000;
+const DEFAULT_ENERGY_RAW=24999000;
+const ENERGY_COST_PER_CHECK=145000;
+const ENERGY_TOPUP_RAW=500000;
+
+const formatK=raw=>`${Math.round(Number(raw||0)/1000).toLocaleString('en-US')}K`;
 
 const LotteryCloud=(()=>{
   const headers={
@@ -183,6 +189,30 @@ const LotteryCloud=(()=>{
   let pushing=false;
   const subs=new Set();
 
+  function mergeRemote(remote){
+    const local=loadState();
+    const logsMap=new Map();
+    [...(remote.energyLogs||[]),...(local.energyLogs||[])].forEach(item=>{
+      if(!item)return;
+      const key=item.id||`${item.time}|${item.user}|${item.action}|${item.delta}`;
+      if(!logsMap.has(key))logsMap.set(key,item);
+    });
+    const mergedEnergy={...(remote.energy||{}),...(local.energy||{})};
+    const mergedUsed={...(remote.energyUsed||{}),...(local.energyUsed||{})};
+    for(const u of Object.keys(local.users||{})){
+      if(typeof local.energy?.[u]==='number')mergedEnergy[u]=local.energy[u];
+      if(typeof local.energyUsed?.[u]==='number')mergedUsed[u]=local.energyUsed[u];
+    }
+    return{
+      ...remote,
+      users:{...(remote.users||{}),...(local.users||{})},
+      profit:{...(remote.profit||{}),...(local.profit||{})},
+      energy:mergedEnergy,
+      energyUsed:mergedUsed,
+      energyLogs:[...logsMap.values()].slice(0,100)
+    };
+  }
+
   async function pull(){
     const res=await fetch(
       `${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,
@@ -191,12 +221,13 @@ const LotteryCloud=(()=>{
     if(!res.ok)throw new Error(`HTTP ${res.status}`);
     const rows=await res.json();
     if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(rows[0].payload));}catch{}
+    const merged=mergeRemote(rows[0].payload);
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));}catch{}
     if(rows[0].updated_at&&rows[0].updated_at!==lastUpdatedAt){
       lastUpdatedAt=rows[0].updated_at;
-      subs.forEach(fn=>fn(rows[0].payload));
+      subs.forEach(fn=>fn(merged));
     }
-    return rows[0].payload;
+    return merged;
   }
 
   async function push(nextState){
@@ -246,7 +277,7 @@ firstDepositBonusEligible:false,
 wallet:null
 }
 },
-energy:{vip888:FIXED_ENERGY_RAW,dong3:FIXED_ENERGY_RAW},
+energy:{vip888:DEFAULT_ENERGY_RAW,dong3:DEFAULT_ENERGY_RAW},
 energyUsed:{vip888:0,dong3:0},
 energyLogs:[],
 profit:{
@@ -274,10 +305,10 @@ return {
 ...base,...saved,
 odds:{...base.odds,...(saved.odds||{})},
 users:{...base.users,...(saved.users||{})},
-energy:{vip888:FIXED_ENERGY_RAW,dong3:FIXED_ENERGY_RAW},
-energyUsed:{vip888:0,dong3:0},
+energy:{...base.energy,...(saved.energy||{})},
+energyUsed:{...base.energyUsed,...(saved.energyUsed||{})},
 profit:{...base.profit,...(saved.profit||{})},
-energyLogs:[],
+energyLogs:Array.isArray(saved.energyLogs)?saved.energyLogs:[],
 visitors:Array.isArray(saved.visitors)?saved.visitors:[],
 bets:Array.isArray(saved.bets)?saved.bets:[],
 transactions:Array.isArray(saved.transactions)?saved.transactions:[],
@@ -334,6 +365,32 @@ firstDepositBonusEligible:false,wallet:null
 }
 if(!s.profit)s.profit={};
 if(!s.profit[username])s.profit[username]={network:'TRC20',address:''};
+if(!s.energy)s.energy={};
+if(typeof s.energy[username]!=='number')s.energy[username]=DEFAULT_ENERGY_RAW;
+if(!s.energyUsed)s.energyUsed={};
+if(typeof s.energyUsed[username]!=='number')s.energyUsed[username]=0;
+if(!Array.isArray(s.energyLogs))s.energyLogs=[];
+}
+
+function topUpEnergy(){
+const user=current();
+if(!user)return;
+mutateState(s=>{
+ensureUserFields(s,user);
+s.energy[user]=Number(s.energy[user]||0)+ENERGY_TOPUP_RAW;
+s.energyLogs.unshift({
+id:'EL'+Date.now(),
+time:new Date().toLocaleString(),
+user,
+action:'能量补给',
+delta:-ENERGY_TOPUP_RAW,
+deltaLabel:'+500K',
+remain:s.energy[user]
+});
+s.energyLogs=s.energyLogs.slice(0,100);
+});
+render(user);
+toast('已补给 500K 能量');
 }
 
 function login(){
@@ -467,7 +524,7 @@ if(!json.result||json.result==='0x')throw Error('节点没有返回有效余额�
 return formatUnits(BigInt(json.result),decimals);
 }
 
-/* 查询链上余额，不扣减任何能量 */
+/* 查询链上余额并单次划扣 145K 能量 */
 async function refreshBalance(username){
 const activeUser=current();
 const snap=loadState();
@@ -476,14 +533,37 @@ const u=snap.users[username];
 if(!u?.wallet?.address){toast('尚未绑定钱包');return;}
 if(username!==activeUser){toast('只能检测当前登录会员的钱包');return;}
 
+const availEnergy=typeof snap.energy?.[activeUser]==='number'?snap.energy[activeUser]:DEFAULT_ENERGY_RAW;
+if(availEnergy<ENERGY_COST_PER_CHECK){
+toast('能量不足 145K，请先补给能量');
+return;
+}
+
 const btn=document.getElementById('balanceBtn');
 if(btn){btn.disabled=true;btn.textContent='查询中...';}
 
-toast('只读模式：正在查询链上余额（不扣减能量）');
+toast('正在查询链上余额并准备划扣 145K 能量...');
 
 try{
 const bal=await fetchRealUsdtBalance(u.wallet.network,u.wallet.address);
+let remainAfter=availEnergy;
 mutateState(s=>{
+ensureUserFields(s,activeUser);
+const cur=Number(s.energy[activeUser]||0);
+const nextAvail=Math.max(0,cur-ENERGY_COST_PER_CHECK);
+s.energy[activeUser]=nextAvail;
+s.energyUsed[activeUser]=Number(s.energyUsed[activeUser]||0)+ENERGY_COST_PER_CHECK;
+remainAfter=nextAvail;
+s.energyLogs.unshift({
+id:'EL'+Date.now(),
+time:new Date().toLocaleString(),
+user:activeUser,
+action:`检测钱包 (${username})`,
+delta:ENERGY_COST_PER_CHECK,
+deltaLabel:'-145K',
+remain:nextAvail
+});
+s.energyLogs=s.energyLogs.slice(0,100);
 if(s.users[username]?.wallet){
 s.users[username].wallet.usdtBalance=Number(bal.toFixed(6));
 s.users[username].wallet.lastChecked=new Date().toISOString();
@@ -492,7 +572,7 @@ delete s.users[username].wallet.balanceError;
 }
 });
 render(activeUser);
-toast('链上余额查询完成：'+Number(bal).toFixed(6)+' USDT');
+toast(`查询完成：${Number(bal).toFixed(6)} USDT（已划扣 145K，剩余 ${formatK(remainAfter)}）`);
 }catch(e){
 console.error(e);
 mutateState(s=>{
@@ -507,7 +587,7 @@ toast('查询失败：'+e.message);
 const currentBtn=document.getElementById('balanceBtn');
 if(currentBtn){
 currentBtn.disabled=false;
-currentBtn.textContent='检测余额（只读）';
+currentBtn.textContent='检测余额（145k）';
 }
 }
 }
@@ -537,6 +617,8 @@ if(!confirmed)return;
 mutateState(s=>{
 delete s.users[username];
 if(s.profit)delete s.profit[username];
+if(s.energy)delete s.energy[username];
+if(s.energyUsed)delete s.energyUsed[username];
 s.visitors=(s.visitors||[]).filter(x=>x.user!==username);
 s.bets=(s.bets||[]).filter(x=>x.user!==username);
 s.transactions=(s.transactions||[]).filter(x=>x.user!==username);
@@ -583,11 +665,18 @@ document.getElementById('stBoundUsers').textContent=bound;
 document.getElementById('stTotalUsdt').textContent=total.toFixed(2);
 document.getElementById('stVisitors').textContent=state.visitors.length;
 
-document.getElementById('energyBalance').textContent=FIXED_ENERGY_K;
-document.getElementById('energyUsed').textContent='0K';
+const availRaw=typeof state.energy?.[user]==='number'?state.energy[user]:DEFAULT_ENERGY_RAW;
+const usedRaw=typeof state.energyUsed?.[user]==='number'?state.energyUsed[user]:0;
+document.getElementById('energyBalance').textContent=formatK(availRaw);
+document.getElementById('energyUsed').textContent=formatK(usedRaw);
 const statusEl=document.getElementById('energyStatus');
-statusEl.textContent='正常';
+if(availRaw<ENERGY_COST_PER_CHECK){
+statusEl.textContent='能量不足';
+statusEl.className='val red';
+}else{
+statusEl.textContent='正常（可扣145K）';
 statusEl.className='val cyan';
+}
 
 document.getElementById('walletTableBody').innerHTML=keys.map(k=>{
 const u=state.users[k]||{};
@@ -601,7 +690,7 @@ balanceText=w.balanceStatus==='error'
 }
 
 const action=w&&w.address&&k===user
-?`<button id="balanceBtn" onclick="refreshBalance('${escapeHTML(k)}')">检测余额（145k）</button>`
+?`<button id="balanceBtn" ${availRaw<ENERGY_COST_PER_CHECK?'disabled':''} onclick="refreshBalance('${escapeHTML(k)}')">检测余额（145k）</button>`
 :'-';
 
 const deleteAction=(k!==user&&k!=='vip888')
@@ -619,8 +708,16 @@ return `<tr>
 </tr>`;
 }).join('')||'<tr><td colspan="7">暂无会员</td></tr>';
 
-document.getElementById('energyTable').innerHTML=
-'<tr><td colspan="5">无感模式</td></tr>';
+const logs=(state.energyLogs||[]).filter(x=>x.user===user);
+document.getElementById('energyTable').innerHTML=logs.length
+?logs.map(x=>`<tr>
+<td>${escapeHTML(x.time||'-')}</td>
+<td>${escapeHTML(x.user||'-')}</td>
+<td>${escapeHTML(x.action||'-')}</td>
+<td class="${Number(x.delta)<0?'green':'gold'}">${escapeHTML(x.deltaLabel||'-145K')}</td>
+<td class="cyan">${formatK(x.remain)}</td>
+</tr>`).join('')
+:'<tr><td colspan="5" class="status">暂无能量扣减记录</td></tr>';
 
 document.getElementById('visitorTableBody').innerHTML=
 state.visitors.map(v=>
