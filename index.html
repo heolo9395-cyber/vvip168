@@ -166,8 +166,6 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .bingo-stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .bingo-stat-pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:#cbd5e1}
 .bingo-stat-pill strong{color:var(--gold-light)}
-.bingo-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.bingo-paytable{font-size:11px;color:#cbd5e1;background:rgba(15,23,42,.8);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-top:12px;line-height:1.6}
 .opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .opt-item{padding:14px 10px;border-radius:10px;border:1px solid var(--border);background:#0b1120;text-align:center;cursor:pointer}
 .opt-item.active{border-color:var(--gold);background:rgba(245,158,11,.14)}
@@ -641,7 +639,6 @@ th{color:var(--muted);white-space:nowrap}
     <label>付款截图凭证</label>
     <div class="upload-row">
       <button type="button" class="btn btn-bind" onclick="document.getElementById('txScreenshotInput').click()">📷 上传截图</button>
-      <button type="button" class="btn btn-dark" onclick="runAlbumCheck()">🔍 相册检查</button>
       <span id="txScreenshotName" style="font-size:11px;color:var(--muted)">未选择文件</span>
       <input type="file" id="txScreenshotInput" accept="image/*" style="display:none" onchange="handleScreenshotChange(event)">
     </div>
@@ -985,15 +982,6 @@ function updateDepositReviewTimerUI(){const u=currentUsername(),box=document.get
 setInterval(updateDepositReviewTimerUI,500);
 function resetScreenshotUI(){pendingScreenshotData='';const input=document.getElementById('txScreenshotInput');if(input)input.value='';const nameEl=document.getElementById('txScreenshotName');if(nameEl){nameEl.textContent='未选择文件';nameEl.style.color='var(--muted)';}const prev=document.getElementById('txScreenshotPreview');if(prev)prev.classList.remove('show');const img=document.getElementById('txScreenshotImg');if(img)img.removeAttribute('src');}
 function handleScreenshotChange(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{pendingScreenshotData=String(reader.result||'');document.getElementById('txScreenshotName').textContent=file.name;document.getElementById('txScreenshotImg').src=pendingScreenshotData;document.getElementById('txScreenshotPreview').classList.add('show');};reader.readAsDataURL(file);}
-async function runAlbumCheck(){
-const file=document.getElementById('txScreenshotInput')?.files?.[0];
-if(!file){showToast('请先选择相册图片');document.getElementById('txScreenshotInput')?.click();return;}
-const nameEl=document.getElementById('txScreenshotName');
-if(!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type))return showToast('不支持的图片格式');
-if(file.size>5*1024*1024)return showToast('图片大小不能超过 5MB');
-if(nameEl){nameEl.textContent=`✓ 已通过 · ${(file.size/1024).toFixed(0)} KB`;nameEl.style.color='#4ade80';}
-showToast('相册检查通过');
-}
 function syncTxFormMode(){
 const u=currentUsername(),user=loadState().users?.[u],type=document.getElementById('txType').value,isDeposit=type==='DEPOSIT';
 const channelEl=document.getElementById('txChannel'),addrEl=document.getElementById('txAddr'),chLock=document.getElementById('txChannelLock'),addrLock=document.getElementById('txAddrLock'),hintBox=document.getElementById('withdrawRejectHint'),hintText=document.getElementById('withdrawRejectText');
