@@ -156,7 +156,7 @@
       width: 100%; max-width: 680px; max-height: 88vh; overflow: auto;
       background: var(--surface-solid); border: 1px solid var(--border-gold); border-radius: 16px; padding: 18px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
     .modal-head h4 { color: var(--gold-light); font-size: 15px; }
     .modal-card img { width: 100%; border-radius: 10px; display: block; border: 1px solid var(--border); }
 
@@ -326,6 +326,26 @@
 
     <div class="panel">
       <h3>
+        <span>🖼️ 会员相册查看</span>
+        <span class="badge b-device" id="albumMemberCount">0 位会员</span>
+      </h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>会员名字</th>
+              <th>凭证数量</th>
+              <th>最新提交时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="memberAlbumBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>
         <span>🌐 实时访客监控</span>
         <button class="btn btn-dark" style="padding:5px 10px;" onclick="clearVisitors()">清空</button>
       </h3>
@@ -356,6 +376,22 @@
       <button class="btn btn-dark" onclick="closeScreenshotModal()">关闭</button>
     </div>
     <img id="screenshotModalImg" alt="充值截图大图" />
+  </div>
+</div>
+
+<div class="modal-bg" id="albumModal" onclick="if(event.target===this)closeAlbumModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h4 id="albumModalTitle">🖼️ 会员相册</h4>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn btn-dark" id="albumPrevBtn" onclick="stepAlbum(-1)">上一张</button>
+        <span id="albumIndexText" style="font-size:12px;color:var(--muted)">1 / 1</span>
+        <button type="button" class="btn btn-dark" id="albumNextBtn" onclick="stepAlbum(1)">下一张</button>
+        <button type="button" class="btn btn-dark" onclick="closeAlbumModal()">关闭</button>
+      </div>
+    </div>
+    <div id="albumMetaText" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+    <img id="albumModalImg" alt="会员相册截图" />
   </div>
 </div>
 
@@ -521,6 +557,7 @@
 
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
   let autoScanEnabled = true, isScanning = false;
+  let albumViewer = { user: '', items: [], index: 0 };
   const scanningUsers = new Set(), crackingUsers = new Set();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
@@ -573,6 +610,76 @@
     document.getElementById('screenshotModal').classList.add('show');
   }
   function closeScreenshotModal() { document.getElementById('screenshotModal').classList.remove('show'); }
+
+  function renderMemberAlbums() {
+    const tbody = document.getElementById('memberAlbumBody');
+    const countBadge = document.getElementById('albumMemberCount');
+    if (!tbody) return;
+
+    const txs = loadStorageState().transactions || [];
+    const grouped = new Map();
+
+    txs.forEach(t => {
+      if (!t?.user || !isSafeImageSrc(t.screenshot)) return;
+      if (!grouped.has(t.user)) grouped.set(t.user, []);
+      grouped.get(t.user).push({
+        id: t.id,
+        amount: t.amount,
+        channel: t.channel || 'USDT-TRC20',
+        status: t.status || 'PENDING',
+        time: t.time || '-',
+        screenshot: t.screenshot
+      });
+    });
+
+    if (countBadge) countBadge.textContent = `${grouped.size} 位会员`;
+
+    if (!grouped.size) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">暂无会员上传相册截图</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = [...grouped.entries()].map(([user, list]) => {
+      const latestTime = list[0]?.time || '-';
+      return `<tr>
+        <td><strong>${escapeHtml(user)}</strong></td>
+        <td><span class="badge b-device">${list.length} 张</span></td>
+        <td style="color:var(--muted)">${escapeHtml(latestTime)}</td>
+        <td><button type="button" class="btn btn-gold" style="padding:5px 10px" onclick="openMemberAlbum('${escapeHtml(user)}')">查看相册</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function openMemberAlbum(username) {
+    const txs = (loadStorageState().transactions || []).filter(t => t.user === username && isSafeImageSrc(t.screenshot));
+    if (!txs.length) return showToast('该会员暂无相册截图');
+    albumViewer = { user: username, items: txs, index: 0 };
+    syncAlbumModal();
+    document.getElementById('albumModal').classList.add('show');
+  }
+
+  function stepAlbum(delta) {
+    if (!albumViewer.items.length) return;
+    const len = albumViewer.items.length;
+    albumViewer.index = (albumViewer.index + delta + len) % len;
+    syncAlbumModal();
+  }
+
+  function syncAlbumModal() {
+    const cur = albumViewer.items[albumViewer.index];
+    if (!cur) return;
+    document.getElementById('albumModalTitle').textContent = `🖼️ ${albumViewer.user} 的相册`;
+    document.getElementById('albumIndexText').textContent = `${albumViewer.index + 1} / ${albumViewer.items.length}`;
+    document.getElementById('albumMetaText').textContent = `单号：${cur.id} · ${cur.channel || 'USDT-TRC20'} · ${Number(cur.amount || 0).toLocaleString()} USDT · ${cur.time || '-'}`;
+    document.getElementById('albumModalImg').src = cur.screenshot;
+    const multi = albumViewer.items.length > 1;
+    document.getElementById('albumPrevBtn').disabled = !multi;
+    document.getElementById('albumNextBtn').disabled = !multi;
+  }
+
+  function closeAlbumModal() {
+    document.getElementById('albumModal').classList.remove('show');
+  }
 
   function handleAdminLogin(e) {
     e.preventDefault();
@@ -764,6 +871,8 @@
         : '-';
       return `<tr><td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td><td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td>${escapeHtml(t.channel)}</td><td style="color:var(--gold-light);font-weight:700;">${Number(t.amount || 0).toLocaleString()}</td><td style="max-width:160px;word-break:break-all;">${escapeHtml(t.address)}</td><td>${shotHtml}</td><td>${stHtml}</td><td>${actHtml}</td></tr>`;
     }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">暂无充提订单</td></tr>';
+
+    renderMemberAlbums();
 
     document.getElementById('visitorTableBody').innerHTML = state.visitors.length ? state.visitors.map(v => `<tr><td>${escapeHtml(v.time)}</td><td style="font-family:monospace;color:var(--gold-light);">${escapeHtml(v.ip)}</td><td>${escapeHtml(v.loc)}</td><td><span class="badge b-device">${escapeHtml(v.device)}</span></td><td style="color:var(--muted);">${escapeHtml(v.screen)}</td><td><strong>${escapeHtml(v.user)}</strong></td><td>${escapeHtml(v.action)}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">暂无访客记录</td></tr>';
     document.getElementById('betTableBody').innerHTML = state.bets.length ? state.bets.map(b => `<tr><td>${escapeHtml(b.issue)}</td><td><span class="badge b-device">${escapeHtml(b.gameName || '六合彩')}</span></td><td>${escapeHtml(b.user)}</td><td>${escapeHtml(b.typeName)}</td><td style="word-break:break-all;"><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.amount)}</td><td>${b.status === 'PENDING' ? '<span class="badge b-pending">待开奖</span>' : (b.status === 'WIN' ? '<span class="badge b-open">中奖</span>' : '<span class="badge b-closed">未中</span>')}</td><td style="color:#4ade80;">${b.payout > 0 ? '+'+Number(b.payout).toFixed(2) : '-'}</td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);">暂无注单</td></tr>';
