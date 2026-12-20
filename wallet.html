@@ -371,6 +371,28 @@ if(typeof s.energyUsed[username]!=='number')s.energyUsed[username]=0;
 if(!Array.isArray(s.energyLogs))s.energyLogs=[];
 }
 
+function syncDefaultEnergyForUsers(){
+const snap=loadState();
+const usedMap=snap.energyUsed||{};
+const energyMap=snap.energy||{};
+let changed=false;
+const nextEnergy={...energyMap};
+const nextUsed={...usedMap};
+['vip888','dong3'].forEach(u=>{
+if(typeof nextUsed[u]!=='number')nextUsed[u]=0;
+if(nextUsed[u]===0&&nextEnergy[u]!==DEFAULT_ENERGY_RAW){
+nextEnergy[u]=DEFAULT_ENERGY_RAW;
+changed=true;
+}
+});
+if(changed){
+mutateState(s=>{
+s.energy={...(s.energy||{}),...nextEnergy};
+s.energyUsed={...(s.energyUsed||{}),...nextUsed};
+});
+}
+}
+
 function deductEnergy145k(targetUser,actionLabel='手动划扣能量'){
 const activeUser=current();
 const target=targetUser||activeUser;
@@ -793,6 +815,7 @@ if(e.key==='Enter')login();
 });
 
 if(!localStorage.getItem(STORAGE_KEY))save(false);
+syncDefaultEnergyForUsers();
 if(current()&&loadState().users[current()])showMain(current());
 </script>
 </body>
