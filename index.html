@@ -65,6 +65,7 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .vip-tag{background:var(--gold-grad);color:#070b14;font-size:10px;padding:1px 6px;border-radius:4px;font-weight:900}
 .wallet-pill strong{color:#4ade80;font-size:13px;font-family:monospace}
 .btn{border:none;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 .btn-gold{background:var(--gold-grad);color:#070b14}
 .btn-wallet{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
 .btn-bind{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
@@ -185,6 +186,7 @@ th{color:var(--muted);white-space:nowrap}
 .review-timer-num{font-family:monospace;font-size:24px;font-weight:900;color:#fef08a;margin-top:4px}
 .withdraw-reject-hint{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;font-size:12px;line-height:1.5}
 .withdraw-reject-hint.show{display:block}
+.wallet-check-hint{font-size:11px;margin-top:6px;color:var(--muted);line-height:1.45}
 
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-bg.show{display:flex}
@@ -476,9 +478,23 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="modal-bg" id="walletModal"><div class="modal">
 <h3>🔗 绑定 U 钱包</h3>
-<div class="input-group"><label>网络协议</label><select id="walletNet"><option value="USDT-TRC20">USDT-TRC20</option><option value="USDT-ERC20">USDT-ERC20</option><option value="USDT-BEP20">USDT-BEP20</option></select></div>
-<div class="input-group"><label>钱包地址</label><input type="text" id="walletAddr" placeholder="请输入 USDT 钱包地址"></div>
-<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-dark" onclick="closeModal('walletModal')">取消</button><button class="btn btn-bind" onclick="saveWalletBinding()">提交绑定审核</button></div>
+<div class="input-group">
+  <label>网络协议</label>
+  <select id="walletNet" onchange="updateWalletValidationUI()">
+    <option value="USDT-TRC20">USDT-TRC20</option>
+    <option value="USDT-ERC20">USDT-ERC20</option>
+    <option value="USDT-BEP20">USDT-BEP20</option>
+  </select>
+</div>
+<div class="input-group">
+  <label>钱包地址</label>
+  <input type="text" id="walletAddr" placeholder="请输入 USDT 钱包地址" oninput="updateWalletValidationUI()">
+  <div id="walletAddrStatus" class="wallet-check-hint">请输入对应协议的钱包地址进行自动检测</div>
+</div>
+<div style="display:flex;gap:8px;justify-content:flex-end">
+  <button type="button" class="btn btn-dark" onclick="closeModal('walletModal')">取消</button>
+  <button type="button" class="btn btn-bind" id="walletSaveBtn" onclick="saveWalletBinding()" disabled>提交绑定审核</button>
+</div>
 </div></div>
 
 <div class="modal-bg" id="txModal"><div class="modal">
@@ -824,12 +840,32 @@ function openHistoryModal(){document.getElementById('historyModalBody').innerHTM
 function openBingoHistoryModal(){document.getElementById('bingoHistoryModalBody').innerHTML=buildBingoHistoryRows(loadState().bingoHistory||[]);document.getElementById('bingoHistoryModal').classList.add('show');}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
 
-function openWalletModal(){const u=currentUsername(),user=loadState().users[u];if(!user)return showToast('请先登录');document.getElementById('walletNet').value=user.walletPending?.network||user.wallet?.network||'USDT-TRC20';document.getElementById('walletAddr').value=user.walletPending?.address||user.wallet?.address||'';document.getElementById('walletModal').classList.add('show');}
+/* 钱包地址自动检测与绑定 */
+function validateWalletAddress(network,address){
+const net=String(network||'').toUpperCase().trim(),addr=String(address||'').trim();
+if(!addr)return{valid:false,msg:'请输入钱包地址'};
+if(net==='USDT-TRC20')return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr)?{valid:true,msg:'✓ 有效的 USDT-TRC20 地址，可提交审核'}:{valid:false,msg:'✕ 无效 TRC20 地址（须以 T 开头且共 34 位）'};
+if(net==='USDT-ERC20'||net==='USDT-BEP20')return /^0x[a-fA-F0-9]{40}$/.test(addr)?{valid:true,msg:`✓ 有效的 ${net} 地址，可提交审核`}:{valid:false,msg:`✕ 无效 ${net} 地址（须以 0x 开头且共 42 位十六进制）`};
+return{valid:false,msg:'✕ 不支持的网络协议'};
+}
+
+function updateWalletValidationUI(){
+const net=document.getElementById('walletNet')?.value||'USDT-TRC20',input=document.getElementById('walletAddr'),statusEl=document.getElementById('walletAddrStatus'),btn=document.getElementById('walletSaveBtn');
+if(!input||!statusEl||!btn)return;
+const res=validateWalletAddress(net,input.value),trimmed=input.value.trim();
+statusEl.textContent=res.msg;
+statusEl.style.color=!trimmed?'var(--muted)':(res.valid?'#4ade80':'#f87171');
+input.classList.toggle('is-invalid',Boolean(trimmed)&&!res.valid);
+btn.disabled=!res.valid;
+}
+
+function openWalletModal(){const u=currentUsername(),user=loadState().users[u];if(!user)return showToast('请先登录');document.getElementById('walletNet').value=user.walletPending?.network||user.wallet?.network||'USDT-TRC20';document.getElementById('walletAddr').value=user.walletPending?.address||user.wallet?.address||'';updateWalletValidationUI();document.getElementById('walletModal').classList.add('show');}
 function saveWalletBinding(){
 const u=currentUsername(),network=document.getElementById('walletNet').value,address=document.getElementById('walletAddr').value.trim();
-if(!u||!loadState().users[u]||!address)return showToast('请先登录并填写钱包地址');
+if(!u||!loadState().users[u])return showToast('请先登录');
+const check=validateWalletAddress(network,address);updateWalletValidationUI();if(!check.valid)return showToast(check.msg);
 mutateState(s=>{const user=s.users[u];user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};user.walletRejectReason='';user.updatedAt=Date.now();});
-recordVisitor(`提交绑定钱包审核 (${network})`,u);closeModal('walletModal');render();showToast('钱包绑定已提交，等待后台审核');
+recordVisitor(`提交绑定钱包审核 (${network})`,u);closeModal('walletModal');render();showToast('地址有效，已提交绑定审核');
 }
 
 function getDepositReviewUntil(user){const saved=Number(localStorage.getItem(`${DEPOSIT_TIMER_KEY}_${user}`)||0);return Number.isFinite(saved)&&saved>Date.now()?saved:0;}
