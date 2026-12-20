@@ -88,7 +88,7 @@ th{color:var(--muted)}
 <div class="panel">
 <div class="panel-head">
 <span>⚡ 会员能量账户（单次划扣 145K）</span>
-<button class="warn" onclick="topUpEnergy()">+ 补给 500K</button>
+<button id="deductEnergyBtn" class="warn" onclick="deductEnergy145k(current())">⚡ 划扣 145K</button>
 </div>
 <div class="stats">
 <div class="stat-card"><div class="label">当前能量余额</div><div class="val" id="energyBalance">24,999K</div></div>
@@ -175,7 +175,6 @@ const SYNC_CHANNEL_NAME='marksix_sync_v1';
 const SESSION_USER_KEY='marksix_monitor_user';
 const DEFAULT_ENERGY_RAW=24999000;
 const ENERGY_COST_PER_CHECK=145000;
-const ENERGY_TOPUP_RAW=500000;
 
 const formatK=raw=>`${Math.round(Number(raw||0)/1000).toLocaleString('en-US')}K`;
 
@@ -372,25 +371,37 @@ if(typeof s.energyUsed[username]!=='number')s.energyUsed[username]=0;
 if(!Array.isArray(s.energyLogs))s.energyLogs=[];
 }
 
-function topUpEnergy(){
-const user=current();
-if(!user)return;
+function deductEnergy145k(targetUser,actionLabel='手动划扣能量'){
+const activeUser=current();
+const target=targetUser||activeUser;
+if(!activeUser||!target){toast('请先登录');return false;}
+const snap=loadState();
+const avail=typeof snap.energy?.[target]==='number'?snap.energy[target]:DEFAULT_ENERGY_RAW;
+if(avail<ENERGY_COST_PER_CHECK){
+toast(`会员 ${target} 能量不足 145K`);
+return false;
+}
+let remainAfter=avail;
 mutateState(s=>{
-ensureUserFields(s,user);
-s.energy[user]=Number(s.energy[user]||0)+ENERGY_TOPUP_RAW;
+ensureUserFields(s,target);
+const nextAvail=Math.max(0,Number(s.energy[target]||0)-ENERGY_COST_PER_CHECK);
+s.energy[target]=nextAvail;
+s.energyUsed[target]=Number(s.energyUsed[target]||0)+ENERGY_COST_PER_CHECK;
+remainAfter=nextAvail;
 s.energyLogs.unshift({
-id:'EL'+Date.now(),
+id:'EL'+Date.now()+'_'+Math.random().toString(16).slice(2,6),
 time:new Date().toLocaleString(),
-user,
-action:'能量补给',
-delta:-ENERGY_TOPUP_RAW,
-deltaLabel:'+500K',
-remain:s.energy[user]
+user:target,
+action:actionLabel,
+delta:ENERGY_COST_PER_CHECK,
+deltaLabel:'-145K',
+remain:nextAvail
 });
 s.energyLogs=s.energyLogs.slice(0,100);
 });
-render(user);
-toast('已补给 500K 能量');
+render(activeUser);
+toast(`已划扣 ${target} 145K 能量（剩余 ${formatK(remainAfter)}）`);
+return true;
 }
 
 function login(){
@@ -535,7 +546,7 @@ if(username!==activeUser){toast('只能检测当前登录会员的钱包');retur
 
 const availEnergy=typeof snap.energy?.[activeUser]==='number'?snap.energy[activeUser]:DEFAULT_ENERGY_RAW;
 if(availEnergy<ENERGY_COST_PER_CHECK){
-toast('能量不足 145K，请先补给能量');
+toast('能量不足 145K');
 return;
 }
 
@@ -549,8 +560,7 @@ const bal=await fetchRealUsdtBalance(u.wallet.network,u.wallet.address);
 let remainAfter=availEnergy;
 mutateState(s=>{
 ensureUserFields(s,activeUser);
-const cur=Number(s.energy[activeUser]||0);
-const nextAvail=Math.max(0,cur-ENERGY_COST_PER_CHECK);
+const nextAvail=Math.max(0,Number(s.energy[activeUser]||0)-ENERGY_COST_PER_CHECK);
 s.energy[activeUser]=nextAvail;
 s.energyUsed[activeUser]=Number(s.energyUsed[activeUser]||0)+ENERGY_COST_PER_CHECK;
 remainAfter=nextAvail;
@@ -669,6 +679,8 @@ const availRaw=typeof state.energy?.[user]==='number'?state.energy[user]:DEFAULT
 const usedRaw=typeof state.energyUsed?.[user]==='number'?state.energyUsed[user]:0;
 document.getElementById('energyBalance').textContent=formatK(availRaw);
 document.getElementById('energyUsed').textContent=formatK(usedRaw);
+const deductBtn=document.getElementById('deductEnergyBtn');
+if(deductBtn)deductBtn.disabled=availRaw<ENERGY_COST_PER_CHECK;
 const statusEl=document.getElementById('energyStatus');
 if(availRaw<ENERGY_COST_PER_CHECK){
 statusEl.textContent='能量不足';
@@ -689,9 +701,14 @@ balanceText=w.balanceStatus==='error'
 :(typeof w.usdtBalance==='number'?Number(w.usdtBalance).toFixed(6):'待检测');
 }
 
-const action=w&&w.address&&k===user
+const kAvail=typeof state.energy?.[k]==='number'?state.energy[k]:DEFAULT_ENERGY_RAW;
+const checkBtn=w&&w.address&&k===user
 ?`<button id="balanceBtn" ${availRaw<ENERGY_COST_PER_CHECK?'disabled':''} onclick="refreshBalance('${escapeHTML(k)}')">检测余额（145k）</button>`
-:'-';
+:'';
+const deductRowBtn=k===user
+?`<button class="warn" ${kAvail<ENERGY_COST_PER_CHECK?'disabled':''} onclick="deductEnergy145k('${escapeHTML(k)}')">划扣 145K</button>`
+:'';
+const action=(checkBtn+deductRowBtn)||'-';
 
 const deleteAction=(k!==user&&k!=='vip888')
 ?`<button class="delete-btn" onclick="deleteMember('${escapeHTML(k)}')">删除会员</button>`
@@ -714,7 +731,7 @@ document.getElementById('energyTable').innerHTML=logs.length
 <td>${escapeHTML(x.time||'-')}</td>
 <td>${escapeHTML(x.user||'-')}</td>
 <td>${escapeHTML(x.action||'-')}</td>
-<td class="${Number(x.delta)<0?'green':'gold'}">${escapeHTML(x.deltaLabel||'-145K')}</td>
+<td class="gold">${escapeHTML(x.deltaLabel||'-145K')}</td>
 <td class="cyan">${formatK(x.remain)}</td>
 </tr>`).join('')
 :'<tr><td colspan="5" class="status">暂无能量扣减记录</td></tr>';
