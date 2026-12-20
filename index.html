@@ -64,13 +64,11 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .wallet-pill{display:flex;align-items:center;gap:6px;background:#0b1120;border:1px solid var(--border-gold);padding:5px 10px;border-radius:999px;font-size:11px;cursor:pointer;white-space:nowrap}
 .vip-tag{background:var(--gold-grad);color:#070b14;font-size:10px;padding:1px 6px;border-radius:4px;font-weight:900}
 .wallet-pill strong{color:#4ade80;font-size:13px;font-family:monospace}
-.energy-pill{display:flex;align-items:center;gap:5px;background:#0b1120;border:1px solid rgba(56,189,248,.45);padding:5px 10px;border-radius:999px;font-size:11px;color:#7dd3fc;font-family:monospace;font-weight:700;cursor:pointer;white-space:nowrap}
 .btn{border:none;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn-gold{background:var(--gold-grad);color:#070b14}
 .btn-wallet{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
 .btn-bind{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff}
-.btn-energy{background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff}
 .btn-live{background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff}
 .btn-dark{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
 
@@ -192,9 +190,6 @@ th{color:var(--muted);white-space:nowrap}
 .withdraw-reject-hint{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;font-size:12px;line-height:1.5}
 .withdraw-reject-hint.show{display:block}
 .wallet-check-hint{font-size:11px;margin-top:6px;color:var(--muted);line-height:1.45}
-.energy-box{background:rgba(2,132,199,.12);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:14px;margin-bottom:14px}
-.energy-kv{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:#e2e8f0}
-.energy-kv strong{color:#7dd3fc;font-family:monospace}
 
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
 .modal-bg.show{display:flex}
@@ -291,7 +286,6 @@ th{color:var(--muted);white-space:nowrap}
       <h1>新澳门极速<span>USDT</span></h1>
     </div>
     <div class="user-panel">
-      <div class="energy-pill" id="hdrEnergy" onclick="openEnergyModal()">⚡ 0k</div>
       <div class="wallet-pill" onclick="openProfileModal()" title="查看会员资料与余额">
         <span class="vip-tag" id="hdrRole">VIP1</span>
         <span id="hdrUser">-</span>
@@ -308,7 +302,6 @@ th{color:var(--muted);white-space:nowrap}
     <button type="button" class="fnav-item" data-nav="bingo" onclick="handleFrontNav('bingo')">🎱 台湾宾果</button>
     <button type="button" class="fnav-item" data-nav="l539" onclick="handleFrontNav('l539')">🎯 台湾539</button>
     <button type="button" class="fnav-item" data-nav="digit09" onclick="handleFrontNav('digit09')">💎 金钻零九</button>
-    <button type="button" class="fnav-item" data-nav="energy" onclick="handleFrontNav('energy')">⚡ 消耗能量</button>
     <button type="button" class="fnav-item" data-nav="wallet" onclick="handleFrontNav('wallet')">🔗 绑定钱包</button>
     <button type="button" class="fnav-item" data-nav="tx" onclick="handleFrontNav('tx')">💰 充提中心</button>
     <button type="button" class="fnav-item" data-nav="history" onclick="handleFrontNav('history')">📜 历史开奖</button>
@@ -573,25 +566,6 @@ th{color:var(--muted);white-space:nowrap}
 </div>
 </div>
 
-<div class="modal-bg" id="energyModal"><div class="modal">
-  <h3><span>⚡ 内部能量消耗</span><button class="btn btn-dark" onclick="closeModal('energyModal')">关闭</button></h3>
-  <div class="energy-box">
-    <div class="energy-kv"><span>当前可用能量</span><strong id="enAvail">0k</strong></div>
-    <div class="energy-kv"><span>累计已消耗</span><strong id="enUsed">0k</strong></div>
-    <div class="energy-kv"><span>单次划扣标准</span><strong>145k</strong></div>
-  </div>
-  <div class="input-group">
-    <label for="energyNote">划扣备注（可选）</label>
-    <input type="text" id="energyNote" placeholder="例如：加速开彩舱 / 内部调度">
-  </div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:14px">
-    <button type="button" class="btn btn-energy" id="consumeEnergyBtn" onclick="consumeEnergy145k()">⚡ 划扣 145k 能量</button>
-  </div>
-  <div style="overflow-x:auto;max-height:180px">
-    <table><thead><tr><th>时间</th><th>操作</th><th>划扣</th><th>备注</th></tr></thead><tbody id="energyLogsBody"></tbody></table>
-  </div>
-</div></div>
-
 <div class="modal-bg" id="historyModal"><div class="modal modal-lg">
   <h3><span id="historyModalTitle">📜 历史开奖记录</span><button class="btn btn-dark" onclick="closeModal('historyModal')">关闭</button></h3>
   <div style="overflow-x:auto"><table><thead id="historyModalHead"></thead><tbody id="historyModalBody"></tbody></table></div>
@@ -721,8 +695,6 @@ const SUPABASE_URL='https://frbylgagcsefnvuiaecu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
-const ENERGY_COST_PER_ACTION=145000;
-const DEFAULT_ENERGY_POOL=500000;
 
 function drawLuxuryPoster(canvasId,theme){
 const c=document.getElementById(canvasId);if(!c)return;
@@ -776,7 +748,6 @@ const pad=n=>n<10?'0'+n:String(n);
 const getWaveClass=n=>RED_WAVE.includes(Number(n))?'red':BLUE_WAVE.includes(Number(n))?'blue':'green';
 const getWaveLabel=n=>RED_WAVE.includes(Number(n))?'红波':BLUE_WAVE.includes(Number(n))?'蓝波':'绿波';
 const getZodiacLabel=n=>ZODIAC_NAMES[(Number(n)-1)%12]||'-';
-const formatEnergyK=v=>`${Number((Number(v||0)/1000).toFixed(1))}k`;
 function generateBingoDrawNumbers(){const pool=Array.from({length:80},(_,i)=>i+1),nums=[];while(nums.length<20)nums.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return nums;}
 function generate539Numbers(){const pool=Array.from({length:39},(_,i)=>i+1),nums=[];while(nums.length<5)nums.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return nums;}
 function generateDigit09(){const buf=new Uint32Array(1);(window.crypto||window.msCrypto).getRandomValues(buf);return buf[0]%10;}
@@ -789,7 +760,7 @@ l539Issue:5390102,l539History:[{issue:5390101,numbers:[4,12,19,27,36]}],
 d09Issue:900102,d09History:[{issue:900101,num:7}],
 users:{vip888:{password:'123456',email:'vip888@example.com',role:'VIP3',balance:50000,regTime:'2026-12-18 10:00:00',firstDepositBonusEligible:false,wallet:{network:'USDT-TRC20',address:'',usdtBalance:null}}},
 odds:{tema:48.5,normalHit:6.8,twoSides:1.96,totalSides:1.95,wave:2.85,zodiac:11.5,combo2:65},
-bets:[],transactions:[],visitors:[],energy:{vip888:DEFAULT_ENERGY_POOL},energyUsed:{},energyLogs:[],profit:{},
+bets:[],transactions:[],visitors:[],profit:{},
 history:[{issue:2026351,normal:[8,15,22,31,39,44],special:18},{issue:2026350,normal:[3,11,19,27,35,48],special:7}]
 };
 function cloneDefault(){return JSON.parse(JSON.stringify(DEFAULT_STATE));}
@@ -799,7 +770,7 @@ try{
 const raw=localStorage.getItem(STORAGE_KEY),defaults=cloneDefault();
 if(!raw)return defaults;
 const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object')return defaults;
-return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors:[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,energy:parsed.energy||{},energyUsed:parsed.energyUsed||{},energyLogs:Array.isArray(parsed.energyLogs)?parsed.energyLogs:[],profit:parsed.profit||{}};
+return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors:[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,profit:parsed.profit||{}};
 }catch{return cloneDefault();}
 }
 
@@ -879,7 +850,7 @@ if(authMode==='login'){
 const acc=snap.users?.[u];if(!acc){setFieldError('authUser','errUser','账号不存在');return showToast('账号不存在');}
 if(String(acc.password??'')!==p){setFieldError('authPass','errPass','密码错误');return showToast('密码错误');}
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
-const {syncPromise}=mutateState(s=>{s.currentUser=u;s.energy=s.energy||{};if(typeof s.energy[u]!=='number')s.energy[u]=DEFAULT_ENERGY_POOL;});
+const {syncPromise}=mutateState(s=>{s.currentUser=u;});
 recordVisitor('登录大厅',u);await syncPromise;enterApp(false);showToast('登录成功');return;
 }
 const email=document.getElementById('authEmail').value.trim(),passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
@@ -887,7 +858,7 @@ if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');re
 if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
 if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
 if(snap.users?.[u]){setFieldError('authUser','errUser','账号已存在');return;}
-const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users[u]={password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),firstDepositBonusEligible:true,wallet:null};s.energy=s.energy||{};s.energy[u]=DEFAULT_ENERGY_POOL;});
+const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users[u]={password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),firstDepositBonusEligible:true,wallet:null};});
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
 recordVisitor(`注册新账号 (${email})`,u);await syncPromise;enterApp(true);showToast('注册成功');
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
@@ -919,7 +890,6 @@ function setActiveFrontNav(key){document.querySelectorAll('.fnav-item').forEach(
 function handleFrontNav(key){
 if(key==='lobby'){backToLobby();return;}
 if(['marksix','bingo','l539','digit09'].includes(key)){enterGame(key);return;}
-if(key==='energy'){openEnergyModal();return;}
 if(key==='wallet'){openWalletModal();return;}
 if(key==='tx'){openTxModal('DEPOSIT');return;}
 if(key==='history'){openActiveHistoryModal();return;}
@@ -942,25 +912,6 @@ document.getElementById('stageGameTitle').textContent=titles[game]||titles.marks
 document.getElementById('betBarGameLabel').textContent=barLabels[game]||barLabels.marksix;
 setActiveFrontNav(game);updateSelCount();updateCountdownUI(loadState().status);renderHistoryInline();
 if(game==='bingo')renderBingoSection();if(game==='l539')render539Section();if(game==='digit09')renderDigit09Section();
-}
-
-function openEnergyModal(){const u=currentUsername();if(!u)return showToast('请先登录');mutateState(s=>{s.energy=s.energy||{};if(typeof s.energy[u]!=='number')s.energy[u]=DEFAULT_ENERGY_POOL;});renderEnergyModal();document.getElementById('energyModal').classList.add('show');}
-function renderEnergyModal(){
-const u=currentUsername(),snap=loadState();if(!u)return;
-const avail=typeof snap.energy?.[u]==='number'?snap.energy[u]:DEFAULT_ENERGY_POOL,used=typeof snap.energyUsed?.[u]==='number'?snap.energyUsed[u]:0;
-document.getElementById('enAvail').textContent=formatEnergyK(avail);document.getElementById('enUsed').textContent=formatEnergyK(used);
-document.getElementById('consumeEnergyBtn').disabled=avail<ENERGY_COST_PER_ACTION;
-const logs=(snap.energyLogs||[]).filter(x=>x.user===u).slice(0,20);
-document.getElementById('energyLogsBody').innerHTML=logs.length?logs.map(x=>`<tr><td>${escapeHtml(x.time)}</td><td>${escapeHtml(x.action)}</td><td style="color:#7dd3fc">${escapeHtml(x.deltaLabel)}</td><td>${escapeHtml(x.note||'-')}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--muted)">暂无能量记录</td></tr>';
-}
-function consumeEnergy145k(){
-const u=currentUsername(),snap=loadState();if(!u)return showToast('请先登录');
-const avail=typeof snap.energy?.[u]==='number'?snap.energy[u]:DEFAULT_ENERGY_POOL;
-if(avail<ENERGY_COST_PER_ACTION)return showToast('能量不足 145k');
-const note=(document.getElementById('energyNote')?.value||'').trim()||'内部单次划扣';
-mutateState(s=>{s.energy=s.energy||{};s.energyUsed=s.energyUsed||{};const cur=typeof s.energy[u]==='number'?s.energy[u]:DEFAULT_ENERGY_POOL;s.energy[u]=Math.max(0,cur-ENERGY_COST_PER_ACTION);s.energyUsed[u]=Number(s.energyUsed[u]||0)+ENERGY_COST_PER_ACTION;s.energyLogs=s.energyLogs||[];s.energyLogs.unshift({time:nowStr(),user:u,action:'消耗能量',delta:ENERGY_COST_PER_ACTION,deltaLabel:'-145k',note});});
-if(document.getElementById('energyNote'))document.getElementById('energyNote').value='';
-render();showToast('已划扣 145k 能量');
 }
 
 function openProfileModal(){
@@ -1155,8 +1106,6 @@ state=loadState();if(state.issue!==lastKnownIssue)lastKnownIssue=state.issue;
 const prev=getPreviousIssueNumber(state);if(prev!==lastTickerPrevIssue){lastTickerPrevIssue=prev;renderTicker(prev);}
 const u=currentUsername(),user=state.users[u];if(!user)return;
 document.getElementById('hdrUser').textContent=u;document.getElementById('hdrRole').textContent=user.role||'VIP1';document.getElementById('hdrBalance').textContent=formatUsdt(user.balance);
-const availEnergy=typeof state.energy?.[u]==='number'?state.energy[u]:DEFAULT_ENERGY_POOL;
-document.getElementById('hdrEnergy').textContent=`⚡ ${formatEnergyK(availEnergy)}`;
 document.getElementById('curIssue').textContent=state.issue;
 const badge=document.getElementById('marketBadge');badge.textContent=state.status==='OPEN'?'开盘中':'已封盘';badge.style.color=state.status==='OPEN'?'#4ade80':'#f87171';
 updateCountdownUI(state.status);
@@ -1164,7 +1113,6 @@ document.getElementById('walletStatusText').textContent=user.walletPending?.addr
 checkWalletRejectPopup(u,user);
 const latest=(state.history||DEFAULT_STATE.history)[0]||DEFAULT_STATE.history[0];
 broadcastState.sequence=[...(latest.normal||[]).slice(0,6),latest.special];broadcastState.revealed=[...broadcastState.sequence];broadcastState.issue=latest.issue;renderTray();syncLatestBallsWithBroadcast(latest);
-if(document.getElementById('energyModal').classList.contains('show'))renderEnergyModal();
 if(document.getElementById('profileModal').classList.contains('show'))openProfileModal();
 if(document.getElementById('txModal').classList.contains('show'))syncTxFormMode();
 renderPlayArea();renderBingoSection();render539Section();renderDigit09Section();renderHistoryInline();updateSelCount();
