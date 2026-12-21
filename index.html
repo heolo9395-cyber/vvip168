@@ -80,6 +80,82 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .fnav-item.active{background:var(--gold-grad);color:#070b14;border-color:transparent;box-shadow:0 0 14px rgba(245,158,11,.25)}
 
 .container{max-width:1240px;margin:16px auto;padding:0 14px;display:flex;flex-direction:column;gap:16px}
+
+/* ====== VIP 大厅滚动式图片相册（轮播图） ====== */
+.lobby-carousel{
+  position:relative;
+  width:100%;
+  border-radius:16px;
+  overflow:hidden;
+  border:1px solid var(--border-gold);
+  box-shadow:0 14px 36px rgba(0,0,0,.48);
+  background:#070b14;
+}
+.carousel-track{
+  display:flex;
+  width:100%;
+  transition:transform .6s cubic-bezier(.25,.8,.25,1);
+  will-change:transform;
+}
+.carousel-slide{
+  flex:0 0 100%;
+  width:100%;
+  position:relative;
+}
+.carousel-slide img{
+  width:100%;
+  display:block;
+  aspect-ratio:16/9;
+  max-height:380px;
+  object-fit:cover;
+}
+.carousel-btn{
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:1px solid rgba(252,211,77,.45);
+  background:rgba(7,11,20,.65);
+  color:#fef08a;
+  font-size:20px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  z-index:5;
+  backdrop-filter:blur(6px);
+  transition:.18s;
+}
+.carousel-btn:hover{background:rgba(245,158,11,.85);color:#070b14}
+.carousel-btn.prev{left:12px}
+.carousel-btn.next{right:12px}
+.carousel-dots{
+  position:absolute;
+  bottom:12px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  gap:8px;
+  z-index:5;
+}
+.carousel-dot{
+  width:22px;
+  height:6px;
+  border-radius:999px;
+  border:none;
+  background:rgba(255,255,255,.35);
+  cursor:pointer;
+  transition:.25s;
+}
+.carousel-dot.active{
+  width:36px;
+  background:var(--gold-grad);
+  box-shadow:0 0 10px rgba(245,158,11,.6);
+}
+
 .lobby-hero{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;padding:18px 20px;border-radius:16px;background:radial-gradient(circle at 85% 15%,rgba(245,158,11,.18),transparent 45%),linear-gradient(135deg,rgba(17,24,39,.98),rgba(9,14,26,.98));border:1px solid var(--border-gold)}
 .lobby-hero h2{font-size:20px;font-weight:900;color:#fff}
 .lobby-hero p{font-size:12px;color:var(--muted);margin-top:4px}
@@ -395,6 +471,24 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="container">
 <div id="lobbySection" style="display:flex;flex-direction:column;gap:16px">
+  <!-- 新增：VIP 国际彩种大厅滚动式图片相册（2 张海报自动轮播） -->
+  <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
+    <div class="carousel-track" id="lobbyCarouselTrack">
+      <div class="carousel-slide">
+        <img src="./a503b2f7-c496-4ca5-ba58-21cf2038b984_2.webp" alt="VVIP168 国际彩种大厅海报 1" loading="eager">
+      </div>
+      <div class="carousel-slide">
+        <img src="./3fbb5367-c061-422d-9484-9f0ba990d6cc.webp" alt="VVIP168 国际彩首充豪礼 38% 红利海报 2" loading="eager">
+      </div>
+    </div>
+    <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
+    <button type="button" class="carousel-btn next" aria-label="下一张" onclick="moveLobbySlide(1)">›</button>
+    <div class="carousel-dots" id="lobbyCarouselDots">
+      <button type="button" class="carousel-dot active" aria-label="第 1 张" onclick="goLobbySlide(0)"></button>
+      <button type="button" class="carousel-dot" aria-label="第 2 张" onclick="goLobbySlide(1)"></button>
+    </div>
+  </div>
+
   <div class="lobby-hero">
     <div>
       <h2>VIP 国际彩种大厅</h2>
@@ -430,9 +524,10 @@ th{color:var(--muted);white-space:nowrap}
       </div>
     </button>
 
+    <!-- 已替换为新的台湾今彩 539 封面 -->
     <button type="button" class="game-switch-btn" onclick="enterGame('l539')">
       <div class="game-poster">
-        <img class="game-art" src="./0a9fbc9d-35d2-4c03-9b42-375091f8ae61.webp" alt="台湾今彩 539" loading="lazy" onerror="fallbackPosterImg(this,'art539')">
+        <img class="game-art" src="./4f6c71af-c449-44e8-9ebd-eeaf601e1480_2.webp" alt="台湾今彩 539" loading="lazy" onerror="fallbackPosterImg(this,'art539')">
         <canvas class="game-art" id="art539" width="800" height="450" style="display:none"></canvas>
       </div>
       <div class="game-switch-footer">
@@ -803,6 +898,33 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
 
+/* ====== VIP 大厅滚动式图片相册控制 ====== */
+let lobbySlideIndex=0,lobbySlideTimer=null;
+const LOBBY_SLIDE_COUNT=2;
+function updateLobbyCarousel(){
+  const track=document.getElementById('lobbyCarouselTrack');
+  if(track) track.style.transform=`translateX(-${lobbySlideIndex*100}%)`;
+  document.querySelectorAll('#lobbyCarouselDots .carousel-dot').forEach((d,i)=>d.classList.toggle('active',i===lobbySlideIndex));
+}
+function goLobbySlide(idx){
+  lobbySlideIndex=(idx+LOBBY_SLIDE_COUNT)%LOBBY_SLIDE_COUNT;
+  updateLobbyCarousel();
+  startLobbyCarousel();
+}
+function moveLobbySlide(step){
+  goLobbySlide(lobbySlideIndex+step);
+}
+function pauseLobbyCarousel(){
+  if(lobbySlideTimer){clearInterval(lobbySlideTimer);lobbySlideTimer=null;}
+}
+function startLobbyCarousel(){
+  pauseLobbyCarousel();
+  lobbySlideTimer=setInterval(()=>{
+    lobbySlideIndex=(lobbySlideIndex+1)%LOBBY_SLIDE_COUNT;
+    updateLobbyCarousel();
+  },4000);
+}
+
 function fallbackPosterImg(imgEl, canvasId){
   if(imgEl) imgEl.style.display='none';
   const c=document.getElementById(canvasId);
@@ -1014,6 +1136,7 @@ function logout(){
 const u=currentUsername();try{sessionStorage.removeItem(SESSION_USER_KEY);}catch{}
 mutateState(s=>{if(s.currentUser===u)s.currentUser=null;});
 selectedTargets.clear();bingoSelected.clear();p539Selected.clear();d09Selected.clear();
+pauseLobbyCarousel();
 document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('show'));
 document.getElementById('appView').style.display='none';document.getElementById('authView').style.display='flex';
 switchAuthTab('login');showToast('已安全退出');
@@ -1048,9 +1171,17 @@ if(key==='profile'){openProfileModal();return;}
 if(key==='logout')logout();
 }
 
-function backToLobby(){currentScreen='lobby';document.getElementById('lobbySection').style.display='flex';document.getElementById('gameStageWrap').style.display='none';document.getElementById('betBar').style.display='none';setActiveFrontNav('lobby');}
+function backToLobby(){
+  currentScreen='lobby';
+  document.getElementById('lobbySection').style.display='flex';
+  document.getElementById('gameStageWrap').style.display='none';
+  document.getElementById('betBar').style.display='none';
+  setActiveFrontNav('lobby');
+  startLobbyCarousel();
+}
 function enterGame(game){
 currentScreen='game';activeGame=game;
+pauseLobbyCarousel();
 document.getElementById('lobbySection').style.display='none';document.getElementById('gameStageWrap').style.display='flex';document.getElementById('betBar').style.display='block';
 document.getElementById('marksixSection').style.display=game==='marksix'?'flex':'none';
 document.getElementById('bingoSection').style.display=game==='bingo'?'flex':'none';
