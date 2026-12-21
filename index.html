@@ -471,7 +471,7 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="container">
 <div id="lobbySection" style="display:flex;flex-direction:column;gap:16px">
-  <!-- 新增：VIP 国际彩种大厅滚动式图片相册（2 张海报自动轮播） -->
+  <!-- VIP 国际彩种大厅滚动式图片相册（4 张海报自动轮播） -->
   <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
     <div class="carousel-track" id="lobbyCarouselTrack">
       <div class="carousel-slide">
@@ -480,12 +480,20 @@ th{color:var(--muted);white-space:nowrap}
       <div class="carousel-slide">
         <img src="./3fbb5367-c061-422d-9484-9f0ba990d6cc.webp" alt="VVIP168 国际彩首充豪礼 38% 红利海报 2" loading="eager">
       </div>
+      <div class="carousel-slide">
+        <img src="./fe85b0af-27ca-469a-bc74-54f86f94d48d.webp" alt="VVIP168 国际权威认证 GLI iTech Labs eCOGRA 海报 3" loading="lazy">
+      </div>
+      <div class="carousel-slide">
+        <img src="./00a023d0-73fb-4b6c-b69a-f431e4903c3e.webp" alt="VVIP168 国际彩品牌代言海报 4" loading="lazy">
+      </div>
     </div>
     <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
     <button type="button" class="carousel-btn next" aria-label="下一张" onclick="moveLobbySlide(1)">›</button>
     <div class="carousel-dots" id="lobbyCarouselDots">
       <button type="button" class="carousel-dot active" aria-label="第 1 张" onclick="goLobbySlide(0)"></button>
       <button type="button" class="carousel-dot" aria-label="第 2 张" onclick="goLobbySlide(1)"></button>
+      <button type="button" class="carousel-dot" aria-label="第 3 张" onclick="goLobbySlide(2)"></button>
+      <button type="button" class="carousel-dot" aria-label="第 4 张" onclick="goLobbySlide(3)"></button>
     </div>
   </div>
 
@@ -527,7 +535,7 @@ th{color:var(--muted);white-space:nowrap}
     <!-- 已替换为新的台湾今彩 539 封面 -->
     <button type="button" class="game-switch-btn" onclick="enterGame('l539')">
       <div class="game-poster">
-        <img class="game-art" src="./4f6c71af-c449-44e8-9ebd-eeaf601e1480.webp" alt="台湾今彩 539" loading="lazy" onerror="fallbackPosterImg(this,'art539')">
+        <img class="game-art" src="./4f6c71af-c449-44e8-9ebd-eeaf601e1480_2.webp" alt="台湾今彩 539" loading="lazy" onerror="fallbackPosterImg(this,'art539')">
         <canvas class="game-art" id="art539" width="800" height="450" style="display:none"></canvas>
       </div>
       <div class="game-switch-footer">
@@ -898,9 +906,9 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
 
-/* ====== VIP 大厅滚动式图片相册控制 ====== */
+/* ====== VIP 大厅滚动式图片相册控制（4 张） ====== */
 let lobbySlideIndex=0,lobbySlideTimer=null;
-const LOBBY_SLIDE_COUNT=2;
+const LOBBY_SLIDE_COUNT=4;
 function updateLobbyCarousel(){
   const track=document.getElementById('lobbyCarouselTrack');
   if(track) track.style.transform=`translateX(-${lobbySlideIndex*100}%)`;
