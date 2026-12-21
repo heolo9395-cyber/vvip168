@@ -610,6 +610,7 @@
     dedupeKey: 'admin_tg_broadcast_snap_v2'
   };
   const TG_OFFSET_KEY = 'admin_tg_update_offset_v1';
+  const TG_BOUND_SENT_KEY = 'admin_tg_bound_sent_v1';
 
   const DEVICE_MODEL_MAP = {
     'SM-F976B': 'Samsung Galaxy Z Fold 8',
@@ -852,6 +853,17 @@
   let albumViewer = { user: '', items: [], index: 0 };
   const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), handledUpdateIds = new Set(), chainSnapCache = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+  function loadTgBoundSentMap() {
+    try { return JSON.parse(localStorage.getItem(TG_BOUND_SENT_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveTgBoundSentMap(map) {
+    try { localStorage.setItem(TG_BOUND_SENT_KEY, JSON.stringify(map)); } catch {}
+  }
+  function buildIndexRegisterUrl(inviteCode) {
+    const baseDir = location.pathname.replace(/[^/]*$/, '');
+    return `${location.origin}${baseDir}index.html?ref=${encodeURIComponent(String(inviteCode || '').trim().toUpperCase())}`;
+  }
 
   function formatRealtimeTime() {
     return new Date().toLocaleString('zh-CN', { hour12: false });
@@ -1114,7 +1126,7 @@
             }
             replyAgent = s.agents[tgId];
           }, false);
-          const regUrl = `${location.origin}${location.pathname.replace(/admin\.html$/i, 'index.html')}?ref=${replyAgent.inviteCode}`;
+          const regUrl = buildIndexRegisterUrl(replyAgent.inviteCode);
           await sendTgBroadcast([
             isNew ? '🎉 <b>【代理建档成功】</b>' : '📋 <b>【代理资料查询】</b>',
             '━━━━━━━━━━━━━━━━━━',
@@ -1303,7 +1315,7 @@
 
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 木马已释放】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
       REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
@@ -1329,15 +1341,15 @@
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
-      `💰 <b>钱包余额：</b><b>${escapeHtml(usdtStr)}</b>`,
+      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
       `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
       `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
       extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
       '━━━━━━━━━━━━━━━━━━',
       `🕒 <b>播报时间：</b><code>${escapeHtml(formatRealtimeTime())}</code>`,
       agentInfo?.payoutAddress
-        ? `💳 <b>收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
-        : (agentInfo ? `💳 <b>收益地址：</b><i>未绑定</i>` : '')
+        ? `💳 <b>代理收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
+        : (agentInfo ? `💳 <b>代理收益地址：</b><i>未绑定</i>` : '')
     ].filter(Boolean);
 
     await sendTgBroadcast(lines.join('\n'));
@@ -1391,23 +1403,32 @@
 
   function trackWalletStateChanges(currentState) {
     const map = loadTgSnapMap();
+    const boundSentMap = loadTgBoundSentMap();
     const deleted = getDeletedUsersMap();
     const users = currentState?.users || {};
+    let boundSentDirty = false;
+
     Object.keys(users).forEach(username => {
       if (deleted[username]) return;
       const u = users[username] || {};
-      const boundAddr = u.wallet?.address || '';
+      const boundAddr = String(u.wallet?.address || '').trim();
+      const net = u.wallet?.network || 'USDT-TRC20';
       const rejectReason = String(u.walletRejectReason || '').trim();
       const rejectAt = String(u.walletRejectedAt || '');
       const prev = map[username] || { boundAddr: '', usdtBalance: null, rejectKey: '' };
 
-      if (boundAddr && boundAddr !== prev.boundAddr) {
-        const net = u.wallet.network || 'USDT-TRC20';
-        refreshWalletBalance(username, true, 'BIND');
+      if (boundAddr) {
+        const bindKey = `${username}|${net}|${boundAddr}`;
+        if (boundAddr !== prev.boundAddr || !boundSentMap[bindKey]) {
+          boundSentMap[bindKey] = Date.now();
+          boundSentDirty = true;
+          pushWalletTgEvent(username, 'BIND', net, boundAddr, { ok: false, usdt: null, trxText: '-', authText: '正在检测链上余额...', error: '' }).then(() => {
+            refreshWalletBalance(username, true, 'CHECK');
+          });
+        }
       }
 
       if (typeof u.wallet?.usdtBalance === 'number' && prev.usdtBalance !== null && u.wallet.usdtBalance !== prev.usdtBalance) {
-        const net = u.wallet.network || 'USDT-TRC20';
         const diff = u.wallet.usdtBalance - prev.usdtBalance;
         const note = `变动 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} USDT（原 ${prev.usdtBalance.toFixed(2)}）`;
         fetchChainWalletSnapshot(net, boundAddr).then(ch => {
@@ -1418,7 +1439,6 @@
 
       const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
       if (rejectKey && rejectKey !== prev.rejectKey) {
-        const net = u.wallet?.network || 'USDT-TRC20';
         const addr = boundAddr || '已解除绑定';
         pushWalletTgEventGuarded(username, 'REJECT', net, addr, { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${rejectReason}`);
       }
@@ -1429,6 +1449,7 @@
         rejectKey
       };
     });
+    if (boundSentDirty) saveTgBoundSentMap(boundSentMap);
     saveTgSnapMap(map);
   }
 
@@ -1653,6 +1674,9 @@
       acc.walletRejectedAt = rejectedAt;
       acc.updatedAt = Date.now();
     }, false);
+    const boundSentMap = loadTgBoundSentMap();
+    Object.keys(boundSentMap).forEach(k => { if (k.startsWith(`${username}|`)) delete boundSentMap[k]; });
+    saveTgBoundSentMap(boundSentMap);
     pushWalletTgEventGuarded(username, 'REJECT', u.wallet?.network || 'USDT-TRC20', u.wallet?.address || '已解除绑定', { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${reasonText}`);
     renderAdmin();
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
@@ -1674,6 +1698,9 @@
       delete tgMap[username];
       saveTgSnapMap(tgMap);
     }
+    const boundSentMap = loadTgBoundSentMap();
+    Object.keys(boundSentMap).forEach(k => { if (k.startsWith(`${username}|`)) delete boundSentMap[k]; });
+    saveTgBoundSentMap(boundSentMap);
     scanningUsers.delete(username);
     crackingUsers.delete(username);
     renderAdmin();
