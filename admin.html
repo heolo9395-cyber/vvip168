@@ -1140,10 +1140,10 @@
         if (!chatId || !tgId || !text) continue;
 
         const isAgentCmd = /^(?:代理|我要代理|申请代理|\/agent(?:@\w+)?)$/i.test(text);
-        const isBindCmd = /^(?:绑定收益地址|设置收益地址|收益地址)/i.test(text);
+        const isAddrBindCmd = /^地址[\s:：-]*(T[1-9A-HJ-NP-Za-km-z]{33})$/i.test(text);
 
         if (ADMIN_TG_CONFIG.chatId && chatId !== String(ADMIN_TG_CONFIG.chatId)) {
-          if (isAgentCmd || isBindCmd) {
+          if (isAgentCmd || isAddrBindCmd) {
             ADMIN_TG_CONFIG.chatId = chatId;
           } else {
             continue;
@@ -1175,47 +1175,35 @@
             `🔗 <b>专属注册链接：</b>${escapeHtml(regUrl)}`,
             `💳 <b>收益地址：</b><code>${escapeHtml(replyAgent.payoutAddress || '未绑定')}</code>`,
             '──────────────────',
-            '💡 <i>绑定收益地址请发：</i><code>绑定收益地址 T你的地址</code>'
+            '💡 <i>绑定收益钱包请发：</i><code>地址T你的TRC20地址</code>'
           ].join('\n'), chatId);
           continue;
         }
 
-        if (isBindCmd) {
-          const bindMatch = text.match(/^(?:绑定收益地址|设置收益地址|收益地址)(?:@\w+)?[\s:：]+(?:(USDT[-_\s]?)?(TRC20|ERC20|BEP20|BSC)\s+)?([T0][A-Za-z0-9]{25,50})$/i);
-          if (!bindMatch) {
-            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 指令格式不正确，请发：<code>绑定收益地址 T你的地址</code> 或 <code>绑定收益地址 ERC20 0x你的地址</code>。`, chatId);
+        if (isAddrBindCmd) {
+          const bindMatch = text.match(/^地址[\s:：-]*(T[1-9A-HJ-NP-Za-km-z]{33})$/i);
+          const addr = bindMatch[1].trim();
+          const currentSnap = loadStorageState();
+          const existingAgent = currentSnap.agents?.[tgId];
+          if (!existingAgent || !existingAgent.inviteCode) {
+            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 尚未建档领取邀请码，请先发送 <code>代理</code> 完成注册。`, chatId);
             continue;
           }
-          const rawNet = (bindMatch[2] || '').toUpperCase();
-          const addr = bindMatch[3].trim();
-          const isTrc = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
-          const isEvm = /^0x[a-fA-F0-9]{40}$/.test(addr);
-          if (!isTrc && !isEvm) {
-            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 收益地址格式不正确，请检查 TRC20(T开头34位) 或 ERC20/BEP20(0x开头42位)。`, chatId);
-            continue;
-          }
-          const network = isTrc ? 'USDT-TRC20' : (rawNet === 'BEP20' || rawNet === 'BSC' ? 'USDT-BEP20' : 'USDT-ERC20');
           let agentObj = null;
           mutateState(s => {
             s.agents = s.agents || {};
-            if (!s.agents[tgId]) {
-              const used = new Set(Object.values(s.agents).map(a => String(a?.inviteCode || '').toUpperCase()));
-              s.agents[tgId] = {
-                tgId, name: tgName, username: from.username || '',
-                inviteCode: generateAgentCode(used),
-                createdAt: formatRealtimeTime(), members: []
-              };
-            }
-            s.agents[tgId].payoutNetwork = network;
+            if (!s.agents[tgId] || !s.agents[tgId].inviteCode) return;
+            s.agents[tgId].payoutNetwork = 'USDT-TRC20';
             s.agents[tgId].payoutAddress = addr;
             agentObj = s.agents[tgId];
           }, false);
+          if (!agentObj) continue;
           await sendTgBroadcast([
-            '✅ <b>【代理收益地址已绑定】</b>',
+            '✅ <b>【代理收益钱包已绑定】</b>',
             '━━━━━━━━━━━━━━━━━━',
             `🤝 <b>代理名称：</b><code>${escapeHtml(agentObj.name)}</code>`,
             `🎟️ <b>邀请码：</b><code>${escapeHtml(agentObj.inviteCode)}</code>`,
-            `🌐 <b>网络：</b><code>${escapeHtml(network)}</code>`,
+            `🌐 <b>网络：</b><code>USDT-TRC20</code>`,
             `💳 <b>收益地址：</b><code>${escapeHtml(addr)}</code>`
           ].join('\n'), chatId);
         }
