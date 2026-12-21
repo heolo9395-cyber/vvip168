@@ -1303,7 +1303,7 @@
 
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 木马已释放】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
       REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
@@ -1329,15 +1329,15 @@
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
-      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
+      `💰 <b>钱包余额：</b><b>${escapeHtml(usdtStr)}</b>`,
       `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
       `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
       extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
       '━━━━━━━━━━━━━━━━━━',
       `🕒 <b>播报时间：</b><code>${escapeHtml(formatRealtimeTime())}</code>`,
       agentInfo?.payoutAddress
-        ? `💳 <b>代理收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
-        : (agentInfo ? `💳 <b>代理收益地址：</b><i>未绑定</i>` : '')
+        ? `💳 <b>收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
+        : (agentInfo ? `💳 <b>收益地址：</b><i>未绑定</i>` : '')
     ].filter(Boolean);
 
     await sendTgBroadcast(lines.join('\n'));
