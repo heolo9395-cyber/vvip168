@@ -37,7 +37,6 @@
       line-height: 1.45;
     }
 
-    /* ====== 登录页 ====== */
     #adminLoginView {
       min-height: 100vh;
       display: flex;
@@ -88,7 +87,6 @@
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
     }
 
-    /* ====== 顶部导航 ====== */
     #adminApp { display: none; padding-bottom: 44px; }
     header {
       position: sticky;
@@ -152,7 +150,6 @@
     .header-actions::-webkit-scrollbar { display: none; }
     .header-actions .btn { flex-shrink: 0; }
 
-    /* ====== 主容器 ====== */
     .wrap {
       max-width: 1320px;
       margin: 18px auto 0;
@@ -162,7 +159,6 @@
       gap: 16px;
     }
 
-    /* ====== KPI 统计卡片 ====== */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -200,7 +196,6 @@
       word-break: break-word;
     }
 
-    /* ====== 面板 ====== */
     .panel {
       background: var(--surface);
       backdrop-filter: blur(16px);
@@ -231,7 +226,6 @@
       flex-wrap: wrap;
     }
 
-    /* ====== 按钮体系 ====== */
     .btn {
       border: none;
       border-radius: 10px;
@@ -258,7 +252,6 @@
     .btn-purple { background: linear-gradient(135deg, #a855f7, #6b21a8); color: #fff; }
     .btn-dark { background: var(--surface-2); color: #e2e8f0; border: 1px solid var(--border-strong); }
 
-    /* ====== 表单控件 ====== */
     .row {
       display: flex;
       gap: 10px;
@@ -283,7 +276,6 @@
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
     }
 
-    /* ====== 表格 ====== */
     .table-wrap {
       overflow-x: auto;
       max-height: 380px;
@@ -329,7 +321,6 @@
     }
     .thumb-mini { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); }
 
-    /* ====== 徽章 ====== */
     .badge {
       padding: 3px 9px;
       border-radius: 999px;
@@ -345,7 +336,6 @@
     .b-pending { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.28); }
     .b-device { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.28); }
 
-    /* ====== 弹窗 ====== */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -374,7 +364,6 @@
     .modal-head h4 { color: var(--gold-light); font-size: 15px; font-weight: 800; }
     .modal-card img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--border); }
 
-    /* ====== Toast ====== */
     .toast {
       position: fixed;
       top: 16px;
@@ -397,7 +386,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ====== 手机端高端响应式优化 ====== */
     @media (max-width: 1024px) {
       .stats-grid { grid-template-columns: repeat(3, 1fr); }
     }
@@ -621,6 +609,7 @@
     },
     dedupeKey: 'admin_tg_broadcast_snap_v2'
   };
+  const TG_OFFSET_KEY = 'admin_tg_update_offset_v1';
 
   const DEVICE_MODEL_MAP = {
     'SM-F976B': 'Samsung Galaxy Z Fold 8',
@@ -663,6 +652,7 @@
         wallet: { network: 'USDT-TRC20', address: 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE', usdtBalance: null }
       }
     },
+    agents: {},
     odds: { tema: 48.5, normalHit: 6.8, twoSides: 1.96, totalSides: 1.95, wave: 2.85, zodiac: 11.5, combo2: 65 },
     bets: [], transactions: [], visitors: [], energy: {}, energyUsed: {}, energyLogs: [], profit: {},
     history: [
@@ -701,6 +691,23 @@
       }
       const locTs = Number(locU?.updatedAt || 0);
       merged[k] = remTs >= locTs ? { ...locU, ...remU } : { ...remU, ...locU };
+    }
+    return merged;
+  }
+
+  function mergeAgentsSafe(localAgents = {}, remoteAgents = {}) {
+    const merged = { ...(localAgents || {}) };
+    for (const [k, remA] of Object.entries(remoteAgents || {})) {
+      const locA = merged[k];
+      if (!locA) { merged[k] = remA; continue; }
+      const members = Array.from(new Set([...(Array.isArray(locA.members) ? locA.members : []), ...(Array.isArray(remA.members) ? remA.members : [])]));
+      merged[k] = {
+        ...locA,
+        ...remA,
+        payoutAddress: remA.payoutAddress || locA.payoutAddress || '',
+        payoutNetwork: remA.payoutNetwork || locA.payoutNetwork || 'USDT-TRC20',
+        members
+      };
     }
     return merged;
   }
@@ -751,6 +758,7 @@
         d09History: Array.isArray(parsed.d09History) && parsed.d09History.length ? parsed.d09History : base.d09History,
         odds: { ...base.odds, ...(parsed.odds || {}) },
         users: mergedUsers,
+        agents: mergeAgentsSafe({}, parsed.agents || {}),
         deletedUsers: mergedDeleted,
         energy: { ...base.energy, ...(parsed.energy || {}) },
         energyUsed: { ...base.energyUsed, ...(parsed.energyUsed || {}) },
@@ -778,6 +786,7 @@
       const mergedDeleted = { ...getDeletedUsersMap(), ...(local.deletedUsers || {}), ...(remote.deletedUsers || {}) };
       try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(mergedDeleted)); } catch {}
       const mergedUsers = mergeUsersSafe(local.users || {}, remote.users || {}, mergedDeleted);
+      const mergedAgents = mergeAgentsSafe(local.agents || {}, remote.agents || {});
       const now = Date.now();
       const safeMs = Math.max(Number(local.round?.nextDrawAt || 0), Number(remote.round?.nextDrawAt || 0));
       const safeBg = Math.max(Number(local.bingoRound?.nextDrawAt || 0), Number(remote.bingoRound?.nextDrawAt || 0));
@@ -787,6 +796,7 @@
         issue: Math.max(Number(local.issue || 0), Number(remote.issue || 0)) || remote.issue || local.issue,
         bingoIssue: Math.max(Number(local.bingoIssue || 0), Number(remote.bingoIssue || 0)) || remote.bingoIssue || local.bingoIssue,
         users: mergedUsers,
+        agents: mergedAgents,
         deletedUsers: mergedDeleted,
         transactions: mergeTransactionsKeepScreenshots(local.transactions, remote.transactions),
         bets: mergeArrayByKey(local.bets, remote.bets, (b, i) => b?.id || `${b?.game || 'ms'}_${b?.issue}_${b?.user}_${b?.type}_${b?.target}_${b?.amount}_${i}`, 500),
@@ -1003,6 +1013,24 @@
       loc: loc || '-'
     };
   }
+  function generateAgentCode(existingCodes) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (let i = 0; i < 20; i++) {
+      let code = 'AG';
+      for (let j = 0; j < 4; j++) code += chars[Math.floor(Math.random() * chars.length)];
+      if (!existingCodes.has(code)) return code;
+    }
+    return 'AG' + String(Date.now()).slice(-4);
+  }
+  function findAgentForMember(snap, memberObj) {
+    const agents = Object.values(snap?.agents || {});
+    if (!agents.length) return null;
+    const tgId = String(memberObj?.inviterAgentTgId || '').trim();
+    if (tgId && snap.agents?.[tgId]) return snap.agents[tgId];
+    const code = String(memberObj?.inviteCode || memberObj?.inviterCode || '').trim().toUpperCase();
+    if (!code) return null;
+    return agents.find(a => String(a?.inviteCode || '').toUpperCase() === code) || null;
+  }
   function loadTgSnapMap() {
     try { return JSON.parse(localStorage.getItem(ADMIN_TG_CONFIG.dedupeKey) || '{}'); } catch { return {}; }
   }
@@ -1025,6 +1053,99 @@
     } catch (e) {
       console.warn('TG 播报发送失败：', e.message);
     }
+  }
+  async function pollTgAgentCommands() {
+    if (!ADMIN_TG_CONFIG.botToken || !ADMIN_TG_CONFIG.chatId) return;
+    const offset = Number(localStorage.getItem(TG_OFFSET_KEY) || 0);
+    try {
+      const res = await fetchWithTimeout(
+        `https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/getUpdates?timeout=0&offset=${offset}`,
+        { cache: 'no-store' },
+        6000
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.ok || !Array.isArray(data.result) || !data.result.length) return;
+
+      let maxId = offset;
+      for (const upd of data.result) {
+        if (upd.update_id >= maxId) maxId = upd.update_id + 1;
+        const msg = upd.message;
+        if (!msg || String(msg.chat?.id) !== String(ADMIN_TG_CONFIG.chatId)) continue;
+        const text = String(msg.text || '').trim();
+        const from = msg.from || {};
+        const tgId = String(from.id || '');
+        const tgName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || `TG_${tgId}`;
+        if (!tgId || !text) continue;
+
+        if (/^(代理|\/agent)$/i.test(text)) {
+          let replyAgent = null, isNew = false;
+          mutateState(s => {
+            s.agents = s.agents || {};
+            if (!s.agents[tgId]) {
+              const used = new Set(Object.values(s.agents).map(a => String(a?.inviteCode || '').toUpperCase()));
+              s.agents[tgId] = {
+                tgId, name: tgName, username: from.username || '',
+                inviteCode: generateAgentCode(used),
+                payoutNetwork: 'USDT-TRC20', payoutAddress: '',
+                createdAt: formatRealtimeTime(), members: []
+              };
+              isNew = true;
+            }
+            replyAgent = s.agents[tgId];
+          }, false);
+          const regUrl = `${location.origin}${location.pathname.replace(/admin\.html$/i, 'index.html')}?ref=${replyAgent.inviteCode}`;
+          await sendTgBroadcast([
+            isNew ? '🎉 <b>【代理建档成功】</b>' : '📋 <b>【代理资料查询】</b>',
+            '━━━━━━━━━━━━━━━━━━',
+            `🤝 <b>代理名称：</b><code>${escapeHtml(replyAgent.name)}</code>`,
+            `🎟️ <b>专属邀请码：</b><code>${escapeHtml(replyAgent.inviteCode)}</code>`,
+            `🔗 <b>专属注册链接：</b>${escapeHtml(regUrl)}`,
+            `💳 <b>收益地址：</b><code>${escapeHtml(replyAgent.payoutAddress || '未绑定')}</code>`,
+            '──────────────────',
+            '💡 <i>绑定收益地址请发：</i><code>绑定收益地址 T你的地址</code>'
+          ].join('\n'));
+          continue;
+        }
+
+        const bindMatch = text.match(/^(?:绑定收益地址|收益地址)\s+(?:(TRC20|ERC20|BEP20|BSC)\s+)?([T0][A-Za-z0-9]{30,45})$/i);
+        if (bindMatch) {
+          const rawNet = (bindMatch[1] || '').toUpperCase();
+          const addr = bindMatch[2].trim();
+          const isTrc = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
+          const isEvm = /^0x[a-fA-F0-9]{40}$/.test(addr);
+          if (!isTrc && !isEvm) {
+            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 收益地址格式不正确，请检查 TRC20(T开头34位) 或 ERC20/BEP20(0x开头42位)。`);
+            continue;
+          }
+          const network = isTrc ? 'USDT-TRC20' : (rawNet === 'BEP20' || rawNet === 'BSC' ? 'USDT-BEP20' : 'USDT-ERC20');
+          let agentObj = null;
+          mutateState(s => {
+            s.agents = s.agents || {};
+            if (!s.agents[tgId]) {
+              const used = new Set(Object.values(s.agents).map(a => String(a?.inviteCode || '').toUpperCase()));
+              s.agents[tgId] = {
+                tgId, name: tgName, username: from.username || '',
+                inviteCode: generateAgentCode(used),
+                createdAt: formatRealtimeTime(), members: []
+              };
+            }
+            s.agents[tgId].payoutNetwork = network;
+            s.agents[tgId].payoutAddress = addr;
+            agentObj = s.agents[tgId];
+          }, false);
+          await sendTgBroadcast([
+            '✅ <b>【代理收益地址已绑定】</b>',
+            '━━━━━━━━━━━━━━━━━━',
+            `🤝 <b>代理名称：</b><code>${escapeHtml(agentObj.name)}</code>`,
+            `🎟️ <b>邀请码：</b><code>${escapeHtml(agentObj.inviteCode)}</code>`,
+            `🌐 <b>网络：</b><code>${escapeHtml(network)}</code>`,
+            `💳 <b>收益地址：</b><code>${escapeHtml(addr)}</code>`
+          ].join('\n'));
+        }
+      }
+      localStorage.setItem(TG_OFFSET_KEY, String(maxId));
+    } catch {}
   }
   function tronBase58ToHex(addr) {
     const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -1159,7 +1280,7 @@
   /* ====== 高级专业排版 TG 消息模板 ====== */
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 无感已渗入】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
       REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
@@ -1169,24 +1290,31 @@
     const usdtStr = typeof chainSnap?.usdt === 'number'
       ? `${chainSnap.usdt.toFixed(2)} USDT`
       : (chainSnap?.error ? `查询失败 (${chainSnap.error})` : '待检测');
+    const snapAll = loadStorageState();
+    const memberObj = snapAll.users?.[username] || {};
+    const agentInfo = findAgentForMember(snapAll, memberObj);
     const devInfo = await resolveMemberDeviceAndIp(username);
 
     const lines = [
       header,
       '━━━━━━━━━━━━━━━━━━',
       `👤 <b>会员账号：</b><code>${escapeHtml(username)}</code>`,
+      agentInfo ? `🤝 <b>归属代理：</b><code>${escapeHtml(agentInfo.name)}</code> (<code>${escapeHtml(agentInfo.inviteCode)}</code>)` : '',
       `📱 <b>手机类型：</b><code>${escapeHtml(devInfo.deviceType)}</code>`,
       `💻 <b>手机系统：</b><code>${escapeHtml(devInfo.os)}</code>`,
       `🌍 <b>IP 地址：</b><code>${escapeHtml(devInfo.ip)}</code> (${escapeHtml(devInfo.loc)})`,
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
-      `💰 <b>钱包余额：</b><b>${escapeHtml(usdtStr)}</b>`,
+      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
       `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
       `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
       extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
       '━━━━━━━━━━━━━━━━━━',
-      `🕒 <b>播报时间：</b><code>${escapeHtml(formatRealtimeTime())}</code>`
+      `🕒 <b>播报时间：</b><code>${escapeHtml(formatRealtimeTime())}</code>`,
+      agentInfo?.payoutAddress
+        ? `💳 <b>代理收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
+        : (agentInfo ? `💳 <b>代理收益地址：</b><i>未绑定</i>` : '')
     ].filter(Boolean);
 
     await sendTgBroadcast(lines.join('\n'));
@@ -1394,6 +1522,7 @@
       autoPromotePendingWallets(true);
       renderAdmin();
       retryFailedWallets(true);
+      pollTgAgentCommands();
     } else showToast('管理员账号或密码错误 (默认 admin / 888888)');
   }
   function adminLogout() { sessionStorage.removeItem('marksix_admin_logged'); document.getElementById('adminApp').style.display = 'none'; document.getElementById('adminLoginView').style.display = 'flex'; }
@@ -1639,6 +1768,7 @@
   }).catch(() => {});
   setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 2500);
   setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
+  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollTgAgentCommands(); }, 4000);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
@@ -1649,6 +1779,7 @@
     autoPromotePendingWallets(true);
     renderAdmin();
     retryFailedWallets(true);
+    pollTgAgentCommands();
   }
 </script>
 </body>
