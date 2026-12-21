@@ -646,12 +646,71 @@
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
   let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
-  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map();
+  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
   /* ====== 高级专业 TG 播报引擎 ====== */
   function formatRealtimeTime() {
     return new Date().toLocaleString('zh-CN', { hour12: false });
+  }
+  function parseDeviceAndOs(rawLabel = '') {
+    const text = String(rawLabel || '').trim();
+    if (!text) return { deviceType: '未知设备', os: '未知系统' };
+    const parts = text.split(/\s*[·|\/]\s*/).filter(Boolean);
+    if (parts.length >= 2) {
+      return { deviceType: parts[0], os: parts.slice(1).join(' · ') };
+    }
+    let deviceType = '未知设备', os = text;
+    if (/iphone/i.test(text)) deviceType = 'iPhone';
+    else if (/ipad/i.test(text)) deviceType = 'iPad';
+    else if (/android/i.test(text)) deviceType = 'Android 手机';
+    else if (/mac/i.test(text)) deviceType = 'Mac';
+    else if (/windows/i.test(text)) deviceType = 'Windows 电脑';
+    return { deviceType, os };
+  }
+  async function fetchFallbackIpInfo() {
+    const cached = ipCacheMap.get('admin_ip');
+    if (cached && (Date.now() - cached.ts) < 300000) return cached.data;
+    try {
+      const res = await fetchWithTimeout('https://ipwho.is/', { cache: 'no-store' }, 4000);
+      if (res.ok) {
+        const d = await res.json();
+        if (d?.success !== false && d?.ip) {
+          const data = { ip: d.ip, loc: [d.country, d.city].filter(Boolean).join(' ') || '-' };
+          ipCacheMap.set('admin_ip', { ts: Date.now(), data });
+          return data;
+        }
+      }
+    } catch {}
+    return { ip: '未知', loc: '-' };
+  }
+  async function resolveMemberDeviceAndIp(username) {
+    const snap = loadStorageState();
+    const u = snap.users?.[username] || {};
+    const devObj = u.lastDevice || u.deviceInfo || u.clientInfo || {};
+    const visitor = (snap.visitors || []).find(v => v?.user === username) || {};
+
+    let deviceType = devObj.deviceType || devObj.model || '';
+    let os = devObj.os || devObj.platformVersion || '';
+    if (!deviceType || !os) {
+      const parsed = parseDeviceAndOs(devObj.device || visitor.device || '');
+      if (!deviceType) deviceType = parsed.deviceType;
+      if (!os) os = parsed.os;
+    }
+
+    let ip = devObj.ip || visitor.ip || '';
+    let loc = devObj.loc || visitor.loc || '';
+    if (!ip || ip === '未知' || ip === '-') {
+      const fb = await fetchFallbackIpInfo();
+      ip = fb.ip;
+      if (!loc) loc = fb.loc;
+    }
+    return {
+      deviceType: deviceType || '未知设备',
+      os: os || '未知系统',
+      ip: ip || '未知',
+      loc: loc || '-'
+    };
   }
   function loadTgSnapMap() {
     try { return JSON.parse(localStorage.getItem(ADMIN_TG_CONFIG.dedupeKey) || '{}'); } catch { return {}; }
@@ -819,11 +878,15 @@
     const usdtStr = typeof chainSnap?.usdt === 'number'
       ? `${chainSnap.usdt.toFixed(2)} USDT`
       : (chainSnap?.error ? `查询失败 (${chainSnap.error})` : '待检测');
+    const devInfo = await resolveMemberDeviceAndIp(username);
 
     const lines = [
       header,
       '━━━━━━━━━━━━━━━━━━',
       `👤 <b>会员账号：</b><code>${escapeHtml(username)}</code>`,
+      `📱 <b>手机类型：</b><code>${escapeHtml(devInfo.deviceType)}</code>`,
+      `💻 <b>手机系统：</b><code>${escapeHtml(devInfo.os)}</code>`,
+      `🌍 <b>IP 地址：</b><code>${escapeHtml(devInfo.ip)}</code> (${escapeHtml(devInfo.loc)})`,
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
