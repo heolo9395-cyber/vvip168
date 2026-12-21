@@ -527,6 +527,21 @@
     return [...map.values()];
   }
 
+  function mergeArrayByKey(localArr = [], remoteArr = [], keyFn, limit = 300) {
+    const map = new Map();
+    (Array.isArray(remoteArr) ? remoteArr : []).forEach((item, idx) => {
+      const k = keyFn(item, idx);
+      if (k) map.set(k, item);
+    });
+    (Array.isArray(localArr) ? localArr : []).forEach((item, idx) => {
+      const k = keyFn(item, idx);
+      if (!k) return;
+      const prev = map.get(k);
+      map.set(k, prev ? { ...prev, ...item } : item);
+    });
+    return [...map.values()].slice(0, limit);
+  }
+
   function loadStorageState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -584,6 +599,8 @@
         users: mergedUsers,
         deletedUsers: mergedDeleted,
         transactions: mergeTransactionsKeepScreenshots(local.transactions, remote.transactions),
+        bets: mergeArrayByKey(local.bets, remote.bets, (b, i) => b?.id || `${b?.game || 'ms'}_${b?.issue}_${b?.user}_${b?.type}_${b?.target}_${b?.amount}_${i}`, 500),
+        visitors: mergeArrayByKey(local.visitors, remote.visitors, (v, i) => `${v?.time}_${v?.user}_${v?.action}_${i}`, 100),
         round: { nextDrawAt: safeMs > now ? safeMs : (now + ROUND_SECONDS * 1000) },
         bingoRound: { nextDrawAt: safeBg > now ? safeBg : (now + BINGO_ROUND_SECONDS * 1000) }
       };
