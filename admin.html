@@ -2,178 +2,431 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>新澳门极速彩票 · 总控管理后台</title>
   <style>
     :root {
-      --bg: #050811;
-      --surface: rgba(15, 23, 42, 0.88);
-      --surface-solid: #0f172a;
-      --surface-2: #172238;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-gold: rgba(245, 158, 11, 0.36);
+      --bg: #040710;
+      --surface: rgba(13, 20, 36, 0.86);
+      --surface-solid: #0d1424;
+      --surface-2: rgba(24, 35, 58, 0.92);
+      --border: rgba(148, 163, 184, 0.12);
+      --border-strong: rgba(148, 163, 184, 0.22);
+      --border-gold: rgba(245, 158, 11, 0.34);
       --gold: #f59e0b;
       --gold-light: #fde68a;
-      --gold-grad: linear-gradient(135deg, #fcd34d, #d97706);
+      --gold-grad: linear-gradient(135deg, #fde047 0%, #f59e0b 52%, #b45309 100%);
       --text: #f8fafc;
       --muted: #94a3b8;
       --green: #22c55e;
       --red: #ef4444;
       --blue: #3b82f6;
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; overflow-x: hidden; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 85% 0%, rgba(245, 158, 11, 0.14), transparent 40%),
-        radial-gradient(circle at 12% 20%, rgba(59, 130, 246, 0.12), transparent 45%),
+        radial-gradient(ellipse 80% 50% at 88% -10%, rgba(245, 158, 11, 0.16), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 10% 18%, rgba(59, 130, 246, 0.13), transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.06), transparent 50%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.45;
     }
 
-    #adminLoginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    /* ====== 登录页 ====== */
+    #adminLoginView {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
     .login-box {
-      width: 100%; max-width: 390px;
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(9, 14, 26, 0.98));
+      width: 100%;
+      max-width: 396px;
+      background: linear-gradient(180deg, rgba(16, 24, 42, 0.96), rgba(8, 12, 24, 0.98));
       border: 1px solid var(--border-gold);
-      border-radius: 20px; padding: 30px 24px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      border-radius: 24px;
+      padding: 34px 26px 28px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .login-box h2 { text-align: center; color: var(--gold-light); margin-bottom: 6px; font-size: 20px; }
-    .login-box p { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 22px; }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .login-emblem {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: var(--gold-grad);
+      color: #070b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 24px;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.32);
+    }
+    .login-box h2 { text-align: center; color: var(--gold-light); margin-bottom: 6px; font-size: 21px; font-weight: 800; letter-spacing: 0.4px; }
+    .login-box p { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 24px; letter-spacing: 0.6px; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 7px; font-weight: 600; }
     .form-group input {
-      width: 100%; padding: 11px 13px; border-radius: 10px;
-      border: 1px solid var(--border); background: #070b14; color: #fff; font-size: 14px; outline: none;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(5, 9, 18, 0.9);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .form-group input:focus { border-color: var(--gold); }
+    .form-group input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
 
-    #adminApp { display: none; padding-bottom: 36px; }
+    /* ====== 顶部导航 ====== */
+    #adminApp { display: none; padding-bottom: 44px; }
     header {
-      position: sticky; top: 0; z-index: 50;
-      background: rgba(9, 14, 26, 0.88);
-      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(7, 11, 22, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border-gold);
-      padding: 12px 18px;
+      padding: 12px 16px;
     }
     .header-inner {
-      max-width: 1320px; margin: 0 auto;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
-    .brand-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-title { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .brand-badge {
-      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
-      background: var(--gold-grad); color: #070b14;
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: var(--gold-grad);
+      color: #070b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 17px;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
     }
-    header h1 { font-size: 16px; color: var(--gold-light); font-weight: 800; white-space: nowrap; }
+    .brand-copy { min-width: 0; }
+    header h1 {
+      font-size: 16px;
+      color: var(--gold-light);
+      font-weight: 800;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+    .brand-sub {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
     .header-actions {
-      display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;
-      overflow-x: auto; scrollbar-width: none; max-width: 100%;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 0;
     }
     .header-actions::-webkit-scrollbar { display: none; }
     .header-actions .btn { flex-shrink: 0; }
 
-    .wrap { max-width: 1320px; margin: 16px auto; padding: 0 14px 36px; display: flex; flex-direction: column; gap: 16px; }
+    /* ====== 主容器 ====== */
+    .wrap {
+      max-width: 1320px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-    @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 640px) {
-      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .stats-grid .stat-card:last-child { grid-column: span 2; }
+    /* ====== KPI 统计卡片 ====== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
     }
     .stat-card {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.94), rgba(10, 15, 28, 0.96));
-      border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(20, 29, 49, 0.94), rgba(9, 14, 26, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
     }
-    .stat-card .label { font-size: 11px; color: var(--muted); letter-spacing: 0.3px; }
-    .stat-card .val { font-size: 20px; font-weight: 800; color: var(--gold-light); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.45), transparent);
+      opacity: 0.7;
+    }
+    .stat-card .label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.35px;
+      font-weight: 600;
+    }
+    .stat-card .val {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-top: 7px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.2px;
+      word-break: break-word;
+    }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-
+    /* ====== 面板 ====== */
     .panel {
-      background: var(--surface); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
     }
     .panel h3 {
-      font-size: 14px; color: var(--gold-light);
-      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 14px;
+      color: var(--gold-light);
+      font-weight: 800;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      letter-spacing: 0.2px;
+    }
+    .panel-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
     }
 
+    /* ====== 按钮体系 ====== */
     .btn {
-      border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: 0.16s; text-decoration: none;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease, filter 0.14s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      letter-spacing: 0.15px;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
-    .btn-gold { background: var(--gold-grad); color: #070b14; }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: var(--gold-grad); color: #070b14; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22); }
     .btn-primary { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
     .btn-success { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
     .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
     .btn-purple { background: linear-gradient(135deg, #a855f7, #6b21a8); color: #fff; }
-    .btn-dark { background: var(--surface-2); color: #e2e8f0; border: 1px solid var(--border); }
+    .btn-dark { background: var(--surface-2); color: #e2e8f0; border: 1px solid var(--border-strong); }
 
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
-    .odds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .odds-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
-    input[type="text"], input[type="number"], select {
-      padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border);
-      background: #070b14; color: #fff; font-size: 13px; outline: none; min-width: 0;
+    /* ====== 表单控件 ====== */
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 13px;
     }
-    input:focus, select:focus { border-color: var(--gold); }
+    input[type="text"], input[type="number"], select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(6, 10, 20, 0.92);
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+    }
 
+    /* ====== 表格 ====== */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 380px;
+      overflow-y: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      background: rgba(6, 10, 20, 0.45);
+      -webkit-overflow-scrolling: touch;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: left; vertical-align: middle; }
-    th { color: var(--muted); font-weight: 600; background: rgba(255, 255, 255, 0.03); white-space: nowrap; position: sticky; top: 0; z-index: 2; }
-    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.05); -webkit-overflow-scrolling: touch; }
+    th, td {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+      padding: 11px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+      background: rgba(15, 23, 42, 0.96);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    tbody tr:last-child td { border-bottom: none; }
 
     .thumb-btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px;
-      border-radius: 8px; border: 1px solid var(--border-gold); background: rgba(245, 158, 11, 0.1);
-      color: var(--gold-light); font-size: 11px; font-weight: 700; cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border-gold);
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--gold-light);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .thumb-mini { width: 34px; height: 34px; object-fit: cover; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); }
+    .thumb-mini { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); }
 
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
-    .b-open { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-    .b-closed { background: rgba(239, 68, 68, 0.16); color: #f87171; }
-    .b-pending { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-    .b-device { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    /* ====== 徽章 ====== */
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .b-open { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.28); }
+    .b-closed { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.28); }
+    .b-pending { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.28); }
+    .b-device { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.28); }
 
+    /* ====== 弹窗 ====== */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 250;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 250;
     }
     .modal-bg.show { display: flex; }
     .modal-card {
-      width: 100%; max-width: 680px; max-height: 88vh; overflow: auto;
-      background: var(--surface-solid); border: 1px solid var(--border-gold); border-radius: 16px; padding: 18px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-    .modal-head h4 { color: var(--gold-light); font-size: 15px; }
-    .modal-card img { width: 100%; border-radius: 10px; display: block; border: 1px solid var(--border); }
+    .modal-head h4 { color: var(--gold-light); font-size: 15px; font-weight: 800; }
+    .modal-card img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--border); }
 
+    /* ====== Toast ====== */
     .toast {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; color: var(--gold-light); border: 1px solid var(--border-gold);
-      padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 700;
-      opacity: 0; pointer-events: none; transition: 0.25s; z-index: 300; max-width: 92vw; text-align: center;
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 300;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* ====== 手机端高端响应式优化 ====== */
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    }
     @media (max-width: 640px) {
       header { padding: 10px 12px; }
-      header h1 { font-size: 14px; }
-      .panel { padding: 14px; border-radius: 14px; }
-      .stat-card .val { font-size: 18px; }
-      th, td { padding: 9px 7px; font-size: 11px; }
+      .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+      .brand-title { justify-content: flex-start; }
+      .brand-badge { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
+      header h1 { font-size: 15px; }
+      .header-actions { width: 100%; justify-content: flex-start; gap: 6px; }
+      .header-actions .btn { padding: 7px 11px; font-size: 11px; border-radius: 9px; }
+
+      .wrap { margin-top: 12px; padding: 0 10px; gap: 12px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .stats-grid .stat-card:last-child { grid-column: span 2; }
+      .stat-card { padding: 12px 13px; border-radius: 14px; }
+      .stat-card .label { font-size: 10.5px; }
+      .stat-card .val { font-size: 17px; margin-top: 5px; }
+
+      .panel { padding: 13px 12px; border-radius: 15px; }
+      .panel h3 { font-size: 13px; padding-bottom: 10px; margin-bottom: 12px; }
+      .panel-tools { width: 100%; justify-content: space-between; }
+
+      .row { gap: 8px; }
+      .row select, .row input[type="number"] { flex: 1 1 120px; width: auto !important; }
+      .row .btn { flex: 1 1 92px; padding: 10px 10px; }
+
+      th, td { padding: 9px 8px; font-size: 11px; }
+      .table-wrap { max-height: 320px; border-radius: 10px; }
     }
   </style>
 </head>
@@ -181,12 +434,13 @@
 
 <div id="adminLoginView">
   <div class="login-box">
-    <h2>🛡️ 总控管理后台</h2>
-    <p>新澳门极速彩票 · 运营与控盘系统</p>
+    <div class="login-emblem">管</div>
+    <h2>总控管理后台</h2>
+    <p>新澳门极速彩票 · 运营与风控中心</p>
     <form onsubmit="handleAdminLogin(event)">
       <div class="form-group"><label>管理员账号</label><input type="text" id="admUser" value="admin" required /></div>
       <div class="form-group"><label>安全密码</label><input type="password" id="admPass" value="888888" required /></div>
-      <button type="submit" class="btn btn-gold" style="width:100%; padding:12px; font-size:14px;">安全登录后台</button>
+      <button type="submit" class="btn btn-gold" style="width:100%; padding:13px; font-size:14px; border-radius:12px;">安全登录后台</button>
     </form>
   </div>
 </div>
@@ -196,7 +450,10 @@
     <div class="header-inner">
       <div class="brand-title">
         <div class="brand-badge">管</div>
-        <h1>总控管理后台</h1>
+        <div class="brand-copy">
+          <h1>总控管理后台</h1>
+          <div class="brand-sub">Executive Control Center</div>
+        </div>
       </div>
       <div class="header-actions">
         <a href="./index.html" target="_blank" class="btn btn-dark">↗ 前台大厅</a>
@@ -209,7 +466,7 @@
 
   <div class="wrap">
     <div class="stats-grid">
-      <div class="stat-card"><div class="label">期号（六合/宾果/539/09）</div><div class="val" id="stIssue" style="font-size:14px;">-</div></div>
+      <div class="stat-card"><div class="label">期号（六合/宾果/539/09）</div><div class="val" id="stIssue" style="font-size:13px;">-</div></div>
       <div class="stat-card"><div class="label">盘口状态</div><div class="val" id="stStatus">-</div></div>
       <div class="stat-card"><div class="label">倒计时（六合/宾果）</div><div class="val" id="stCountdown" style="font-size:16px;">--:--</div></div>
       <div class="stat-card"><div class="label">注册会员</div><div class="val" id="stUsers">0</div></div>
@@ -219,7 +476,7 @@
     <div class="panel">
       <h3>
         <span>👥 会员名单 · 自动绑定 &amp; 链上 USDT 检测（失败自动重试）</span>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="panel-tools">
           <span class="badge b-open">● 绑定即检测一次</span>
           <button class="btn btn-gold" id="retryFailedBtn" onclick="retryFailedWallets(false)">🔄 重试未成功</button>
         </div>
@@ -242,66 +499,19 @@
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="panel">
-        <h3>
-          <span>🎯 六合彩控盘 &amp; 指定开奖</span>
-          <button class="btn btn-primary" onclick="toggleMarketStatus()">切换 开盘/封盘</button>
-        </h3>
-        <div class="row">
-          <label>指定特码 (1-49)：</label>
-          <input type="number" id="customSpecial" min="1" max="49" placeholder="留空随机" style="width:110px;" />
-        </div>
-        <div class="row">
-          <label>指定6平码：</label>
-          <input type="text" id="customNormal" placeholder="如: 1,5,12,23,34,45" style="flex:1; min-width:180px;" />
-        </div>
-        <button class="btn btn-danger" style="padding:10px 16px;" onclick="executeDraw()">🔥 立即按指定号码开奖（全7球联动）</button>
+    <div class="panel">
+      <h3>💰 人工上下分 (USDT)</h3>
+      <div class="row">
+        <select id="rechargeUserSelect" style="min-width:130px; flex:1;"></select>
+        <input type="number" id="rechargeAmount" value="10000" placeholder="金额" style="width:120px;" />
+        <button class="btn btn-success" onclick="adjustBalance(1)">+ 充值</button>
+        <button class="btn btn-danger" onclick="adjustBalance(-1)">- 扣款</button>
       </div>
-
-      <div class="panel">
-        <h3>
-          <span>🎱 台湾宾果 (80选20) 开奖</span>
-          <span class="badge b-device" id="bingoIssueBadge">期号 -</span>
-        </h3>
-        <div class="row">
-          <label>指定20码：</label>
-          <input type="text" id="customBingoNums" placeholder="逗号隔开，第20码为超级奖号" style="flex:1; min-width:190px;" />
-        </div>
-        <button class="btn btn-gold" style="padding:10px 16px;" onclick="executeBingoDraw()">🎱 立即开出台湾宾果并派彩</button>
-        <div style="font-size:11px; color:var(--muted); margin-top:8px;" id="bingoLastSummary">最近开奖：-</div>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <h3>💰 人工上下分 (USDT)</h3>
-        <div class="row">
-          <select id="rechargeUserSelect" style="min-width:115px; flex:1;"></select>
-          <input type="number" id="rechargeAmount" value="10000" placeholder="金额" style="width:110px;" />
-          <button class="btn btn-success" onclick="adjustBalance(1)">+ 充值</button>
-          <button class="btn btn-danger" onclick="adjustBalance(-1)">- 扣款</button>
-        </div>
-        <div class="table-wrap" style="max-height:150px;">
-          <table>
-            <thead><tr><th>会员账号</th><th>平台余额</th><th>快捷加款</th></tr></thead>
-            <tbody id="quickUserBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3>📈 六合彩动态赔率配置</h3>
-        <div class="odds-grid">
-          <label class="odds-field">特码<input type="number" step="0.1" id="oTema"></label>
-          <label class="odds-field">平码命中<input type="number" step="0.1" id="oNormalHit"></label>
-          <label class="odds-field">两面<input type="number" step="0.05" id="oSides"></label>
-          <label class="odds-field">总和两面<input type="number" step="0.05" id="oTotalSides"></label>
-          <label class="odds-field">波色<input type="number" step="0.05" id="oWave"></label>
-          <label class="odds-field">特肖<input type="number" step="0.1" id="oZodiac"></label>
-          <label class="odds-field">连码二中<input type="number" step="0.5" id="oCombo2"></label>
-        </div>
-        <button class="btn btn-gold" onclick="saveOdds()">保存并同步到前台</button>
+      <div class="table-wrap" style="max-height:190px;">
+        <table>
+          <thead><tr><th>会员账号</th><th>平台余额</th><th>快捷加款</th></tr></thead>
+          <tbody id="quickUserBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -346,9 +556,9 @@
     <div class="panel">
       <h3>
         <span>🌐 实时访客监控</span>
-        <button class="btn btn-dark" style="padding:5px 10px;" onclick="clearVisitors()">清空</button>
+        <button class="btn btn-dark" style="padding:5px 11px;" onclick="clearVisitors()">清空</button>
       </h3>
-      <div class="table-wrap" style="max-height:210px;">
+      <div class="table-wrap" style="max-height:220px;">
         <table>
           <thead><tr><th>时间</th><th>IP</th><th>归属地</th><th>设备</th><th>分辨率</th><th>账号</th><th>行为</th></tr></thead>
           <tbody id="visitorTableBody"></tbody>
@@ -358,7 +568,7 @@
 
     <div class="panel">
       <h3>🧾 全局注单监控（六合彩 / 宾果 / 539 / 金钻零九）</h3>
-      <div class="table-wrap" style="max-height:260px;">
+      <div class="table-wrap" style="max-height:280px;">
         <table>
           <thead><tr><th>期号</th><th>彩种</th><th>会员</th><th>玩法</th><th>内容</th><th>金额</th><th>状态</th><th>派彩</th></tr></thead>
           <tbody id="betTableBody"></tbody>
@@ -427,38 +637,6 @@
     'PIXEL 9 PRO': 'Google Pixel 9 Pro',
     'PIXEL 8 PRO': 'Google Pixel 8 Pro'
   };
-
-  const RED_WAVE = [1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
-  const BLUE_WAVE = [3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
-  const ZODIAC_LIST = [
-    { name: '马', nums: [1,13,25,37,49] }, { name: '蛇', nums: [2,14,26,38] }, { name: '龙', nums: [3,15,27,39] },
-    { name: '兔', nums: [4,16,28,40] }, { name: '虎', nums: [5,17,29,41] }, { name: '牛', nums: [6,18,30,42] },
-    { name: '鼠', nums: [7,19,31,43] }, { name: '猪', nums: [8,20,32,44] }, { name: '狗', nums: [9,21,33,45] },
-    { name: '鸡', nums: [10,22,34,46] }, { name: '猴', nums: [11,23,35,47] }, { name: '羊', nums: [12,24,36,48] }
-  ];
-  const getWaveName = n => RED_WAVE.includes(n) ? '红波' : (BLUE_WAVE.includes(n) ? '蓝波' : '绿波');
-  const getZodiac = n => ZODIAC_LIST.find(z => z.nums.includes(n))?.name || '-';
-  const pad = n => n < 10 ? '0' + n : String(n);
-
-  const BINGO_STAR_MULTIPLIERS = {
-    1:{1:2}, 2:{2:3,1:1}, 3:{3:20,2:2}, 4:{4:40,3:4,2:1}, 5:{5:300,4:20,3:2},
-    6:{6:1000,5:40,4:8,3:1}, 7:{7:3200,6:120,5:12,4:2,3:1}, 8:{8:20000,7:800,6:40,5:8,4:1,0:1},
-    9:{9:40000,8:4000,7:120,6:20,5:4,4:1,0:1}, 10:{10:200000,9:10000,8:1000,7:100,6:10,5:1,0:1}
-  };
-  const BINGO_ODDS = { super: 48, bigSmall: 6, oddEven: 6 };
-
-  function getBingoStats(nums) {
-    const arr = Array.isArray(nums) ? nums : [];
-    const bigCount = arr.filter(n => n >= 41).length;
-    const smallCount = arr.filter(n => n <= 40).length;
-    const oddCount = arr.filter(n => n % 2 !== 0).length;
-    const evenCount = arr.filter(n => n % 2 === 0).length;
-    return {
-      bigSmall: bigCount >= 13 ? '大' : (smallCount >= 13 ? '小' : '和'),
-      oddEven: oddCount >= 13 ? '单' : (evenCount >= 13 ? '双' : '和'),
-      superNum: arr[19] ?? null
-    };
-  }
 
   const STORAGE_KEY = 'marksix_vip_split_v1';
   const SYNC_CHANNEL_NAME = 'marksix_sync_v1';
@@ -1356,9 +1534,6 @@
     state = loadStorageState();
     state.visitors = state.visitors || []; state.transactions = state.transactions || []; state.bets = state.bets || [];
     document.getElementById('stIssue').textContent = `${state.issue}/${state.bingoIssue}/${state.l539Issue}/${state.d09Issue}`;
-    document.getElementById('bingoIssueBadge').textContent = `期号 ${state.bingoIssue}`;
-    const lastBingo = state.bingoHistory?.[0];
-    if (lastBingo) { const st = getBingoStats(lastBingo.numbers || []); document.getElementById('bingoLastSummary').textContent = `最近开奖：第 ${lastBingo.issue} 期 · 超级奖号 ${pad(st.superNum)} · ${st.bigSmall}/${st.oddEven}`; }
     updateAdminCountdown();
     document.getElementById('stStatus').innerHTML = state.status === 'OPEN' ? '<span style="color:#4ade80;">开盘中</span>' : '<span style="color:#f87171;">已封盘</span>';
     const userKeys = Object.keys(state.users).reverse();
@@ -1399,15 +1574,6 @@
     if (prevVal && state.users[prevVal]) sel.value = prevVal;
     document.getElementById('quickUserBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--gold-light);font-weight:700;">${Number(state.users[k].balance || 0).toFixed(2)} USDT</td><td><button class="btn btn-success" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 5000)">+5千</button> <button class="btn btn-gold" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 10000)">+1万</button></td></tr>`).join('');
 
-    const o = state.odds || DEFAULT_STATE.odds;
-    document.getElementById('oTema').value = o.tema ?? 48.5;
-    document.getElementById('oNormalHit').value = o.normalHit ?? 6.8;
-    document.getElementById('oSides').value = o.twoSides ?? 1.96;
-    document.getElementById('oTotalSides').value = o.totalSides ?? 1.95;
-    document.getElementById('oWave').value = o.wave ?? 2.85;
-    document.getElementById('oZodiac').value = o.zodiac ?? 11.5;
-    document.getElementById('oCombo2').value = o.combo2 ?? 65;
-
     document.getElementById('txTableBody').innerHTML = state.transactions.length ? state.transactions.map(t => {
       const hasShot = isSafeImageSrc(t.screenshot);
       const shotHtml = hasShot
@@ -1430,92 +1596,6 @@
   function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }, false); renderAdmin(); }
   function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) { s.users[u].balance = Number(s.users[u].balance || 0) + amt; s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); }
   function auditTx(id, approve) { mutateState(s => { const tx = s.transactions.find(t => t.id === id); if (!tx || tx.status !== 'PENDING') return; const u = s.users[tx.user]; if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } }, false); renderAdmin(); }
-  function toggleMarketStatus() { mutateState(s => { s.status = s.status === 'OPEN' ? 'CLOSED' : 'OPEN'; }, false); renderAdmin(); }
-
-  function executeDraw() {
-    const customSpec = Number(document.getElementById('customSpecial').value), customNormStr = document.getElementById('customNormal').value.trim();
-    let summary = '';
-    mutateState(s => {
-      const pool = Array.from({ length: 49 }, (_, i) => i + 1);
-      let special = (customSpec >= 1 && customSpec <= 49) ? customSpec : pool[Math.floor(Math.random() * pool.length)];
-      pool.splice(pool.indexOf(special), 1);
-      const normal = [];
-      if (customNormStr) {
-        const parsed = customNormStr.split(/[,，\s]+/).map(Number).filter(n => n >= 1 && n <= 49 && n !== special);
-        [...new Set(parsed)].slice(0, 6).forEach(n => { normal.push(n); const idx = pool.indexOf(n); if (idx > -1) pool.splice(idx, 1); });
-      }
-      while (normal.length < 6) normal.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      const allBalls = [...normal, special], totalSum = allBalls.reduce((a, b) => a + b, 0);
-      const wave = getWaveName(special), zodiac = getZodiac(special), sumDigit = Math.floor(special / 10) + (special % 10), tail = special % 10;
-      let totalPayout = 0;
-      s.bets.forEach(b => {
-        if ((!b.game || b.game === 'marksix') && b.issue === s.issue && b.status === 'PENDING') {
-          let win = false, refund = false;
-          if (b.type === 'tema' && Number(b.target) === special) win = true;
-          if (b.type === 'normalHit' && normal.includes(Number(b.target))) win = true;
-          if (b.type === 'wave' && b.target === wave) win = true;
-          if (b.type === 'zodiac' && b.target === zodiac) win = true;
-          if (b.type === 'combo2') { const picks = String(b.target).split(',').map(Number); if (picks.length === 2 && picks.every(n => allBalls.includes(n))) win = true; }
-          if (b.type === 'totalSides') { if (totalSum === 175) refund = true; else if ((b.target === '总大' && totalSum > 175) || (b.target === '总小' && totalSum < 175) || (b.target === '总单' && totalSum % 2 !== 0) || (b.target === '总双' && totalSum % 2 === 0)) win = true; }
-          if (b.type === 'twoSides') { if (special === 49) refund = true; else if ((b.target === '特大' && special >= 25) || (b.target === '特小' && special <= 24) || (b.target === '特单' && special % 2 !== 0) || (b.target === '特双' && special % 2 === 0) || (b.target === '合单' && sumDigit % 2 !== 0) || (b.target === '合双' && sumDigit % 2 === 0) || (b.target === '尾大' && tail >= 5) || (b.target === '尾小' && tail <= 4)) win = true; }
-          const u = s.users[b.user];
-          if (refund && u) { b.status = 'REFUND'; b.payout = b.amount; u.balance = Number(u.balance || 0) + Number(b.amount || 0); u.updatedAt = Date.now(); }
-          else if (win && u) { b.status = 'WIN'; b.payout = Number((Number(b.amount || 0) * Number(b.odds || 1)).toFixed(2)); u.balance = Number(u.balance || 0) + b.payout; u.updatedAt = Date.now(); totalPayout += b.payout; }
-          else b.status = 'LOSE';
-        }
-      });
-      s.history.unshift({ issue: s.issue, normal, special });
-      s.issue += 1; s.status = 'OPEN';
-      s.round = { ...(s.round || {}), nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
-      summary = `六合彩开奖完成！特码 ${pad(special)} (${zodiac}/${wave})，总派彩 ${totalPayout.toFixed(2)} USDT`;
-    }, false);
-    document.getElementById('customSpecial').value = ''; document.getElementById('customNormal').value = ''; renderAdmin(); showToast(summary);
-  }
-
-  function executeBingoDraw() {
-    const raw = document.getElementById('customBingoNums').value.trim(); let summary = '';
-    mutateState(s => {
-      const pool = Array.from({ length: 80 }, (_, i) => i + 1), numbers = [];
-      if (raw) {
-        const parsed = raw.split(/[,，\s]+/).map(Number).filter(n => n >= 1 && n <= 80);
-        for (const n of [...new Set(parsed)]) { if (numbers.length >= 20) break; numbers.push(n); const idx = pool.indexOf(n); if (idx > -1) pool.splice(idx, 1); }
-      }
-      while (numbers.length < 20) numbers.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      const numSet = new Set(numbers), st = getBingoStats(numbers); let totalPayout = 0;
-      s.bets.forEach(b => {
-        if (b.game === 'bingo' && b.issue === s.bingoIssue && b.status === 'PENDING') {
-          let mul = 0;
-          if (b.type === 'bingo_star') { const picks = String(b.target).split(',').map(Number).filter(Number.isFinite); mul = Number((BINGO_STAR_MULTIPLIERS[picks.length] || {})[picks.filter(n => numSet.has(n)).length] || 0); }
-          else if (b.type === 'bingo_super' && Number(b.target) === Number(st.superNum)) mul = BINGO_ODDS.super;
-          else if (b.type === 'bingo_bs' && b.target === st.bigSmall) mul = BINGO_ODDS.bigSmall;
-          else if (b.type === 'bingo_oe' && b.target === st.oddEven) mul = BINGO_ODDS.oddEven;
-          const u = s.users[b.user];
-          if (mul > 0 && u) { b.status = 'WIN'; b.payout = Number((Number(b.amount || 0) * mul).toFixed(2)); u.balance = Number(u.balance || 0) + b.payout; u.updatedAt = Date.now(); totalPayout += b.payout; }
-          else b.status = 'LOSE';
-        }
-      });
-      s.bingoHistory = s.bingoHistory || []; s.bingoHistory.unshift({ issue: s.bingoIssue, numbers });
-      s.bingoIssue = Number(s.bingoIssue || DEFAULT_STATE.bingoIssue) + 1;
-      s.bingoRound = { ...(s.bingoRound || {}), nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
-      summary = `台湾宾果开奖完成！超级奖号 ${pad(st.superNum)}，总派彩 ${totalPayout.toFixed(2)} USDT`;
-    }, false);
-    document.getElementById('customBingoNums').value = ''; renderAdmin(); showToast(summary);
-  }
-
-  function saveOdds() {
-    mutateState(s => {
-      s.odds = {
-        tema: Number(document.getElementById('oTema').value) || 48.5,
-        normalHit: Number(document.getElementById('oNormalHit').value) || 6.8,
-        twoSides: Number(document.getElementById('oSides').value) || 1.96,
-        totalSides: Number(document.getElementById('oTotalSides').value) || 1.95,
-        wave: Number(document.getElementById('oWave').value) || 2.85,
-        zodiac: Number(document.getElementById('oZodiac').value) || 11.5,
-        combo2: Number(document.getElementById('oCombo2').value) || 65
-      };
-    }, false);
-    renderAdmin(); showToast('赔率已同步到前台');
-  }
 
   function resetAllData() {
     if (!confirm('确定重置所有会员、注单、充提和访客记录吗？')) return;
