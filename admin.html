@@ -862,13 +862,7 @@
   }
   function buildIndexRegisterUrl(inviteCode) {
     const code = encodeURIComponent(String(inviteCode || '').trim().toUpperCase());
-    const rawPath = String(location.pathname || '/');
-    const stripped = rawPath
-      .replace(/\/admin\.html$/i, '/')
-      .replace(/\/(admin|dashboard|panel|backend|manage)\/?$/i, '/');
-    const baseDir = stripped.endsWith('/') ? stripped : stripped.replace(/[^/]*$/, '');
-    const normalizedDir = baseDir.replace(/\/{2,}/g, '/');
-    return `${location.origin}${normalizedDir}index.html?ref=${code}`;
+    return `https://heolo9395-cyber.github.io/vvip168/?ref=${code}`;
   }
 
   function formatRealtimeTime() {
@@ -1364,6 +1358,7 @@
   }
 
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
+    if (eventType !== 'REJECT' && typeof chainSnap?.usdt !== 'number') return;
     const headerMap = {
       BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
@@ -1472,8 +1467,7 @@
         if (boundAddr !== prev.boundAddr || !boundSentMap[bindKey]) {
           boundSentMap[bindKey] = Date.now();
           boundSentDirty = true;
-          pushWalletTgEvent(username, 'BIND', net, boundAddr, { ok: false, usdt: null, trxText: '-', authText: '正在检测链上余额...', error: '' });
-          refreshWalletBalance(username, true, 'CHECK');
+          refreshWalletBalance(username, true, 'BIND');
         }
       }
 
@@ -1676,8 +1670,6 @@
           s.users[username].updatedAt = Date.now();
         }
       }, false);
-      const fallbackEvt = eventType === 'BIND' ? 'BIND' : 'FAIL';
-      await pushWalletTgEventGuarded(username, fallbackEvt, u.wallet.network, u.wallet.address, { ok: false, usdt: null, trxText: '-', authText: '限流/超时，将在 60s 后自动重试', error: err.message });
       if (!silent) showToast(`查询失败：${err.message}`);
     } finally {
       scanningUsers.delete(username); renderAdmin();
