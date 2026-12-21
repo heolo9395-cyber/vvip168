@@ -1056,8 +1056,9 @@
   async function sendTgBroadcast(text, targetChatId = '') {
     const chatId = String(targetChatId || ADMIN_TG_CONFIG.chatId || '').trim();
     if (!ADMIN_TG_CONFIG.botToken || !chatId) return;
+    const endpoint = `https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/sendMessage`;
     try {
-      const res = await fetchWithTimeout(`https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/sendMessage`, {
+      const res = await fetchWithTimeout(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1067,19 +1068,39 @@
           disable_web_page_preview: true
         })
       }, 8000);
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => '');
-        console.warn('TG 播报发送失败：', res.status, errTxt);
+      const raw = await res.text();
+      if (res.ok) return;
+
+      console.warn('TG HTML 发送失败：', res.status, raw);
+      if (res.status === 400 && /parse entities/i.test(raw)) {
+        const plainText = String(text || '').replace(/<[^>]+>/g, '');
+        const retry = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: plainText,
+            disable_web_page_preview: true
+          })
+        }, 8000);
+        const retryRaw = await retry.text();
+        if (!retry.ok) {
+          console.error('TG 纯文本兜底仍失败：', retry.status, retryRaw);
+          showToast(`TG 发送失败 (${retry.status})`);
+        }
+        return;
       }
+      showToast(`TG 发送失败 (${res.status})`);
     } catch (e) {
-      console.warn('TG 播报发送失败：', e.message);
+      console.error('TG 播报发送失败：', e.message);
+      showToast(`TG 网络异常: ${e.message || 'Failed to fetch'}`);
     }
   }
   async function clearWebhookIfNeeded() {
     if (webhookClearedOnce || !ADMIN_TG_CONFIG.botToken) return;
     webhookClearedOnce = true;
     try {
-      await fetchWithTimeout(`https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/deleteWebhook`, { cache: 'no-store' }, 5000);
+      await fetchWithTimeout(`https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/deleteWebhook`, { cache: 'no-store' }, 5000);
     } catch {}
   }
   async function pollTgAgentCommands() {
@@ -1087,7 +1108,7 @@
     isPollingTg = true;
     const offset = Number(localStorage.getItem(TG_OFFSET_KEY) || 0);
     try {
-      const url = `https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/getUpdates?timeout=0${offset > 0 ? `&offset=${offset}` : ''}`;
+      const url = `https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/getUpdates?timeout=0${offset > 0 ? `&offset=${offset}` : ''}`;
       const res = await fetchWithTimeout(url, { cache: 'no-store' }, 7000);
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
