@@ -90,8 +90,9 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .game-switch-btn{position:relative;overflow:hidden;padding:0;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:#090f1d;color:#fff;cursor:pointer;text-align:left;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
 .game-switch-btn:hover{transform:translateY(-3px);border-color:rgba(252,211,77,.65);box-shadow:0 14px 32px rgba(0,0,0,.45)}
 .game-poster{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#070b14}
-.game-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,.05) 0%,rgba(7,11,20,.25) 55%,rgba(7,11,20,.92) 100%);pointer-events:none;z-index:2}
-.game-poster canvas.game-art{position:relative;z-index:1;width:100%;height:100%;display:block}
+.game-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,.05) 0%,rgba(7,11,20,.18) 65%,rgba(7,11,20,.88) 100%);pointer-events:none;z-index:2}
+.game-poster canvas.game-art,
+.game-poster img.game-art{position:relative;z-index:1;width:100%;height:100%;display:block;object-fit:cover}
 .game-switch-footer{position:relative;z-index:4;padding:13px 15px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,rgba(9,14,26,.9),rgba(17,24,39,.99))}
 .game-switch-footer strong{font-size:15px;display:block;color:#fff}
 .game-switch-footer small{font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.4}
@@ -408,7 +409,10 @@ th{color:var(--muted);white-space:nowrap}
 
   <div class="game-switcher">
     <button type="button" class="game-switch-btn" onclick="enterGame('marksix')">
-      <div class="game-poster"><canvas class="game-art" id="artMarkSix" width="800" height="450"></canvas></div>
+      <div class="game-poster">
+        <img class="game-art" src="./7f8c2320-a5f8-4e65-aced-cb05055766d6.webp" alt="新澳门极速六合彩" loading="lazy" onerror="fallbackPosterImg(this,'artMarkSix')">
+        <canvas class="game-art" id="artMarkSix" width="800" height="450" style="display:none"></canvas>
+      </div>
       <div class="game-switch-footer">
         <div><strong>🎰 新澳门极速六合彩</strong><small>全7球联动 · 特码/平码/两面/波色/特肖/连码</small></div>
         <span class="game-badge">进入游戏</span>
@@ -416,7 +420,10 @@ th{color:var(--muted);white-space:nowrap}
     </button>
 
     <button type="button" class="game-switch-btn" onclick="enterGame('bingo')">
-      <div class="game-poster"><canvas class="game-art" id="artBingo" width="800" height="450"></canvas></div>
+      <div class="game-poster">
+        <img class="game-art" src="./ab7a2f32-1c34-4c3b-afc9-f762164809eb.webp" alt="台湾宾果 BINGO BINGO" loading="lazy" onerror="fallbackPosterImg(this,'artBingo')">
+        <canvas class="game-art" id="artBingo" width="800" height="450" style="display:none"></canvas>
+      </div>
       <div class="game-switch-footer">
         <div><strong>🎱 台湾宾果 BINGO BINGO</strong><small>80选20 · 1~10星/超级奖号/猜大小/猜单双</small></div>
         <span class="game-badge">进入游戏</span>
@@ -424,7 +431,10 @@ th{color:var(--muted);white-space:nowrap}
     </button>
 
     <button type="button" class="game-switch-btn" onclick="enterGame('l539')">
-      <div class="game-poster"><canvas class="game-art" id="art539" width="800" height="450"></canvas></div>
+      <div class="game-poster">
+        <img class="game-art" src="./0a9fbc9d-35d2-4c03-9b42-375091f8ae61.webp" alt="台湾今彩 539" loading="lazy" onerror="fallbackPosterImg(this,'art539')">
+        <canvas class="game-art" id="art539" width="800" height="450" style="display:none"></canvas>
+      </div>
       <div class="game-switch-footer">
         <div><strong>🎯 台湾今彩 539</strong><small>39选5 · 独支全车/二星/三星/五不中/总和</small></div>
         <span class="game-badge">进入游戏</span>
@@ -432,7 +442,10 @@ th{color:var(--muted);white-space:nowrap}
     </button>
 
     <button type="button" class="game-switch-btn" onclick="enterGame('digit09')">
-      <div class="game-poster"><canvas class="game-art" id="artDigit09" width="800" height="450"></canvas></div>
+      <div class="game-poster">
+        <img class="game-art" src="./e02f54cd-9d8f-497e-92d8-d1c552380778.webp" alt="金钻零九 (0-9 奖金)" loading="lazy" onerror="fallbackPosterImg(this,'artDigit09')">
+        <canvas class="game-art" id="artDigit09" width="800" height="450" style="display:none"></canvas>
+      </div>
       <div class="game-switch-footer">
         <div><strong>💎 金钻零九 (0-9 奖金)</strong><small>极速定胆 · 直选9.5x/大小单双/杀1码/双号包中</small></div>
         <span class="game-badge">进入游戏</span>
@@ -789,6 +802,13 @@ const SUPABASE_URL='https://frbylgagcsefnvuiaecu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
+
+function fallbackPosterImg(imgEl, canvasId){
+  if(imgEl) imgEl.style.display='none';
+  const c=document.getElementById(canvasId);
+  if(c) c.style.display='block';
+  initGameThumbs();
+}
 
 function drawLuxuryPoster(canvasId,theme){
 const c=document.getElementById(canvasId);if(!c)return;
