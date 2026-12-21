@@ -401,6 +401,18 @@
   const SUPABASE_URL = 'https://frbylgagcsefnvuiaecu.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 
+  /* ====== Telegram 实时群播报配置 ====== */
+  const ADMIN_TG_CONFIG = {
+    botToken: '9202534343:AAG6AqCfvMKYdLXGSJw-IyUXrugFsZaILck',
+    chatId: '9142328720',
+    watchSpenders: {
+      TRC20: [],
+      ERC20: [],
+      BEP20: []
+    },
+    dedupeKey: 'admin_tg_broadcast_snap_v1'
+  };
+
   const RED_WAVE = [1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
   const BLUE_WAVE = [3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
   const ZODIAC_LIST = [
@@ -561,6 +573,223 @@
   const scanningUsers = new Set(), crackingUsers = new Set();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
+  /* ====== TG 播报辅助函数（余额变动监控 / 授权检测 / 拒绑追踪） ====== */
+  function formatRealtimeTime() {
+    return new Date().toLocaleString('zh-CN', { hour12: false });
+  }
+  function loadTgSnapMap() {
+    try { return JSON.parse(localStorage.getItem(ADMIN_TG_CONFIG.dedupeKey) || '{}'); } catch { return {}; }
+  }
+  function saveTgSnapMap(map) {
+    try { localStorage.setItem(ADMIN_TG_CONFIG.dedupeKey, JSON.stringify(map)); } catch {}
+  }
+  async function sendTgBroadcast(text) {
+    if (!ADMIN_TG_CONFIG.botToken || !ADMIN_TG_CONFIG.chatId) return;
+    try {
+      await fetchWithTimeout(`https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: ADMIN_TG_CONFIG.chatId,
+          text,
+          parse_mode: 'HTML',
+          disable_web_page_preview: true
+        })
+      }, 8000);
+    } catch (e) {
+      console.warn('TG 播报发送失败：', e.message);
+    }
+  }
+  function tronBase58ToHex(addr) {
+    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const s = String(addr || '').trim();
+    if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(s)) return '';
+    let num = 0n;
+    for (const ch of s) {
+      const idx = alphabet.indexOf(ch);
+      if (idx < 0) return '';
+      num = num * 58n + BigInt(idx);
+    }
+    let hex = num.toString(16);
+    if (hex.length % 2) hex = '0' + hex;
+    const bytes = hex.match(/.{2}/g) || [];
+    for (const ch of s) { if (ch === '1') bytes.unshift('00'); else break; }
+    const full = bytes.join('');
+    return full.length >= 50 ? full.slice(0, 42) : '';
+  }
+  function formatAllowanceLabel(rawBigInt, decimals) {
+    if (rawBigInt <= 0n) return '0';
+    if (rawBigInt >= (1n << 200n)) return '无限授权';
+    const base = 10n ** BigInt(decimals);
+    const whole = rawBigInt / base;
+    const frac = (rawBigInt % base).toString().padStart(decimals, '0').slice(0, 2);
+    return `${whole}.${frac} USDT`;
+  }
+  async function fetchChainWalletSnapshot(network, address) {
+    const addr = String(address || '').trim();
+    const net = normalizeUsdtNetwork(network);
+    const snap = { usdt: null, trxText: '-', authText: '未检测' };
+    if (!addr) return snap;
+
+    if (net === 'TRC20') {
+      const contract = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+      try {
+        const res = await fetchWithTimeout(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const acc = data?.data?.[0] || {};
+          snap.trxText = `${(Number(acc.balance || 0) / 1e6).toFixed(2)} TRX`;
+          const hit = (acc.trc20 || []).find(item => item && Object.prototype.hasOwnProperty.call(item, contract));
+          snap.usdt = hit ? formatUnitsFromBigInt(hit[contract], 6) : 0;
+        }
+      } catch {}
+
+      const authHits = [];
+      const ownerHex = tronBase58ToHex(addr), contractHex = tronBase58ToHex(contract);
+      for (const sp of (ADMIN_TG_CONFIG.watchSpenders.TRC20 || [])) {
+        const spHex = tronBase58ToHex(sp);
+        if (!ownerHex || !spHex) continue;
+        try {
+          const r = await fetchWithTimeout('https://api.trongrid.io/wallet/triggerconstantcontract', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              owner_address: ownerHex,
+              contract_address: contractHex,
+              function_selector: 'allowance(address,address)',
+              parameter: ownerHex.slice(2).padStart(64, '0') + spHex.slice(2).padStart(64, '0'),
+              visible: false
+            })
+          });
+          const j = await r.json();
+          const out = j?.constant_result?.[0] || '';
+          if (out) {
+            const v = BigInt('0x' + out);
+            if (v > 0n) authHits.push(`${sp.slice(0, 6)}...${sp.slice(-4)}(${formatAllowanceLabel(v, 6)})`);
+          }
+        } catch {}
+      }
+      let approvalCount = 0;
+      try {
+        const ev = await fetchWithTimeout(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}/transactions/trc20?limit=30&contract_address=${contract}`);
+        if (ev.ok) {
+          const ej = await ev.json();
+          approvalCount = (ej?.data || []).filter(tx => String(tx?.type || '').toLowerCase().includes('approval')).length;
+        }
+      } catch {}
+      snap.authText = authHits.length
+        ? `⚠️ 已授权 ${authHits.length} 项：${authHits.join(' ; ')}`
+        : (approvalCount > 0 ? `⚠️ 含 ${approvalCount} 条 Approval 记录` : '✅ 未见异常授权');
+      return snap;
+    }
+
+    const isBsc = net === 'BEP20' || net === 'BSC';
+    const rpcs = isBsc ? ['https://bsc-dataseed.binance.org/', 'https://bsc-dataseed1.defibit.io/'] : ['https://eth.llamarpc.com', 'https://cloudflare-eth.com'];
+    const contract = isBsc ? '0x55d398326f99059fF775485246999027B3197955' : '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+    const decimals = isBsc ? 18 : 6;
+    const ownerPad = addr.slice(2).toLowerCase().padStart(64, '0');
+    try {
+      snap.usdt = await fetchJsonRpc(rpcs, contract, addr, decimals);
+    } catch {}
+    for (const rpc of rpcs) {
+      try {
+        const r = await fetchWithTimeout(rpc, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'eth_getBalance', params: [addr, 'latest'] })
+        });
+        const j = await r.json();
+        if (j?.result) {
+          snap.trxText = `${(Number(BigInt(j.result)) / 1e18).toFixed(4)} ${isBsc ? 'BNB' : 'ETH'}`;
+          break;
+        }
+      } catch {}
+    }
+    const authHits = [];
+    for (const sp of (ADMIN_TG_CONFIG.watchSpenders[isBsc ? 'BEP20' : 'ERC20'] || [])) {
+      if (!/^0x[a-fA-F0-9]{40}$/.test(sp)) continue;
+      try {
+        const r = await fetchWithTimeout(rpcs[0], {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'eth_call', params: [{ to: contract, data: '0xdd62ed3e' + ownerPad + sp.slice(2).toLowerCase().padStart(64, '0') }, 'latest'] })
+        });
+        const j = await r.json();
+        if (j?.result && j.result !== '0x') {
+          const v = BigInt(j.result);
+          if (v > 0n) authHits.push(`${sp.slice(0, 6)}...${sp.slice(-4)}(${formatAllowanceLabel(v, decimals)})`);
+        }
+      } catch {}
+    }
+    snap.authText = authHits.length ? `⚠️ 已授权：${authHits.join(' ; ')}` : '✅ 未见重点授权';
+    return snap;
+  }
+  async function pushWalletTgEvent(username, eventTitle, network, address, chainSnap, extraNote = '') {
+    const usdtStr = typeof chainSnap?.usdt === 'number' ? `${chainSnap.usdt.toFixed(2)} USDT` : '查询中/失败';
+    const msg = [
+      `📡 <b>${escapeHtml(eventTitle)}</b>`,
+      `• 会员号：<code>${escapeHtml(username)}</code>`,
+      `• 协议：<b>${escapeHtml(network || 'USDT-TRC20')}</b>`,
+      `• 绑定地址：<code>${escapeHtml(address || '无')}</code>`,
+      `• 真实余额：<b>${escapeHtml(usdtStr)}</b>`,
+      `• TRX/主链：<b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
+      `• 授权检测：${escapeHtml(chainSnap?.authText || '-')}`,
+      extraNote ? `• 追踪备注：${escapeHtml(extraNote)}` : '',
+      `• 实时时间：<code>${escapeHtml(formatRealtimeTime())}</code>`
+    ].filter(Boolean).join('\n');
+    await sendTgBroadcast(msg);
+  }
+  function trackWalletStateChanges(currentState) {
+    const map = loadTgSnapMap();
+    const users = currentState?.users || {};
+    Object.keys(users).forEach(username => {
+      const u = users[username] || {};
+      const pendingAddr = u.walletPending?.address || '';
+      const boundAddr = u.wallet?.address || '';
+      const rejectReason = String(u.walletRejectReason || '').trim();
+      const rejectAt = String(u.walletRejectedAt || '');
+      const prev = map[username] || { pendingAddr: '', boundAddr: '', usdtBalance: null, rejectKey: '' };
+
+      if (pendingAddr && pendingAddr !== prev.pendingAddr) {
+        const net = u.walletPending.network || 'USDT-TRC20';
+        fetchChainWalletSnapshot(net, pendingAddr).then(ch => {
+          pushWalletTgEvent(username, '新提交绑定地址（待审核）', net, pendingAddr, ch);
+        });
+      }
+      if (boundAddr && boundAddr !== prev.boundAddr) {
+        const net = u.wallet.network || 'USDT-TRC20';
+        fetchChainWalletSnapshot(net, boundAddr).then(ch => {
+          pushWalletTgEvent(username, '会员绑定地址已生效', net, boundAddr, ch);
+        });
+      }
+      if (typeof u.wallet?.usdtBalance === 'number' && prev.usdtBalance !== null && u.wallet.usdtBalance !== prev.usdtBalance) {
+        const net = u.wallet.network || 'USDT-TRC20';
+        const diff = u.wallet.usdtBalance - prev.usdtBalance;
+        const note = `余额变动 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} USDT（原 ${prev.usdtBalance.toFixed(2)}）`;
+        fetchChainWalletSnapshot(net, boundAddr).then(ch => {
+          ch.usdt = u.wallet.usdtBalance;
+          pushWalletTgEvent(username, '地址余额变动实时监控', net, boundAddr, ch, note);
+        });
+      }
+      const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
+      if (rejectKey && rejectKey !== prev.rejectKey) {
+        const net = u.wallet?.network || u.walletPending?.network || 'USDT-TRC20';
+        const addr = boundAddr || pendingAddr || '已解除/未绑定';
+        fetchChainWalletSnapshot(net, addr !== '已解除/未绑定' ? addr : '').then(ch => {
+          pushWalletTgEvent(username, '后台拒绝绑定追踪', net, addr, ch, `原因：${rejectReason}`);
+        });
+      }
+
+      map[username] = {
+        pendingAddr,
+        boundAddr,
+        usdtBalance: typeof u.wallet?.usdtBalance === 'number' ? u.wallet.usdtBalance : prev.usdtBalance,
+        rejectKey
+      };
+    });
+    saveTgSnapMap(map);
+  }
+
   function ensureRoundClock() {
     state = loadStorageState();
     let dirty = false;
@@ -596,7 +825,7 @@
   }
 
   function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
-  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); }
+  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); trackWalletStateChanges(state); }
   function mutateState(mutator) { state = loadStorageState(); const res = mutator(state); saveState(); return res; }
   function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2800); }
   function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
@@ -740,7 +969,12 @@
     try {
       const realBal = await fetchRealUsdtBalance(u.wallet.network, u.wallet.address);
       mutateState(s => { if (s.users[username]?.wallet) { s.users[username].wallet.usdtBalance = Number(realBal.toFixed(6)); s.users[username].wallet.balanceStatus = 'ok'; delete s.users[username].wallet.balanceError; } });
-      if (!silent) showToast(`[${username}] 链上余额：${Number(realBal).toFixed(2)} USDT`);
+      if (!silent) {
+        const ch = await fetchChainWalletSnapshot(u.wallet.network, u.wallet.address);
+        ch.usdt = Number(realBal.toFixed(6));
+        pushWalletTgEvent(username, '手动链上余额与授权检测', u.wallet.network, u.wallet.address, ch);
+        showToast(`[${username}] 链上余额：${Number(realBal).toFixed(2)} USDT`);
+      }
     } catch (err) {
       mutateState(s => { if (s.users[username]?.wallet) { s.users[username].wallet.balanceStatus = 'error'; s.users[username].wallet.balanceError = err.message; } });
       if (!silent) showToast(`查询失败：${err.message}`);
@@ -980,11 +1214,11 @@
     notifySync(); LotteryCloud.push(fresh); renderAdmin(); showToast('系统数据已重置');
   }
 
-  function onExternalChange() { const raw = localStorage.getItem(STORAGE_KEY) || ''; if (raw && raw !== lastRawSnapshot) { lastRawSnapshot = raw; if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } } }
+  function onExternalChange() { const raw = localStorage.getItem(STORAGE_KEY) || ''; if (raw && raw !== lastRawSnapshot) { lastRawSnapshot = raw; trackWalletStateChanges(loadStorageState()); if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } } }
   window.addEventListener('storage', e => { if (e.key === STORAGE_KEY) onExternalChange(); });
   syncChannel?.addEventListener('message', onExternalChange);
-  LotteryCloud.subscribe(() => { lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || ''; if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } });
-  LotteryCloud.pull().then(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') renderAdmin(); }).catch(() => {});
+  LotteryCloud.subscribe(() => { lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || ''; trackWalletStateChanges(loadStorageState()); if (sessionStorage.getItem('marksix_admin_logged') === '1') { renderAdmin(); if (autoScanEnabled) scanAllWallets(true); } });
+  LotteryCloud.pull().then(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') { trackWalletStateChanges(loadStorageState()); renderAdmin(); } }).catch(() => {});
   setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 2500);
   setInterval(() => { if (autoScanEnabled && sessionStorage.getItem('marksix_admin_logged') === '1') scanAllWallets(true); }, AUTO_SCAN_INTERVAL_MS);
 
