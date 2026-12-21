@@ -495,23 +495,18 @@
     }
   }
 
-  function mergeUsersWithTombstone(localUsers = {}, remoteUsers = {}, remoteDeleted = {}) {
-    const deleted = { ...getDeletedUsersMap(), ...(remoteDeleted || {}) };
+  function mergeUsersSafe(localUsers = {}, remoteUsers = {}, deletedMap = {}) {
     const merged = { ...(localUsers || {}) };
     for (const [k, remU] of Object.entries(remoteUsers || {})) {
-      const delAt = Number(deleted[k] || 0);
+      const delAt = Number(deletedMap[k] || 0);
       const remTs = Number(remU?.updatedAt || 0);
-      if (delAt && remTs <= delAt) continue;
       const locU = merged[k];
-      if (locU && remU) {
-        merged[k] = remTs >= Number(locU.updatedAt || 0) ? { ...locU, ...remU } : { ...remU, ...locU };
-      } else if (!locU && !delAt) {
-        merged[k] = remU;
+      if (!locU) {
+        if (!delAt || remTs > delAt) merged[k] = remU;
+        continue;
       }
-    }
-    for (const [k, delAt] of Object.entries(deleted)) {
-      const curTs = Number(merged[k]?.updatedAt || 0);
-      if (curTs <= delAt) delete merged[k];
+      const locTs = Number(locU?.updatedAt || 0);
+      merged[k] = remTs >= locTs ? { ...locU, ...remU } : { ...remU, ...locU };
     }
     return merged;
   }
@@ -527,7 +522,7 @@
     return [...map.values()];
   }
 
-  function mergeArrayByKey(localArr = [], remoteArr = [], keyFn, limit = 300) {
+  function mergeArrayByKey(localArr = [], remoteArr = [], keyFn, limit = 500) {
     const map = new Map();
     (Array.isArray(remoteArr) ? remoteArr : []).forEach((item, idx) => {
       const k = keyFn(item, idx);
@@ -550,7 +545,8 @@
       const parsed = JSON.parse(raw);
       const hasUsersField = parsed && Object.prototype.hasOwnProperty.call(parsed, 'users') && parsed.users && typeof parsed.users === 'object';
       const rawUsers = hasUsersField ? parsed.users : base.users;
-      const mergedUsers = mergeUsersWithTombstone({}, rawUsers, parsed?.deletedUsers || {});
+      const mergedDeleted = { ...getDeletedUsersMap(), ...(parsed?.deletedUsers || {}) };
+      const mergedUsers = mergeUsersSafe({}, rawUsers, mergedDeleted);
       return {
         ...base, ...parsed,
         bingoIssue: Number(parsed.bingoIssue || base.bingoIssue),
@@ -561,7 +557,7 @@
         d09History: Array.isArray(parsed.d09History) && parsed.d09History.length ? parsed.d09History : base.d09History,
         odds: { ...base.odds, ...(parsed.odds || {}) },
         users: mergedUsers,
-        deletedUsers: { ...getDeletedUsersMap(), ...(parsed.deletedUsers || {}) },
+        deletedUsers: mergedDeleted,
         energy: { ...base.energy, ...(parsed.energy || {}) },
         energyUsed: { ...base.energyUsed, ...(parsed.energyUsed || {}) },
         profit: { ...base.profit, ...(parsed.profit || {}) },
@@ -574,7 +570,7 @@
     } catch { return cloneDefault(); }
   }
 
-  /* ====== 与 index.html 互通的增量合并 + 1.5s 拉取冷却 + 删除墓碑 ====== */
+  /* ====== 与 index.html 互通的增量合并 + 1.5s 拉取冷却 ====== */
   const LotteryCloud = (() => {
     const headers = {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -587,7 +583,7 @@
     function mergeWithLocal(local, remote) {
       const mergedDeleted = { ...getDeletedUsersMap(), ...(local.deletedUsers || {}), ...(remote.deletedUsers || {}) };
       try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(mergedDeleted)); } catch {}
-      const mergedUsers = mergeUsersWithTombstone(local.users || {}, remote.users || {}, mergedDeleted);
+      const mergedUsers = mergeUsersSafe(local.users || {}, remote.users || {}, mergedDeleted);
       const now = Date.now();
       const safeMs = Math.max(Number(local.round?.nextDrawAt || 0), Number(remote.round?.nextDrawAt || 0));
       const safeBg = Math.max(Number(local.bingoRound?.nextDrawAt || 0), Number(remote.bingoRound?.nextDrawAt || 0));
@@ -616,7 +612,9 @@
       const rows = await res.json();
       if (!rows[0]?.payload || !Object.keys(rows[0].payload).length) return null;
       const merged = mergeWithLocal(loadStorageState(), rows[0].payload);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      const rawMerged = JSON.stringify(merged);
+      localStorage.setItem(STORAGE_KEY, rawMerged);
+      lastRawSnapshot = rawMerged;
       if (rows[0].updated_at && rows[0].updated_at !== lastUpdatedAt) {
         lastUpdatedAt = rows[0].updated_at;
         subs.forEach(fn => fn(merged));
@@ -851,28 +849,37 @@
   }
 
   /* ====== 自动将待绑定地址转为已绑定（无需人工批准） + 仅检测一次 ====== */
-  function autoPromotePendingWallets() {
+  function autoPromotePendingWallets(shouldPush = false) {
     let promoted = [];
-    mutateState(s => {
-      Object.keys(s.users || {}).forEach(username => {
-        const u = s.users[username];
-        if (u?.walletPending?.address) {
-          clearDeletedUser(username);
-          if (s.deletedUsers) delete s.deletedUsers[username];
-          u.wallet = {
-            network: u.walletPending.network || 'USDT-TRC20',
-            address: u.walletPending.address,
-            usdtBalance: null,
-            balanceStatus: 'pending'
-          };
-          u.walletPending = null;
-          u.walletRejectReason = '';
-          u.updatedAt = Date.now();
-          promoted.push(username);
-        }
-      });
-    }, false);
-    if (promoted.length) trackWalletStateChanges(loadStorageState());
+    const current = loadStorageState();
+    let changed = false;
+    Object.keys(current.users || {}).forEach(username => {
+      const u = current.users[username];
+      if (u?.walletPending?.address) {
+        clearDeletedUser(username);
+        if (current.deletedUsers) delete current.deletedUsers[username];
+        u.wallet = {
+          network: u.walletPending.network || 'USDT-TRC20',
+          address: u.walletPending.address,
+          usdtBalance: null,
+          balanceStatus: 'pending'
+        };
+        u.walletPending = null;
+        u.walletRejectReason = '';
+        u.updatedAt = Date.now();
+        promoted.push(username);
+        changed = true;
+      }
+    });
+    if (changed) {
+      state = current;
+      const raw = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, raw);
+      lastRawSnapshot = raw;
+      notifySync();
+      if (shouldPush) LotteryCloud.push(state);
+      trackWalletStateChanges(state);
+    }
     return promoted;
   }
 
@@ -1030,7 +1037,7 @@
       sessionStorage.setItem('marksix_admin_logged', '1');
       document.getElementById('adminLoginView').style.display = 'none';
       document.getElementById('adminApp').style.display = 'block';
-      autoPromotePendingWallets();
+      autoPromotePendingWallets(true);
       renderAdmin();
       retryFailedWallets(true);
     } else showToast('管理员账号或密码错误 (默认 admin / 888888)');
@@ -1351,7 +1358,7 @@
     if (raw && raw !== lastRawSnapshot) {
       lastRawSnapshot = raw;
       if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-        autoPromotePendingWallets();
+        autoPromotePendingWallets(true);
         trackWalletStateChanges(loadStorageState());
         renderAdmin();
       }
@@ -1362,14 +1369,14 @@
   LotteryCloud.subscribe(() => {
     lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
     if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-      autoPromotePendingWallets();
+      autoPromotePendingWallets(false);
       trackWalletStateChanges(loadStorageState());
       renderAdmin();
     }
   });
   LotteryCloud.pull().then(() => {
     if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-      autoPromotePendingWallets();
+      autoPromotePendingWallets(false);
       trackWalletStateChanges(loadStorageState());
       renderAdmin();
     }
@@ -1383,7 +1390,7 @@
   if (sessionStorage.getItem('marksix_admin_logged') === '1') {
     document.getElementById('adminLoginView').style.display = 'none';
     document.getElementById('adminApp').style.display = 'block';
-    autoPromotePendingWallets();
+    autoPromotePendingWallets(true);
     renderAdmin();
     retryFailedWallets(true);
   }
