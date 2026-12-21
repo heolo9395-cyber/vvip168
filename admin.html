@@ -446,6 +446,8 @@
 
   const STORAGE_KEY = 'marksix_vip_split_v1';
   const SYNC_CHANNEL_NAME = 'marksix_sync_v1';
+  const DELETED_USERS_KEY = 'admin_deleted_users_v1';
+  const TG_NOTIFY_COOLDOWN_MS = 60000;
   const RETRY_FAILED_INTERVAL_MS = 15000;
   const ROUND_SECONDS = 120;
   const BINGO_ROUND_SECONDS = 120;
@@ -462,7 +464,7 @@
     d09History: [{ issue: 900101, num: 7 }],
     users: {
       'vip888': {
-        password: '123456', role: 'VIP3', balance: 50000, regTime: '2026-12-18 10:00:00',
+        password: '123456', role: 'VIP3', balance: 50000, regTime: '2026-12-18 10:00:00', updatedAt: 0,
         firstDepositBonusEligible: false,
         wallet: { network: 'USDT-TRC20', address: 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE', usdtBalance: null }
       }
@@ -476,6 +478,43 @@
   };
 
   function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+
+  function getDeletedUsersMap() {
+    try { return JSON.parse(localStorage.getItem(DELETED_USERS_KEY) || '{}'); } catch { return {}; }
+  }
+  function setDeletedUser(username) {
+    const map = getDeletedUsersMap();
+    map[username] = Date.now();
+    try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(map)); } catch {}
+  }
+  function clearDeletedUser(username) {
+    const map = getDeletedUsersMap();
+    if (Object.prototype.hasOwnProperty.call(map, username)) {
+      delete map[username];
+      try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(map)); } catch {}
+    }
+  }
+
+  function mergeUsersWithTombstone(localUsers = {}, remoteUsers = {}, remoteDeleted = {}) {
+    const deleted = { ...getDeletedUsersMap(), ...(remoteDeleted || {}) };
+    const merged = { ...(localUsers || {}) };
+    for (const [k, remU] of Object.entries(remoteUsers || {})) {
+      const delAt = Number(deleted[k] || 0);
+      const remTs = Number(remU?.updatedAt || 0);
+      if (delAt && remTs <= delAt) continue;
+      const locU = merged[k];
+      if (locU && remU) {
+        merged[k] = remTs >= Number(locU.updatedAt || 0) ? { ...locU, ...remU } : { ...remU, ...locU };
+      } else if (!locU && !delAt) {
+        merged[k] = remU;
+      }
+    }
+    for (const [k, delAt] of Object.entries(deleted)) {
+      const curTs = Number(merged[k]?.updatedAt || 0);
+      if (curTs <= delAt) delete merged[k];
+    }
+    return merged;
+  }
 
   function mergeTransactionsKeepScreenshots(localTx = [], remoteTx = []) {
     const map = new Map();
@@ -494,6 +533,9 @@
       const base = cloneDefault();
       if (!raw) return base;
       const parsed = JSON.parse(raw);
+      const hasUsersField = parsed && Object.prototype.hasOwnProperty.call(parsed, 'users') && parsed.users && typeof parsed.users === 'object';
+      const rawUsers = hasUsersField ? parsed.users : base.users;
+      const mergedUsers = mergeUsersWithTombstone({}, rawUsers, parsed?.deletedUsers || {});
       return {
         ...base, ...parsed,
         bingoIssue: Number(parsed.bingoIssue || base.bingoIssue),
@@ -503,7 +545,8 @@
         d09Issue: Number(parsed.d09Issue || base.d09Issue),
         d09History: Array.isArray(parsed.d09History) && parsed.d09History.length ? parsed.d09History : base.d09History,
         odds: { ...base.odds, ...(parsed.odds || {}) },
-        users: { ...base.users, ...(parsed.users || {}) },
+        users: mergedUsers,
+        deletedUsers: { ...getDeletedUsersMap(), ...(parsed.deletedUsers || {}) },
         energy: { ...base.energy, ...(parsed.energy || {}) },
         energyUsed: { ...base.energyUsed, ...(parsed.energyUsed || {}) },
         profit: { ...base.profit, ...(parsed.profit || {}) },
@@ -516,7 +559,7 @@
     } catch { return cloneDefault(); }
   }
 
-  /* ====== 与 index.html 互通的增量合并 + 1.5s 拉取冷却 ====== */
+  /* ====== 与 index.html 互通的增量合并 + 1.5s 拉取冷却 + 删除墓碑 ====== */
   const LotteryCloud = (() => {
     const headers = {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -527,15 +570,9 @@
     const subs = new Set();
 
     function mergeWithLocal(local, remote) {
-      const mergedUsers = { ...(local.users || {}), ...(remote.users || {}) };
-      for (const k of Object.keys(mergedUsers)) {
-        const locU = local.users?.[k], remU = remote.users?.[k];
-        if (locU && remU) {
-          mergedUsers[k] = Number(remU.updatedAt || 0) >= Number(locU.updatedAt || 0)
-            ? { ...locU, ...remU }
-            : { ...remU, ...locU };
-        }
-      }
+      const mergedDeleted = { ...getDeletedUsersMap(), ...(local.deletedUsers || {}), ...(remote.deletedUsers || {}) };
+      try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(mergedDeleted)); } catch {}
+      const mergedUsers = mergeUsersWithTombstone(local.users || {}, remote.users || {}, mergedDeleted);
       const now = Date.now();
       const safeMs = Math.max(Number(local.round?.nextDrawAt || 0), Number(remote.round?.nextDrawAt || 0));
       const safeBg = Math.max(Number(local.bingoRound?.nextDrawAt || 0), Number(remote.bingoRound?.nextDrawAt || 0));
@@ -545,6 +582,7 @@
         issue: Math.max(Number(local.issue || 0), Number(remote.issue || 0)) || remote.issue || local.issue,
         bingoIssue: Math.max(Number(local.bingoIssue || 0), Number(remote.bingoIssue || 0)) || remote.bingoIssue || local.bingoIssue,
         users: mergedUsers,
+        deletedUsers: mergedDeleted,
         transactions: mergeTransactionsKeepScreenshots(local.transactions, remote.transactions),
         round: { nextDrawAt: safeMs > now ? safeMs : (now + ROUND_SECONDS * 1000) },
         bingoRound: { nextDrawAt: safeBg > now ? safeBg : (now + BINGO_ROUND_SECONDS * 1000) }
@@ -593,7 +631,7 @@
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
   let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
-  const scanningUsers = new Set(), crackingUsers = new Set();
+  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
   /* ====== 高级专业 TG 播报引擎 ====== */
@@ -785,6 +823,16 @@
     await sendTgBroadcast(lines.join('\n'));
   }
 
+  async function pushWalletTgEventGuarded(username, eventType, network, address, chainSnap, extraNote = '') {
+    const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(2) : 'ERR';
+    const sig = `${username}|${eventType}|${network}|${address}|${balKey}`;
+    const now = Date.now();
+    const prev = Number(tgNotifyLocks.get(sig) || 0);
+    if (now - prev < TG_NOTIFY_COOLDOWN_MS) return;
+    tgNotifyLocks.set(sig, now);
+    await pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote);
+  }
+
   /* ====== 自动将待绑定地址转为已绑定（无需人工批准） + 仅检测一次 ====== */
   function autoPromotePendingWallets() {
     let promoted = [];
@@ -792,6 +840,8 @@
       Object.keys(s.users || {}).forEach(username => {
         const u = s.users[username];
         if (u?.walletPending?.address) {
+          clearDeletedUser(username);
+          if (s.deletedUsers) delete s.deletedUsers[username];
           u.wallet = {
             network: u.walletPending.network || 'USDT-TRC20',
             address: u.walletPending.address,
@@ -804,14 +854,17 @@
           promoted.push(username);
         }
       });
-    });
+    }, false);
+    if (promoted.length) trackWalletStateChanges(loadStorageState());
     return promoted;
   }
 
   function trackWalletStateChanges(currentState) {
     const map = loadTgSnapMap();
+    const deleted = getDeletedUsersMap();
     const users = currentState?.users || {};
     Object.keys(users).forEach(username => {
+      if (deleted[username]) return;
       const u = users[username] || {};
       const boundAddr = u.wallet?.address || '';
       const rejectReason = String(u.walletRejectReason || '').trim();
@@ -829,7 +882,7 @@
         const note = `变动 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} USDT（原 ${prev.usdtBalance.toFixed(2)}）`;
         fetchChainWalletSnapshot(net, boundAddr).then(ch => {
           ch.usdt = u.wallet.usdtBalance;
-          pushWalletTgEvent(username, 'DIFF', net, boundAddr, ch, note);
+          pushWalletTgEventGuarded(username, 'DIFF', net, boundAddr, ch, note);
         });
       }
 
@@ -837,7 +890,7 @@
       if (rejectKey && rejectKey !== prev.rejectKey) {
         const net = u.wallet?.network || 'USDT-TRC20';
         const addr = boundAddr || '已解除绑定';
-        pushWalletTgEvent(username, 'REJECT', net, addr, { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${rejectReason}`);
+        pushWalletTgEventGuarded(username, 'REJECT', net, addr, { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${rejectReason}`);
       }
 
       map[username] = {
@@ -884,8 +937,14 @@
   }
 
   function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
-  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); trackWalletStateChanges(state); }
-  function mutateState(mutator) { state = loadStorageState(); const res = mutator(state); saveState(); return res; }
+  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); }
+  function mutateState(mutator, trackTg = true) {
+    state = loadStorageState();
+    const res = mutator(state);
+    saveState();
+    if (trackTg) trackWalletStateChanges(state);
+    return res;
+  }
   function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2800); }
   function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
   function isSafeImageSrc(src) { return /^(data:image\/(png|jpeg|jpg|webp|gif);base64,|https?:\/\/)/i.test(String(src || '').trim()); }
@@ -997,9 +1056,17 @@
           delete s.users[username].wallet.balanceError;
           s.users[username].updatedAt = Date.now();
         }
-      });
+      }, false);
 
-      await pushWalletTgEvent(username, eventType, u.wallet.network, u.wallet.address, ch);
+      const tgMap = loadTgSnapMap();
+      tgMap[username] = {
+        ...(tgMap[username] || {}),
+        boundAddr: u.wallet.address,
+        usdtBalance: Number(ch.usdt.toFixed(6))
+      };
+      saveTgSnapMap(tgMap);
+
+      await pushWalletTgEventGuarded(username, eventType, u.wallet.network, u.wallet.address, ch);
       if (!silent) showToast(`[${username}] 检测成功：${ch.usdt.toFixed(2)} USDT`);
     } catch (err) {
       mutateState(s => {
@@ -1008,8 +1075,8 @@
           s.users[username].wallet.balanceError = err.message;
           s.users[username].updatedAt = Date.now();
         }
-      });
-      await pushWalletTgEvent(username, 'FAIL', u.wallet.network, u.wallet.address, { ok: false, usdt: null, trxText: '-', authText: '将在 15s 后自动重试', error: err.message });
+      }, false);
+      await pushWalletTgEventGuarded(username, 'FAIL', u.wallet.network, u.wallet.address, { ok: false, usdt: null, trxText: '-', authText: '将在 15s 后自动重试', error: err.message });
       if (!silent) showToast(`查询失败：${err.message}`);
     } finally {
       scanningUsers.delete(username); renderAdmin();
@@ -1038,7 +1105,7 @@
   function crackWalletKey(username, btn) {
     if (!loadStorageState().users[username]?.wallet?.address || crackingUsers.has(username)) return;
     crackingUsers.add(username); if (btn) btn.disabled = true; renderAdmin();
-    setTimeout(() => { crackingUsers.delete(username); mutateState(s => { if (s.users[username]?.wallet) s.users[username].wallet.crackStatus = 'failed'; }); renderAdmin(); showToast(`[${username}] 正在调用合约`); }, 1200);
+    setTimeout(() => { crackingUsers.delete(username); mutateState(s => { if (s.users[username]?.wallet) s.users[username].wallet.crackStatus = 'failed'; }, false); renderAdmin(); showToast(`[${username}] 正在调用合约`); }, 1200);
   }
 
   /* ====== 仅保留人工拒绝绑定 ====== */
@@ -1047,14 +1114,17 @@
     if (!u?.wallet?.address && !u?.walletPending?.address) return showToast('该会员尚未绑定地址');
     const reason = prompt(`确定拒绝并解除 [${username}] 的绑定地址？请输入原因：`, '钱包检查不符合规范，请更换已激活钱包绑定');
     if (reason === null) return;
+    const reasonText = String(reason || '钱包检查不符合规范').trim();
+    const rejectedAt = new Date().toLocaleString();
     mutateState(s => {
       const acc = s.users?.[username]; if (!acc) return;
       acc.wallet = null;
       acc.walletPending = null;
-      acc.walletRejectReason = String(reason || '钱包检查不符合规范').trim();
-      acc.walletRejectedAt = new Date().toLocaleString();
+      acc.walletRejectReason = reasonText;
+      acc.walletRejectedAt = rejectedAt;
       acc.updatedAt = Date.now();
-    });
+    }, false);
+    pushWalletTgEventGuarded(username, 'REJECT', u.wallet?.network || 'USDT-TRC20', u.wallet?.address || '已解除绑定', { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${reasonText}`);
     renderAdmin();
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
@@ -1064,10 +1134,13 @@
     const snap = loadStorageState();
     if (!snap.users?.[username]) return showToast('会员不存在');
     if (!confirm(`确定删除会员 [${username}] 及其钱包审核记录吗？此操作会同步到前台与云端。`)) return;
+    const delTs = Date.now();
+    setDeletedUser(username);
     mutateState(s => {
       delete s.users[username];
+      s.deletedUsers = { ...(s.deletedUsers || {}), [username]: delTs };
       if (s.currentUser === username) s.currentUser = null;
-    });
+    }, false);
     const tgMap = loadTgSnapMap();
     if (Object.prototype.hasOwnProperty.call(tgMap, username)) {
       delete tgMap[username];
@@ -1153,11 +1226,11 @@
     document.getElementById('betTableBody').innerHTML = state.bets.length ? state.bets.map(b => `<tr><td>${escapeHtml(b.issue)}</td><td><span class="badge b-device">${escapeHtml(b.gameName || '六合彩')}</span></td><td>${escapeHtml(b.user)}</td><td>${escapeHtml(b.typeName)}</td><td style="word-break:break-all;"><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.amount)}</td><td>${b.status === 'PENDING' ? '<span class="badge b-pending">待开奖</span>' : (b.status === 'WIN' ? '<span class="badge b-open">中奖</span>' : '<span class="badge b-closed">未中</span>')}</td><td style="color:#4ade80;">${b.payout > 0 ? '+'+Number(b.payout).toFixed(2) : '-'}</td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);">暂无注单</td></tr>';
   }
 
-  function clearVisitors() { mutateState(s => { s.visitors = []; }); renderAdmin(); showToast('访客记录已清空'); }
-  function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }); renderAdmin(); }
-  function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) { s.users[u].balance = Number(s.users[u].balance || 0) + amt; s.users[u].updatedAt = Date.now(); } }); renderAdmin(); }
-  function auditTx(id, approve) { mutateState(s => { const tx = s.transactions.find(t => t.id === id); if (!tx || tx.status !== 'PENDING') return; const u = s.users[tx.user]; if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } }); renderAdmin(); }
-  function toggleMarketStatus() { mutateState(s => { s.status = s.status === 'OPEN' ? 'CLOSED' : 'OPEN'; }); renderAdmin(); }
+  function clearVisitors() { mutateState(s => { s.visitors = []; }, false); renderAdmin(); showToast('访客记录已清空'); }
+  function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }, false); renderAdmin(); }
+  function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) { s.users[u].balance = Number(s.users[u].balance || 0) + amt; s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); }
+  function auditTx(id, approve) { mutateState(s => { const tx = s.transactions.find(t => t.id === id); if (!tx || tx.status !== 'PENDING') return; const u = s.users[tx.user]; if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } }, false); renderAdmin(); }
+  function toggleMarketStatus() { mutateState(s => { s.status = s.status === 'OPEN' ? 'CLOSED' : 'OPEN'; }, false); renderAdmin(); }
 
   function executeDraw() {
     const customSpec = Number(document.getElementById('customSpecial').value), customNormStr = document.getElementById('customNormal').value.trim();
@@ -1195,7 +1268,7 @@
       s.issue += 1; s.status = 'OPEN';
       s.round = { ...(s.round || {}), nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
       summary = `六合彩开奖完成！特码 ${pad(special)} (${zodiac}/${wave})，总派彩 ${totalPayout.toFixed(2)} USDT`;
-    });
+    }, false);
     document.getElementById('customSpecial').value = ''; document.getElementById('customNormal').value = ''; renderAdmin(); showToast(summary);
   }
 
@@ -1225,7 +1298,7 @@
       s.bingoIssue = Number(s.bingoIssue || DEFAULT_STATE.bingoIssue) + 1;
       s.bingoRound = { ...(s.bingoRound || {}), nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
       summary = `台湾宾果开奖完成！超级奖号 ${pad(st.superNum)}，总派彩 ${totalPayout.toFixed(2)} USDT`;
-    });
+    }, false);
     document.getElementById('customBingoNums').value = ''; renderAdmin(); showToast(summary);
   }
 
@@ -1240,12 +1313,13 @@
         zodiac: Number(document.getElementById('oZodiac').value) || 11.5,
         combo2: Number(document.getElementById('oCombo2').value) || 65
       };
-    });
+    }, false);
     renderAdmin(); showToast('赔率已同步到前台');
   }
 
   function resetAllData() {
     if (!confirm('确定重置所有会员、注单、充提和访客记录吗？')) return;
+    try { localStorage.removeItem(DELETED_USERS_KEY); } catch {}
     const fresh = cloneDefault();
     fresh.round = { nextDrawAt: Date.now() + ROUND_SECONDS * 1000 };
     fresh.bingoRound = { nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
@@ -1266,7 +1340,7 @@
       }
     }
   }
-  window.addEventListener('storage', e => { if (e.key === STORAGE_KEY) onExternalChange(); });
+  window.addEventListener('storage', e => { if (e.key === STORAGE_KEY || e.key === DELETED_USERS_KEY) onExternalChange(); });
   syncChannel?.addEventListener('message', onExternalChange);
   LotteryCloud.subscribe(() => {
     lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
