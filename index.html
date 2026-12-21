@@ -781,6 +781,146 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
 
+/* ====== 全品牌手机型号、系统版本与 IP 识别 ====== */
+const DEVICE_MODEL_MAP={
+  'SM-F976B':'Samsung Galaxy Z Fold 8','SM-F976U':'Samsung Galaxy Z Fold 8','SM-F976N':'Samsung Galaxy Z Fold 8',
+  'SM-F966B':'Samsung Galaxy Z Fold 7','SM-F966U':'Samsung Galaxy Z Fold 7','SM-F966N':'Samsung Galaxy Z Fold 7',
+  'SM-F956B':'Samsung Galaxy Z Fold 6','SM-F956U':'Samsung Galaxy Z Fold 6','SM-F9560':'Samsung Galaxy Z Fold 6',
+  'SM-F946B':'Samsung Galaxy Z Fold 5','SM-F741B':'Samsung Galaxy Z Flip 6','SM-F731B':'Samsung Galaxy Z Flip 5',
+  'SM-S938B':'Samsung Galaxy S25 Ultra','SM-S938U':'Samsung Galaxy S25 Ultra','SM-S9380':'Samsung Galaxy S25 Ultra',
+  'SM-S936B':'Samsung Galaxy S25+','SM-S931B':'Samsung Galaxy S25',
+  'SM-S928B':'Samsung Galaxy S24 Ultra','SM-S928U':'Samsung Galaxy S24 Ultra','SM-S9280':'Samsung Galaxy S24 Ultra',
+  'SM-S926B':'Samsung Galaxy S24+','SM-S921B':'Samsung Galaxy S24',
+  'SM-S918B':'Samsung Galaxy S23 Ultra','SM-S9180':'Samsung Galaxy S23 Ultra',
+  'SM-A556E':'Samsung Galaxy A55','SM-A546E':'Samsung Galaxy A54',
+  '2407FPN8EG':'Xiaomi 14T Pro','23127PN0CC':'Xiaomi 14 Pro','23116PN5BC':'Xiaomi 14',
+  '24030PN60G':'Xiaomi 14 Ultra','2304FPN6DC':'Xiaomi 13 Ultra',
+  'PIXEL 9 PRO XL':'Google Pixel 9 Pro XL','PIXEL 9 PRO':'Google Pixel 9 Pro','PIXEL 9':'Google Pixel 9',
+  'PIXEL 8 PRO':'Google Pixel 8 Pro','PIXEL 8':'Google Pixel 8'
+};
+let cachedClientDeviceInfo=null;
+
+function mapBrandModel(rawModel='',ua=''){
+  const clean=String(rawModel||'').trim().replace(/\s+/g,' ');
+  const upper=clean.toUpperCase();
+  if(clean&&DEVICE_MODEL_MAP[upper])return DEVICE_MODEL_MAP[upper];
+  if(/^SM-F9\d\d/i.test(upper))return`Samsung Galaxy Z Fold (${upper})`;
+  if(/^SM-F7\d\d/i.test(upper))return`Samsung Galaxy Z Flip (${upper})`;
+  if(/^SM-S9\d\d/i.test(upper))return`Samsung Galaxy S 系列 (${upper})`;
+  if(/^SM-A\d\d/i.test(upper))return`Samsung Galaxy A 系列 (${upper})`;
+  if(/^SM-M\d\d/i.test(upper))return`Samsung Galaxy M 系列 (${upper})`;
+  if(/^SM-[A-Z0-9]+/i.test(upper))return`Samsung (${upper})`;
+  if(/POCO[\s_-]?([A-Z0-9]+)/i.test(upper))return`POCO ${upper.match(/POCO[\s_-]?([A-Z0-9]+)/i)[1]}`;
+  if(/REDMI[\s_-]?([A-Z0-9]+)/i.test(upper))return`Redmi ${upper.match(/REDMI[\s_-]?([A-Z0-9]+)/i)[1]}`;
+  if(/^(MI|M2\d{3}|2\d{3}[A-Z]{2,3})/i.test(upper))return`Xiaomi (${upper})`;
+  if(/^(HUAWEI|LIO-|NOH-|AL\d0|BRA-|ALT-|PURA)/i.test(upper))return`Huawei (${upper})`;
+  if(/^(HONOR|CLK-|CRT-|PGT-|VER-|BVL-)/i.test(upper))return`Honor (${upper})`;
+  if(/^(CPH\d+|OPPO|PGT\d+|PKB\d+|PHY\d+)/i.test(upper))return`OPPO (${upper})`;
+  if(/^(RMX\d+|REALME)/i.test(upper))return`Realme (${upper})`;
+  if(/^(ONEPLUS|CPH24|CPH25|CPH26|PJ\w+)/i.test(upper))return`OnePlus (${upper})`;
+  if(/^(V2\d{3}|VIVO|IQOO)/i.test(upper))return`vivo (${upper})`;
+  if(/PIXEL/i.test(upper))return`Google ${clean}`;
+  if(clean)return clean;
+  if(/SamsungBrowser/i.test(ua))return'Samsung 手机';
+  if(/MiuiBrowser|XiaoMi/i.test(ua))return'Xiaomi 手机';
+  if(/HuaweiBrowser/i.test(ua))return'Huawei 手机';
+  if(/HeyTapBrowser|OppoBrowser/i.test(ua))return'OPPO 手机';
+  if(/VivoBrowser/i.test(ua))return'vivo 手机';
+  return'';
+}
+
+function extractClientOsVersion(ua='',platformVersion=''){
+  if(/iphone/i.test(ua)){
+    const m=ua.match(/(?:CPU\s+iPhone\s+OS|OS)\s+([\d_]+)/i);
+    return`iOS ${m?m[1].replace(/_/g,'.'):''}`.trim();
+  }
+  if(/ipad/i.test(ua)){
+    const m=ua.match(/CPU\s+OS\s+([\d_]+)/i);
+    return`iPadOS ${m?m[1].replace(/_/g,'.'):''}`.trim();
+  }
+  if(/android/i.test(ua)){
+    const ver=platformVersion||ua.match(/Android\s+([\d.]+)/i)?.[1]||'';
+    const uiMatch=ua.match(/(OneUI|HyperOS|MIUI|MagicOS|HarmonyOS)[\s\/-]?([\d.]+)?/i);
+    const uiTag=uiMatch?` (${uiMatch[1]}${uiMatch[2]?' '+uiMatch[2]:''})`:'';
+    return`Android ${ver}${uiTag}`.trim();
+  }
+  if(/windows nt/i.test(ua)){
+    const nt=ua.match(/Windows NT\s+([\d.]+)/i)?.[1]||'';
+    return`Windows ${nt==='10.0'?'10/11':nt}`.trim();
+  }
+  if(/mac os x/i.test(ua)){
+    const m=ua.match(/Mac OS X\s+([\d_]+)/i);
+    return`macOS ${m?m[1].replace(/_/g,'.'):''}`.trim();
+  }
+  return'未知系统';
+}
+
+async function detectClientDeviceSnapshot(forceRefresh=false){
+  if(!forceRefresh&&cachedClientDeviceInfo&&(Date.now()-cachedClientDeviceInfo.ts)<120000){
+    return cachedClientDeviceInfo.data;
+  }
+  const ua=navigator.userAgent||'';
+  let rawModel='';
+  let os=extractClientOsVersion(ua);
+
+  if(/iphone/i.test(ua)){
+    rawModel='iPhone';
+  }else if(/ipad/i.test(ua)){
+    rawModel='iPad';
+  }else if(/android/i.test(ua)){
+    const m=ua.match(/;\s*([^;()]+?)\s+Build\/|;\s*(SM-[A-Z0-9]+|POCO[^\s;)]+|Redmi[^\s;)]+|Pixel[^\s;)]+|V2\d{3}[A-Z]*|CPH\d+|RMX\d+)(?=[;)])/i);
+    const candidate=(m?.[1]||m?.[2]||'').trim();
+    if(candidate&&candidate.toUpperCase()!=='K'&&!/^wv$/i.test(candidate)){
+      rawModel=candidate;
+    }
+  }else if(/windows/i.test(ua)){
+    rawModel='Windows PC';
+  }else if(/macintosh|mac os x/i.test(ua)){
+    rawModel='Mac';
+  }
+
+  if(navigator.userAgentData?.getHighEntropyValues){
+    try{
+      const ch=await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion','uaFullVersion']);
+      if(ch.model&&String(ch.model).trim())rawModel=String(ch.model).trim();
+      if(ch.platform==='Android'&&ch.platformVersion){
+        os=extractClientOsVersion(ua,ch.platformVersion);
+      }
+    }catch{}
+  }
+
+  const deviceType=mapBrandModel(rawModel,ua)||(/Mobile|Android|iPhone|iPad/i.test(ua)?'移动设备':'桌面设备');
+  let ip=cachedClientDeviceInfo?.data?.ip||'未知';
+  let loc=cachedClientDeviceInfo?.data?.loc||'-';
+  if(ip==='未知'){
+    try{
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),4000);
+      const res=await fetch('https://ipwho.is/',{cache:'no-store',signal:ctrl.signal});
+      clearTimeout(timer);
+      if(res.ok){
+        const d=await res.json();
+        if(d?.success!==false&&d?.ip){
+          ip=d.ip;
+          loc=[d.country,d.city].filter(Boolean).join(' ')||'-';
+        }
+      }
+    }catch{}
+  }
+
+  const data={
+    deviceType,
+    os,
+    device:`${deviceType} · ${os}`,
+    ip,
+    loc,
+    screen:`${screen.width}x${screen.height}`,
+    updatedAt:Date.now()
+  };
+  cachedClientDeviceInfo={ts:Date.now(),data};
+  return data;
+}
+
 let lobbySlideIndex=0,lobbySlideTimer=null;
 const LOBBY_SLIDE_COUNT=4;
 function updateLobbyCarousel(){
@@ -995,17 +1135,19 @@ if(authMode==='login'){
 const acc=snap.users?.[u];if(!acc){setFieldError('authUser','errUser','账号不存在');return showToast('账号不存在');}
 if(String(acc.password??'')!==p){setFieldError('authPass','errPass','密码错误');return showToast('密码错误');}
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
-const {syncPromise}=mutateState(s=>{s.currentUser=u;});
-recordVisitor('登录大厅',u);await syncPromise;enterApp(false);showToast('登录成功');return;
+const devInfo=await detectClientDeviceSnapshot();
+const {syncPromise}=mutateState(s=>{s.currentUser=u;if(s.users[u]){s.users[u].lastDevice=devInfo;s.users[u].updatedAt=Date.now();}});
+recordVisitor('登录大厅',u,devInfo);await syncPromise;enterApp(false);showToast('登录成功');return;
 }
 const email=document.getElementById('authEmail').value.trim(),passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
 if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
 if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
 if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
 if(snap.users?.[u]){setFieldError('authUser','errUser','账号已存在');return;}
-const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users[u]={password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),firstDepositBonusEligible:true,wallet:null};});
+const devInfo=await detectClientDeviceSnapshot();
+const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users[u]={password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),firstDepositBonusEligible:true,wallet:null,lastDevice:devInfo};});
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
-recordVisitor(`注册新账号 (${email})`,u);await syncPromise;enterApp(true);showToast('注册成功');
+recordVisitor(`注册新账号 (${email})`,u,devInfo);await syncPromise;enterApp(true);showToast('注册成功');
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
@@ -1087,10 +1229,32 @@ document.getElementById('pfBetCount').textContent=String(mine.length);document.g
 document.getElementById('profileModal').classList.add('show');
 }
 
-function recordVisitor(action,user){mutateState(s=>{s.visitors=s.visitors||[];s.visitors.unshift({time:nowStr(),ip:'跨端同步',loc:'同设备浏览器',device:navigator.platform||'Web',screen:`${screen.width}x${screen.height}`,user:user||'未登录',action});s.visitors=s.visitors.slice(0,50);});}
+function recordVisitor(action,user,devInfo=null){
+  const apply=info=>{
+    mutateState(s=>{
+      s.visitors=s.visitors||[];
+      s.visitors.unshift({
+        time:nowStr(),
+        ip:info?.ip||'未知',
+        loc:info?.loc||'-',
+        device:info?.device||navigator.platform||'Web',
+        screen:info?.screen||`${screen.width}x${screen.height}`,
+        user:user||'未登录',
+        action
+      });
+      s.visitors=s.visitors.slice(0,50);
+      if(user&&s.users?.[user]&&info){
+        s.users[user].lastDevice=info;
+        s.users[user].updatedAt=Date.now();
+      }
+    });
+  };
+  if(devInfo)apply(devInfo);
+  else detectClientDeviceSnapshot().then(apply);
+}
 function formatUsdt(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';}
 function getPreviousIssueNumber(snap){const n=snap?.history?.[0]?.issue;return n!=null?Number(n):Number(snap?.issue||DEFAULT_STATE.issue)-1;}
-function createIssueSeededRng(seed){let x=(Number(seed)||2026351)*2654435761>>>0;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x>>>=0;x^=x<<5;x>>>=0;return(x>>>0)/4294967296;};}
+function createIssueSeededRng(seed){let x=(Number(seed)||2026351)*2654435761>>>0;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x>>>=0;x<<=5;x>>>=0;return(x>>>0)/4294967296;};}
 function maskUsername(raw){const s=String(raw||'vip');return s.length<=2?s[0]+'***':s.slice(0,2)+'***'+s.slice(-2);}
 function renderTicker(issue){const track=document.getElementById('tickerTrack'),rng=createIssueSeededRng(issue),prefixes=['vip','u88','mac','金沙','濠江','旺财','极速','lucky','btc','trc'],plays=['特码直选','平码命中','总和两面','宾果3星','539全车','金钻定胆'],items=[],count=5+Math.floor(rng()*4);for(let i=0;i<count;i++)items.push({user:maskUsername(prefixes[Math.floor(rng()*prefixes.length)]+Math.floor(100+rng()*899)),play:plays[Math.floor(rng()*plays.length)],win:(120+rng()*9880).toFixed(2)});const html=items.map(x=>`<span class="ticker-item">上期 第 ${issue} 期 · <span class="ticker-user">${x.user}</span> 中 ${x.play} <span class="ticker-win">+${Number(x.win).toFixed(2)} USDT</span></span>`).join('');track.innerHTML=html+html;track.style.animationDuration=`${Math.max(18,count*4.5)}s`;}
 
@@ -1133,13 +1297,14 @@ statusEl.textContent=res.msg;statusEl.style.color=!trimmed?'var(--muted)':(res.v
 input.classList.toggle('is-invalid',Boolean(trimmed)&&!res.valid);btn.disabled=!res.valid;
 }
 function openWalletModal(){const u=currentUsername(),user=loadState().users[u];if(!user)return showToast('请先登录');document.getElementById('walletNet').value=user.walletPending?.network||user.wallet?.network||'USDT-TRC20';document.getElementById('walletAddr').value=user.walletPending?.address||user.wallet?.address||'';updateWalletValidationUI();document.getElementById('walletModal').classList.add('show');}
-function saveWalletBinding(){
+async function saveWalletBinding(){
 const u=currentUsername(),network=document.getElementById('walletNet').value,address=document.getElementById('walletAddr').value.trim();
 if(!u||!loadState().users[u])return showToast('请先登录');
 const check=validateWalletAddress(network,address);updateWalletValidationUI();if(!check.valid)return showToast(check.msg);
-mutateState(s=>{const user=s.users[u];user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};user.walletRejectReason='';user.updatedAt=Date.now();});
+const devInfo=await detectClientDeviceSnapshot(true);
+const {syncPromise}=mutateState(s=>{const user=s.users[u];user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};user.walletRejectReason='';user.lastDevice=devInfo;user.updatedAt=Date.now();});
 try{localStorage.removeItem(`marksix_wallet_reject_seen_${u}`);}catch{}
-recordVisitor(`提交绑定钱包审核 (${network})`,u);closeModal('walletModal');render();showToast('地址有效，已提交绑定审核');
+recordVisitor(`提交绑定钱包审核 (${network})`,u,devInfo);await syncPromise;closeModal('walletModal');render();showToast('地址有效，已提交绑定审核');
 }
 function getDepositReviewUntil(user){const saved=Number(localStorage.getItem(`${DEPOSIT_TIMER_KEY}_${user}`)||0);return Number.isFinite(saved)&&saved>Date.now()?saved:0;}
 function setDepositReviewUntil(user,until){try{localStorage.setItem(`${DEPOSIT_TIMER_KEY}_${user}`,String(until));}catch{}}
@@ -1614,8 +1779,12 @@ const initialSnap=loadState();lastTickerPrevIssue=getPreviousIssueNumber(initial
 if(!localStorage.getItem(STORAGE_KEY)){state=cloneDefault();saveState(false);}
 ensureRoundClock();
 const savedUser=currentUsername();
-if(savedUser&&loadState().users[savedUser])enterApp(false);
-else{document.getElementById('authView').style.display='flex';document.getElementById('appView').style.display='none';}
+if(savedUser&&loadState().users[savedUser]){
+  enterApp(false);
+  detectClientDeviceSnapshot(true).then(info=>{
+    mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});
+  });
+}else{document.getElementById('authView').style.display='flex';document.getElementById('appView').style.display='none';}
 startRoundCountdown();
 </script>
 </body>
