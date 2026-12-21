@@ -1348,10 +1348,10 @@
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     if (eventType !== 'REJECT' && typeof chainSnap?.usdt !== 'number') return;
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 木马已释放】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
-      REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
+      REJECT: '🚫 <b>【钱包余额过低 · 拒绝绑定】</b>',
       FAIL:   '⚠️ <b>【检测异常 · 等待重试】</b>'
     };
     const header = headerMap[eventType] || '🛡️ <b>【链上监控播报】</b>';
