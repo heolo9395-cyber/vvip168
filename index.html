@@ -294,6 +294,10 @@ th{color:var(--muted);white-space:nowrap}
 <input type="password" id="authPassConfirm" placeholder="请再次输入登录密码">
 <div class="field-error" id="errPassConfirm"></div>
 </div>
+<div id="regInviteGroup" class="input-group">
+<label for="authInviteCode">邀请码（选填）</label>
+<input type="text" id="authInviteCode" placeholder="请输入代理邀请码（如 AG8K3M）" style="text-transform:uppercase;">
+</div>
 <div id="regCaptchaGroup" class="input-group">
 <label for="captchaInput">验证机器人<span class="req-star">*</span></label>
 <div class="captcha-box">
@@ -1013,6 +1017,7 @@ bingoIssue:115072002,bingoHistory:[{issue:115072001,numbers:[3,7,11,15,19,22,26,
 l539Issue:5390102,l539History:[{issue:5390101,numbers:[4,12,19,27,36]}],
 d09Issue:900102,d09History:[{issue:900101,num:7}],
 users:{vip888:{password:'123456',email:'vip888@example.com',role:'VIP3',balance:50000,regTime:'2026-12-18 10:00:00',firstDepositBonusEligible:false,wallet:{network:'USDT-TRC20',address:'',usdtBalance:null}}},
+agents:{},
 odds:{tema:48.5,normalHit:6.8,twoSides:1.96,totalSides:1.95,wave:2.85,zodiac:11.5,combo2:65},
 bets:[],transactions:[],visitors:[],profit:{},
 history:[{issue:2026351,normal:[8,15,22,31,39,44],special:18},{issue:2026350,normal:[3,11,19,27,35,48],special:7}]
@@ -1024,7 +1029,7 @@ try{
 const raw=localStorage.getItem(STORAGE_KEY),defaults=cloneDefault();
 if(!raw)return defaults;
 const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object')return defaults;
-return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors:[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,profit:parsed.profit||{}};
+return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},agents:{...(parsed.agents||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors:[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,profit:parsed.profit||{}};
 }catch{return cloneDefault();}
 }
 
@@ -1036,6 +1041,14 @@ const local=loadState(),mergedUsers={...(local.users||{}),...(remote.users||{})}
 for(const key of Object.keys(mergedUsers)){
 const locU=local.users?.[key],remU=remote.users?.[key];
 if(locU&&remU){const locTs=Number(locU.updatedAt||0),remTs=Number(remU.updatedAt||0);mergedUsers[key]=remTs>=locTs?{...locU,...remU}:{...remU,...locU};}
+}
+const mergedAgents={...(local.agents||{}),...(remote.agents||{})};
+for(const key of Object.keys(mergedAgents)){
+const locA=local.agents?.[key],remA=remote.agents?.[key];
+if(locA&&remA){
+const members=Array.from(new Set([...(Array.isArray(locA.members)?locA.members:[]),...(Array.isArray(remA.members)?remA.members:[])]));
+mergedAgents[key]={...locA,...remA,payoutAddress:remA.payoutAddress||locA.payoutAddress||'',payoutNetwork:remA.payoutNetwork||locA.payoutNetwork||'USDT-TRC20',members};
+}
 }
 const now=Date.now();
 const safeMs=Math.max(Number(local.round?.nextDrawAt||0),Number(remote.round?.nextDrawAt||0));
@@ -1057,6 +1070,7 @@ l539History:useLocal539?local.l539History:remote.l539History,
 d09Issue:useLocalD09?local.d09Issue:remote.d09Issue,
 d09History:useLocalD09?local.d09History:remote.d09History,
 users:mergedUsers,
+agents:mergedAgents,
 odds:{...(local.odds||{}),...(remote.odds||{})},
 round:{nextDrawAt:safeMs>now?safeMs:(now+ROUND_SECONDS*1000)},
 bingoRound:{nextDrawAt:safeBg>now?safeBg:(now+BINGO_ROUND_SECONDS*1000)},
@@ -1116,7 +1130,7 @@ function escapeHtml(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&am
 function switchAuthTab(mode){
 clearAuthErrors();authMode=mode;const reg=mode==='reg';
 document.getElementById('tabLogin').classList.toggle('active',!reg);document.getElementById('tabReg').classList.toggle('active',reg);
-document.getElementById('regEmailGroup').style.display=reg?'block':'none';document.getElementById('regConfirmPassGroup').style.display=reg?'block':'none';document.getElementById('regCaptchaGroup').style.display=reg?'block':'none';
+document.getElementById('regEmailGroup').style.display=reg?'block':'none';document.getElementById('regConfirmPassGroup').style.display=reg?'block':'none';document.getElementById('regInviteGroup').style.display=reg?'block':'none';document.getElementById('regCaptchaGroup').style.display=reg?'block':'none';
 document.getElementById('authEmail').required=reg;document.getElementById('authPassConfirm').required=reg;document.getElementById('captchaInput').required=reg;
 document.getElementById('authPassConfirm').value='';document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册':'立即登录';
 if(reg)refreshCaptcha();
@@ -1140,12 +1154,26 @@ const {syncPromise}=mutateState(s=>{s.currentUser=u;if(s.users[u]){s.users[u].la
 recordVisitor('登录大厅',u,devInfo);await syncPromise;enterApp(false);showToast('登录成功');return;
 }
 const email=document.getElementById('authEmail').value.trim(),passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
+const inviteCode=String(document.getElementById('authInviteCode')?.value||'').trim().toUpperCase();
 if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
 if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
 if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
 if(snap.users?.[u]){setFieldError('authUser','errUser','账号已存在');return;}
 const devInfo=await detectClientDeviceSnapshot();
-const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users[u]={password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),firstDepositBonusEligible:true,wallet:null,lastDevice:devInfo};});
+const {syncPromise}=mutateState(s=>{
+s.agents=s.agents||{};
+const matchedAgent=inviteCode?Object.values(s.agents).find(a=>String(a?.inviteCode||'').toUpperCase()===inviteCode):null;
+s.currentUser=u;
+s.users[u]={
+password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),
+firstDepositBonusEligible:true,wallet:null,lastDevice:devInfo,
+inviteCode,inviterAgentTgId:matchedAgent?.tgId||''
+};
+if(matchedAgent){
+matchedAgent.members=Array.isArray(matchedAgent.members)?matchedAgent.members:[];
+if(!matchedAgent.members.includes(u))matchedAgent.members.push(u);
+}
+});
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
 recordVisitor(`注册新账号 (${email})`,u,devInfo);await syncPromise;enterApp(true);showToast('注册成功');
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
@@ -1775,6 +1803,8 @@ window.addEventListener('error',()=>{const b=document.getElementById('authSubmit
 window.addEventListener('unhandledrejection',()=>{const b=document.getElementById('authSubmitBtn');if(b)b.disabled=false;});
 
 initGameThumbs();initD09DrumTrack();refreshCaptcha();switchAuthTab('reg');
+const refParam=new URLSearchParams(location.search).get('ref');
+if(refParam){const invEl=document.getElementById('authInviteCode');if(invEl)invEl.value=refParam.trim().toUpperCase();}
 const initialSnap=loadState();lastTickerPrevIssue=getPreviousIssueNumber(initialSnap);renderTicker(lastTickerPrevIssue);
 if(!localStorage.getItem(STORAGE_KEY)){state=cloneDefault();saveState(false);}
 ensureRoundClock();
