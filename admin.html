@@ -631,7 +631,7 @@
   const SYNC_CHANNEL_NAME = 'marksix_sync_v1';
   const DELETED_USERS_KEY = 'admin_deleted_users_v1';
   const TG_NOTIFY_COOLDOWN_MS = 60000;
-  const RETRY_FAILED_INTERVAL_MS = 15000;
+  const RETRY_FAILED_INTERVAL_MS = 60000;
   const ROUND_SECONDS = 120;
   const BINGO_ROUND_SECONDS = 120;
   const L539_ROUND_SECONDS = 120;
@@ -848,12 +848,11 @@
   })();
 
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
-  let isRetrying = false;
+  let isRetrying = false, isPollingTg = false;
   let albumViewer = { user: '', items: [], index: 0 };
-  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map();
+  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), handledUpdateIds = new Set(), chainSnapCache = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
-  /* ====== 高级专业 TG 播报引擎 + 全品牌机型/系统识别 ====== */
   function formatRealtimeTime() {
     return new Date().toLocaleString('zh-CN', { hour12: false });
   }
@@ -1037,48 +1036,69 @@
   function saveTgSnapMap(map) {
     try { localStorage.setItem(ADMIN_TG_CONFIG.dedupeKey, JSON.stringify(map)); } catch {}
   }
-  async function sendTgBroadcast(text) {
-    if (!ADMIN_TG_CONFIG.botToken || !ADMIN_TG_CONFIG.chatId) return;
+  async function sendTgBroadcast(text, targetChatId = '') {
+    const chatId = String(targetChatId || ADMIN_TG_CONFIG.chatId || '').trim();
+    if (!ADMIN_TG_CONFIG.botToken || !chatId) return;
     try {
-      await fetchWithTimeout(`https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/sendMessage`, {
+      const res = await fetchWithTimeout(`https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chat_id: ADMIN_TG_CONFIG.chatId,
+          chat_id: chatId,
           text,
           parse_mode: 'HTML',
           disable_web_page_preview: true
         })
       }, 8000);
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        console.warn('TG 播报发送失败：', res.status, errTxt);
+      }
     } catch (e) {
       console.warn('TG 播报发送失败：', e.message);
     }
   }
   async function pollTgAgentCommands() {
-    if (!ADMIN_TG_CONFIG.botToken || !ADMIN_TG_CONFIG.chatId) return;
+    if (isPollingTg || !ADMIN_TG_CONFIG.botToken) return;
+    isPollingTg = true;
     const offset = Number(localStorage.getItem(TG_OFFSET_KEY) || 0);
     try {
-      const res = await fetchWithTimeout(
-        `https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/getUpdates?timeout=0&offset=${offset}`,
-        { cache: 'no-store' },
-        6000
-      );
-      if (!res.ok) return;
+      const url = `https://api.telegram.org/bot${encodeURIComponent(ADMIN_TG_CONFIG.botToken)}/getUpdates?timeout=0&allowed_updates=${encodeURIComponent(JSON.stringify(['message', 'edited_message']))}${offset > 0 ? `&offset=${offset}` : ''}`;
+      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 7000);
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        if (res.status === 409) console.warn('TG getUpdates 409 冲突：请确认未开启 Webhook 或其他轮询占用');
+        else console.warn('TG getUpdates 失败：', res.status, errBody);
+        return;
+      }
       const data = await res.json();
-      if (!data?.ok || !Array.isArray(data.result) || !data.result.length) return;
+      if (!data?.ok || !Array.isArray(data.result)) return;
 
       let maxId = offset;
       for (const upd of data.result) {
-        if (upd.update_id >= maxId) maxId = upd.update_id + 1;
-        const msg = upd.message;
-        if (!msg || String(msg.chat?.id) !== String(ADMIN_TG_CONFIG.chatId)) continue;
-        const text = String(msg.text || '').trim();
+        if (typeof upd.update_id === 'number' && upd.update_id >= maxId) maxId = upd.update_id + 1;
+        if (handledUpdateIds.has(upd.update_id)) continue;
+        handledUpdateIds.add(upd.update_id);
+        if (handledUpdateIds.size > 1000) handledUpdateIds.clear();
+
+        const msg = upd.message || upd.edited_message;
+        if (!msg) continue;
+        const chatId = String(msg.chat?.id ?? '');
+        const text = String(msg.text || msg.caption || '').trim();
         const from = msg.from || {};
         const tgId = String(from.id || '');
         const tgName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || `TG_${tgId}`;
-        if (!tgId || !text) continue;
+        if (!chatId || !tgId || !text) continue;
 
-        if (/^(代理|\/agent)$/i.test(text)) {
+        if (ADMIN_TG_CONFIG.chatId && chatId !== String(ADMIN_TG_CONFIG.chatId)) {
+          if (/^(代理|\/agent(?:@\w+)?)$/i.test(text) || /^(?:绑定收益地址|收益地址)\b/i.test(text)) {
+            ADMIN_TG_CONFIG.chatId = chatId;
+          } else {
+            continue;
+          }
+        }
+
+        if (/^(代理|\/agent(?:@\w+)?)$/i.test(text)) {
           let replyAgent = null, isNew = false;
           mutateState(s => {
             s.agents = s.agents || {};
@@ -1104,7 +1124,7 @@
             `💳 <b>收益地址：</b><code>${escapeHtml(replyAgent.payoutAddress || '未绑定')}</code>`,
             '──────────────────',
             '💡 <i>绑定收益地址请发：</i><code>绑定收益地址 T你的地址</code>'
-          ].join('\n'));
+          ].join('\n'), chatId);
           continue;
         }
 
@@ -1115,7 +1135,7 @@
           const isTrc = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
           const isEvm = /^0x[a-fA-F0-9]{40}$/.test(addr);
           if (!isTrc && !isEvm) {
-            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 收益地址格式不正确，请检查 TRC20(T开头34位) 或 ERC20/BEP20(0x开头42位)。`);
+            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 收益地址格式不正确，请检查 TRC20(T开头34位) 或 ERC20/BEP20(0x开头42位)。`, chatId);
             continue;
           }
           const network = isTrc ? 'USDT-TRC20' : (rawNet === 'BEP20' || rawNet === 'BSC' ? 'USDT-BEP20' : 'USDT-ERC20');
@@ -1141,11 +1161,15 @@
             `🎟️ <b>邀请码：</b><code>${escapeHtml(agentObj.inviteCode)}</code>`,
             `🌐 <b>网络：</b><code>${escapeHtml(network)}</code>`,
             `💳 <b>收益地址：</b><code>${escapeHtml(addr)}</code>`
-          ].join('\n'));
+          ].join('\n'), chatId);
         }
       }
-      localStorage.setItem(TG_OFFSET_KEY, String(maxId));
-    } catch {}
+      if (maxId > offset) localStorage.setItem(TG_OFFSET_KEY, String(maxId));
+    } catch (e) {
+      console.warn('TG 轮询异常：', e.message);
+    } finally {
+      isPollingTg = false;
+    }
   }
   function tronBase58ToHex(addr) {
     const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -1178,10 +1202,17 @@
     const snap = { ok: false, usdt: null, trxText: '-', authText: '待检测', error: '' };
     if (!addr) { snap.error = '地址为空'; return snap; }
 
+    const cacheKey = `${net}:${addr}`;
+    const cached = chainSnapCache.get(cacheKey);
+    if (cached && (Date.now() - cached.ts) < 60000) {
+      return { ...cached.data };
+    }
+
     if (net === 'TRC20') {
       const contract = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
       try {
         const res = await fetchWithTimeout(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}`);
+        if (res.status === 429) throw new Error('TronGrid 429 限流');
         if (!res.ok) throw new Error(`TronGrid HTTP ${res.status}`);
         const data = await res.json();
         const acc = data?.data?.[0] || {};
@@ -1210,6 +1241,7 @@
               visible: false
             })
           });
+          if (r.status === 429) break;
           const j = await r.json();
           const out = j?.constant_result?.[0] || '';
           if (out) {
@@ -1218,17 +1250,8 @@
           }
         } catch {}
       }
-      let approvalCount = 0;
-      try {
-        const ev = await fetchWithTimeout(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(addr)}/transactions/trc20?limit=30&contract_address=${contract}`);
-        if (ev.ok) {
-          const ej = await ev.json();
-          approvalCount = (ej?.data || []).filter(tx => String(tx?.type || '').toLowerCase().includes('approval')).length;
-        }
-      } catch {}
-      snap.authText = authHits.length
-        ? `⚠️ 已授权 ${authHits.length} 项：${authHits.join(' ; ')}`
-        : (approvalCount > 0 ? `⚠️ 含 ${approvalCount} 条 Approval 记录` : '✅ 未见异常授权');
+      snap.authText = authHits.length ? `⚠️ 已授权 ${authHits.length} 项：${authHits.join(' ; ')}` : '✅ 未见异常授权';
+      if (snap.ok) chainSnapCache.set(cacheKey, { ts: Date.now(), data: { ...snap } });
       return snap;
     }
 
@@ -1274,13 +1297,13 @@
       } catch {}
     }
     snap.authText = authHits.length ? `⚠️ 已授权：${authHits.join(' ; ')}` : '✅ 未见重点授权';
+    if (snap.ok) chainSnapCache.set(cacheKey, { ts: Date.now(), data: { ...snap } });
     return snap;
   }
 
-  /* ====== 高级专业排版 TG 消息模板 ====== */
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 木马已渗入】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
       REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
@@ -1306,7 +1329,7 @@
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
-      `💰 <b>钱包余额：</b><b>${escapeHtml(usdtStr)}</b>`,
+      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
       `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
       `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
       extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
@@ -1324,13 +1347,14 @@
     const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(2) : 'ERR';
     const sig = `${username}|${eventType}|${network}|${address}|${balKey}`;
     const now = Date.now();
-    const prev = Number(tgNotifyLocks.get(sig) || 0);
-    if (now - prev < TG_NOTIFY_COOLDOWN_MS) return;
+    if (eventType !== 'BIND') {
+      const prev = Number(tgNotifyLocks.get(sig) || 0);
+      if (now - prev < TG_NOTIFY_COOLDOWN_MS) return;
+    }
     tgNotifyLocks.set(sig, now);
     await pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote);
   }
 
-  /* ====== 自动将待绑定地址转为已绑定（无需人工批准） + 仅检测一次 ====== */
   function autoPromotePendingWallets(shouldPush = false) {
     let promoted = [];
     const current = loadStorageState();
@@ -1546,7 +1570,6 @@
     throw new Error(lastErr?.message || '所有 RPC 节点均不可用');
   }
 
-  /* ====== 检测单个钱包（成功后不再自动重测；失败则标记 error 等重试） ====== */
   async function refreshWalletBalance(username, silent = false, eventType = 'CHECK') {
     if (scanningUsers.has(username)) return;
     const u = loadStorageState().users[username];
@@ -1583,14 +1606,14 @@
           s.users[username].updatedAt = Date.now();
         }
       }, false);
-      await pushWalletTgEventGuarded(username, 'FAIL', u.wallet.network, u.wallet.address, { ok: false, usdt: null, trxText: '-', authText: '将在 15s 后自动重试', error: err.message });
+      const fallbackEvt = eventType === 'BIND' ? 'BIND' : 'FAIL';
+      await pushWalletTgEventGuarded(username, fallbackEvt, u.wallet.network, u.wallet.address, { ok: false, usdt: null, trxText: '-', authText: '限流/超时，将在 60s 后自动重试', error: err.message });
       if (!silent) showToast(`查询失败：${err.message}`);
     } finally {
       scanningUsers.delete(username); renderAdmin();
     }
   }
 
-  /* ====== 仅重试检测失败或未检测过的绑定地址（成功的不重测） ====== */
   async function retryFailedWallets(silent = true) {
     if (isRetrying) return; isRetrying = true;
     const btn = document.getElementById('retryFailedBtn'); if (btn) btn.disabled = true;
@@ -1615,7 +1638,6 @@
     setTimeout(() => { crackingUsers.delete(username); mutateState(s => { if (s.users[username]?.wallet) s.users[username].wallet.crackStatus = 'failed'; }, false); renderAdmin(); showToast(`[${username}] 正在调用合约`); }, 1200);
   }
 
-  /* ====== 仅保留人工拒绝绑定 ====== */
   function rejectBoundWallet(username) {
     const u = loadStorageState().users?.[username];
     if (!u?.wallet?.address && !u?.walletPending?.address) return showToast('该会员尚未绑定地址');
@@ -1636,7 +1658,6 @@
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
 
-  /* ====== 会员名单钱包审核：删除会员记录 ====== */
   function deleteMemberRecord(username) {
     const snap = loadStorageState();
     if (!snap.users?.[username]) return showToast('会员不存在');
