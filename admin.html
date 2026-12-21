@@ -861,8 +861,13 @@
     try { localStorage.setItem(TG_BOUND_SENT_KEY, JSON.stringify(map)); } catch {}
   }
   function buildIndexRegisterUrl(inviteCode) {
-    const baseDir = location.pathname.replace(/[^/]*$/, '');
-    return `${location.origin}${baseDir}index.html?ref=${encodeURIComponent(String(inviteCode || '').trim().toUpperCase())}`;
+    const code = encodeURIComponent(String(inviteCode || '').trim().toUpperCase());
+    const cleanPath = location.pathname
+      .replace(/\/admin\.html$/i, '')
+      .replace(/\/admin\/?$/i, '')
+      .replace(/\/[^/]*$/, '');
+    const prefix = cleanPath ? cleanPath.replace(/\/$/, '') : '';
+    return `${location.origin}${prefix}/index.html?ref=${code}`;
   }
 
   function formatRealtimeTime() {
