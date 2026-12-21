@@ -1391,15 +1391,97 @@ requestAnimationFrame(stepPhysics);
 }
 requestAnimationFrame(stepPhysics);
 
+/* ====== 台湾宾果：皇家涡旋物理开彩舱引擎 ====== */
 const bCanvas=document.getElementById('bingoDrawCanvas'),bCtx=bCanvas.getContext('2d');
-let bingoBroadcast={active:false,sequence:[],revealed:[],issue:null,timers:[]},turbineAngle=0;
+const B_CX=bCanvas.width/2,B_CY=bCanvas.height/2,B_CHAMBER_R=110,B_BALL_R=9.5;
+const bingoSimBalls=Array.from({length:36},(_,i)=>{
+const num=((i*2)%80)+1,angle=(i/36)*Math.PI*2,dist=18+Math.random()*(B_CHAMBER_R-B_BALL_R-22);
+return{num,x:B_CX+Math.cos(angle)*dist,y:B_CY+Math.sin(angle)*dist,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,isGold:i===35};
+});
+let bingoBroadcast={active:false,sequence:[],revealed:[],issue:null,timers:[],spotlightNum:null,spotlightIsGold:false,spotlightAlpha:0};
+let turbineAngle=0;
+function getBingoBallStyle(ball){
+if(ball.isGold)return['#fef9c3','#f59e0b','#78350f','#111827'];
+const n=ball.num;
+if(n<=20)return['#7dd3fc','#0284c7','#0c4a6e','#fff'];
+if(n<=40)return['#6ee7b7','#059669','#064e3b','#fff'];
+if(n<=60)return['#c4b5fd','#7c3aed','#2e1065','#fff'];
+return['#fda4af','#e11d48','#881337','#fff'];
+}
 function stepBingoPhysics(){
 if(currentScreen==='game'&&activeGame==='bingo'){
-turbineAngle+=bingoBroadcast.active?0.095:0.018;
+const active=bingoBroadcast.active;
+turbineAngle+=active?0.14:0.022;
 bCtx.clearRect(0,0,bCanvas.width,bCanvas.height);
-bCtx.save();bCtx.translate(124,124);bCtx.rotate(turbineAngle);
-bCtx.strokeStyle='rgba(252,211,77,.55)';bCtx.lineWidth=2;bCtx.setLineDash([10,8]);
-bCtx.beginPath();bCtx.arc(0,0,100,0,Math.PI*2);bCtx.stroke();bCtx.restore();
+const coreGlow=bCtx.createRadialGradient(B_CX,B_CY,6,B_CX,B_CY,B_CHAMBER_R);
+coreGlow.addColorStop(0,active?'rgba(56,189,248,0.28)':'rgba(56,189,248,0.12)');
+coreGlow.addColorStop(0.55,'rgba(15,23,42,0.55)');
+coreGlow.addColorStop(1,'rgba(2,6,23,0.96)');
+bCtx.fillStyle=coreGlow;bCtx.beginPath();bCtx.arc(B_CX,B_CY,B_CHAMBER_R+8,0,Math.PI*2);bCtx.fill();
+
+bCtx.save();bCtx.translate(B_CX,B_CY);
+bCtx.rotate(turbineAngle*0.45);
+bCtx.strokeStyle=active?'rgba(252,211,77,0.75)':'rgba(252,211,77,0.32)';
+bCtx.lineWidth=2;bCtx.setLineDash([4,10]);
+bCtx.beginPath();bCtx.arc(0,0,B_CHAMBER_R-2,0,Math.PI*2);bCtx.stroke();
+bCtx.rotate(-turbineAngle*1.45);
+bCtx.setLineDash([28,22]);bCtx.lineWidth=3;
+bCtx.strokeStyle=active?'rgba(56,189,248,0.75)':'rgba(56,189,248,0.28)';
+bCtx.beginPath();bCtx.arc(0,0,B_CHAMBER_R-14,0,Math.PI*2);bCtx.stroke();
+bCtx.rotate(turbineAngle*2.1);bCtx.setLineDash([]);
+for(let i=0;i<4;i++){
+bCtx.rotate(Math.PI/2);
+bCtx.strokeStyle=active?'rgba(125,211,252,0.35)':'rgba(125,211,252,0.12)';
+bCtx.lineWidth=4;bCtx.beginPath();bCtx.arc(0,0,52,0,0.9);bCtx.stroke();
+}
+bCtx.restore();
+
+const swirl=active?0.58:0.085,maxSpeed=active?7.8:1.7;
+for(const b of bingoSimBalls){
+const dx=b.x-B_CX,dy=b.y-B_CY,dist=Math.hypot(dx,dy)||1,nx=dx/dist,ny=dy/dist;
+b.vx+=-ny*swirl+(Math.random()-.5)*(active?0.7:0.12);
+b.vy+=nx*swirl+(Math.random()-.5)*(active?0.7:0.12);
+b.vx-=nx*(active?0.12:0.03);b.vy-=ny*(active?0.12:0.03);
+b.vx*=active?0.985:0.975;b.vy*=active?0.985:0.975;
+const sp=Math.hypot(b.vx,b.vy);
+if(sp>maxSpeed){b.vx=(b.vx/sp)*maxSpeed;b.vy=(b.vy/sp)*maxSpeed;}
+b.x+=b.vx;b.y+=b.vy;
+const limit=B_CHAMBER_R-B_BALL_R-4,ndx=b.x-B_CX,ndy=b.y-B_CY,ndist=Math.hypot(ndx,ndy);
+if(ndist>limit){
+const enx=ndx/(ndist||1),eny=ndy/(ndist||1);
+b.x=B_CX+enx*limit;b.y=B_CY+eny*limit;
+const dot=b.vx*enx+b.vy*eny;
+b.vx=(b.vx-2*dot*enx)*0.88;b.vy=(b.vy-2*dot*eny)*0.88;
+}
+}
+for(const b of bingoSimBalls){
+const [light,mid,dark,txtColor]=getBingoBallStyle(b);
+const grad=bCtx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,B_BALL_R);
+grad.addColorStop(0,light);grad.addColorStop(0.62,mid);grad.addColorStop(1,dark);
+bCtx.beginPath();bCtx.arc(b.x,b.y,B_BALL_R,0,Math.PI*2);bCtx.fillStyle=grad;bCtx.fill();
+bCtx.fillStyle='rgba(255,255,255,0.45)';bCtx.beginPath();bCtx.arc(b.x-2.8,b.y-3,2.2,0,Math.PI*2);bCtx.fill();
+bCtx.fillStyle=txtColor;bCtx.font='900 7.5px Arial';bCtx.textAlign='center';bCtx.textBaseline='middle';
+bCtx.fillText(pad(b.num),b.x,b.y+0.5);
+}
+if(bingoBroadcast.spotlightNum!=null&&bingoBroadcast.spotlightAlpha>0.02){
+const isGold=bingoBroadcast.spotlightIsGold,r=34;
+bCtx.save();bCtx.globalAlpha=bingoBroadcast.spotlightAlpha;
+const spGlow=bCtx.createRadialGradient(B_CX,B_CY,10,B_CX,B_CY,r+24);
+spGlow.addColorStop(0,isGold?'rgba(251,191,36,0.75)':'rgba(56,189,248,0.75)');
+spGlow.addColorStop(1,'rgba(0,0,0,0)');
+bCtx.fillStyle=spGlow;bCtx.beginPath();bCtx.arc(B_CX,B_CY,r+24,0,Math.PI*2);bCtx.fill();
+const spGrad=bCtx.createRadialGradient(B_CX-11,B_CY-12,4,B_CX,B_CY,r);
+if(isGold){spGrad.addColorStop(0,'#fef9c3');spGrad.addColorStop(0.55,'#f59e0b');spGrad.addColorStop(1,'#78350f');}
+else{spGrad.addColorStop(0,'#bae6fd');spGrad.addColorStop(0.55,'#0284c7');spGrad.addColorStop(1,'#082f49');}
+bCtx.fillStyle=spGrad;bCtx.beginPath();bCtx.arc(B_CX,B_CY,r,0,Math.PI*2);bCtx.fill();
+bCtx.lineWidth=2.5;bCtx.strokeStyle=isGold?'#fef08a':'#7dd3fc';bCtx.stroke();
+bCtx.fillStyle=isGold?'#111827':'#fff';bCtx.font='900 28px "DIN Alternate",Arial';bCtx.textAlign='center';bCtx.textBaseline='middle';
+bCtx.fillText(pad(bingoBroadcast.spotlightNum),B_CX,B_CY+1);
+bCtx.restore();
+bingoBroadcast.spotlightAlpha*=0.96;
+}
+bCtx.save();bCtx.strokeStyle=active?'rgba(251,191,36,0.6)':'rgba(56,189,248,0.28)';bCtx.lineWidth=2;
+bCtx.beginPath();bCtx.arc(B_CX,B_CY,B_CHAMBER_R+1,0,Math.PI*2);bCtx.stroke();bCtx.restore();
 }
 requestAnimationFrame(stepBingoPhysics);
 }
@@ -1412,24 +1494,32 @@ function replayBingoBroadcast(){
 const latest=(loadState().bingoHistory||[])[0]||DEFAULT_STATE.bingoHistory[0];
 const seq=latest.numbers||[];
 bingoBroadcast.timers.forEach(clearTimeout);
-bingoBroadcast={active:true,sequence:seq,revealed:[],issue:latest.issue,timers:[]};
+bingoBroadcast={active:true,sequence:seq,revealed:[],issue:latest.issue,timers:[],spotlightNum:null,spotlightIsGold:false,spotlightAlpha:0};
 document.getElementById('bingoLivePill')?.classList.remove('idle');
-document.getElementById('bingoLiveStatus').textContent='涡旋开彩重播中';
+document.getElementById('bingoLiveStatus').textContent='涡旋加速摇号中';
 document.getElementById('bingoTrayProgress').textContent='已出 0 / 20';
+document.getElementById('bingoCommentary').textContent=`涡旋解说：第 ${latest.issue} 期气旋加速启动，正在逐颗抽取 20 颗幸运奖号…`;
 document.getElementById('bingoLatestBalls').innerHTML=Array.from({length:20},(_,i)=>`<div class="slot-ball sm-slot empty">${i===19?'超':'?'}</div>`).join('');
 seq.forEach((num,i)=>{
+const isSuper=(i===seq.length-1);
 bingoBroadcast.timers.push(setTimeout(()=>{
 bingoBroadcast.revealed.push(num);
+bingoBroadcast.spotlightNum=num;
+bingoBroadcast.spotlightIsGold=isSuper;
+bingoBroadcast.spotlightAlpha=1;
 document.getElementById('bingoTrayProgress').textContent=`已出 ${bingoBroadcast.revealed.length} / 20`;
 const slots=document.querySelectorAll('#bingoLatestBalls .slot-ball');
-if(slots[i]){slots[i].className=`slot-ball sm-slot filled ${i===19?'gold':'blue'}`;slots[i].textContent=pad(num);}
-if(i===seq.length-1){
+if(slots[i]){slots[i].className=`slot-ball sm-slot filled ${isSuper?'gold':'blue'}`;slots[i].textContent=pad(num);}
+if(isSuper){
+document.getElementById('bingoCommentary').textContent=`涡旋解说：第 ${latest.issue} 期已全部开出！第 20 颗金色超级奖号为 【${pad(num)}】。`;
+setTimeout(()=>{
 bingoBroadcast.active=false;
 document.getElementById('bingoLivePill')?.classList.add('idle');
 document.getElementById('bingoLiveStatus').textContent='BINGO 涡旋舱待机';
 renderedBingoLastIssue=null;renderBingoHeaderOnly();
+},900);
 }
-},120+i*110));
+},350+i*240));
 });
 }
 
