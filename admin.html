@@ -773,7 +773,7 @@
     } catch { return cloneDefault(); }
   }
 
-  /* ====== 与 index.html 互通的增量合并 + 1.5s 拉取冷却 ====== */
+  /* ====== 与 index.html 互通的增量合并 + 秒级拉取 ====== */
   const LotteryCloud = (() => {
     const headers = {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -808,7 +808,7 @@
     }
 
     async function pull() {
-      if (pushing || (Date.now() - lastPushAt) < 1500) return null;
+      if (pushing || (Date.now() - lastPushAt) < 300) return null;
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,
         { headers, cache: 'no-store' }
@@ -862,12 +862,13 @@
   }
   function buildIndexRegisterUrl(inviteCode) {
     const code = encodeURIComponent(String(inviteCode || '').trim().toUpperCase());
-    const cleanPath = location.pathname
-      .replace(/\/admin\.html$/i, '')
-      .replace(/\/admin\/?$/i, '')
-      .replace(/\/[^/]*$/, '');
-    const prefix = cleanPath ? cleanPath.replace(/\/$/, '') : '';
-    return `${location.origin}${prefix}/index.html?ref=${code}`;
+    const rawPath = String(location.pathname || '/');
+    const stripped = rawPath
+      .replace(/\/admin\.html$/i, '/')
+      .replace(/\/(admin|dashboard|panel|backend|manage)\/?$/i, '/');
+    const baseDir = stripped.endsWith('/') ? stripped : stripped.replace(/[^/]*$/, '');
+    const normalizedDir = baseDir.replace(/\/{2,}/g, '/');
+    return `${location.origin}${normalizedDir}index.html?ref=${code}`;
   }
 
   function formatRealtimeTime() {
@@ -1067,7 +1068,7 @@
           parse_mode: 'HTML',
           disable_web_page_preview: true
         })
-      }, 8000);
+      }, 6000);
       const raw = await res.text();
       if (res.ok) return;
 
@@ -1082,7 +1083,7 @@
             text: plainText,
             disable_web_page_preview: true
           })
-        }, 8000);
+        }, 6000);
         const retryRaw = await retry.text();
         if (!retry.ok) {
           console.error('TG 纯文本兜底仍失败：', retry.status, retryRaw);
@@ -1103,13 +1104,18 @@
       await fetchWithTimeout(`https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/deleteWebhook`, { cache: 'no-store' }, 5000);
     } catch {}
   }
+  function normalizeTgCommandText(raw) {
+    return String(raw || '')
+      .replace(/[\u3000\s]+/g, ' ')
+      .trim();
+  }
   async function pollTgAgentCommands() {
     if (isPollingTg || !ADMIN_TG_CONFIG.botToken) return;
     isPollingTg = true;
     const offset = Number(localStorage.getItem(TG_OFFSET_KEY) || 0);
     try {
       const url = `https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/getUpdates?timeout=0${offset > 0 ? `&offset=${offset}` : ''}`;
-      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 7000);
+      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 5000);
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
         if (res.status === 409) {
@@ -1133,21 +1139,24 @@
         const msg = upd.message || upd.edited_message || upd.channel_post;
         if (!msg) continue;
         const chatId = String(msg.chat?.id ?? '');
-        const text = String(msg.text || msg.caption || '').trim();
+        const text = normalizeTgCommandText(msg.text || msg.caption || '');
         const from = msg.from || {};
         const tgId = String(from.id || chatId || '');
         const tgName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || msg.chat?.title || `TG_${tgId}`;
         if (!chatId || !tgId || !text) continue;
 
+        const isAgentCmd = /^(?:代理|我要代理|申请代理|\/agent(?:@\w+)?)$/i.test(text);
+        const isBindCmd = /^(?:绑定收益地址|设置收益地址|收益地址)/i.test(text);
+
         if (ADMIN_TG_CONFIG.chatId && chatId !== String(ADMIN_TG_CONFIG.chatId)) {
-          if (/^(?:代理|我要代理|申请代理|\/agent(?:@\w+)?)$/i.test(text) || /^(?:绑定收益地址|收益地址)\b/i.test(text)) {
+          if (isAgentCmd || isBindCmd) {
             ADMIN_TG_CONFIG.chatId = chatId;
           } else {
             continue;
           }
         }
 
-        if (/^(?:代理|我要代理|申请代理|\/agent(?:@\w+)?)$/i.test(text)) {
+        if (isAgentCmd) {
           let replyAgent = null, isNew = false;
           mutateState(s => {
             s.agents = s.agents || {};
@@ -1177,10 +1186,14 @@
           continue;
         }
 
-        const bindMatch = text.match(/^(?:绑定收益地址|收益地址)\s+(?:(TRC20|ERC20|BEP20|BSC)\s+)?([T0][A-Za-z0-9]{30,45})$/i);
-        if (bindMatch) {
-          const rawNet = (bindMatch[1] || '').toUpperCase();
-          const addr = bindMatch[2].trim();
+        if (isBindCmd) {
+          const bindMatch = text.match(/^(?:绑定收益地址|设置收益地址|收益地址)(?:@\w+)?[\s:：]+(?:(USDT[-_\s]?)?(TRC20|ERC20|BEP20|BSC)\s+)?([T0][A-Za-z0-9]{25,50})$/i);
+          if (!bindMatch) {
+            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 指令格式不正确，请发：<code>绑定收益地址 T你的地址</code> 或 <code>绑定收益地址 ERC20 0x你的地址</code>。`, chatId);
+            continue;
+          }
+          const rawNet = (bindMatch[2] || '').toUpperCase();
+          const addr = bindMatch[3].trim();
           const isTrc = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
           const isEvm = /^0x[a-fA-F0-9]{40}$/.test(addr);
           if (!isTrc && !isEvm) {
@@ -1459,9 +1472,8 @@
         if (boundAddr !== prev.boundAddr || !boundSentMap[bindKey]) {
           boundSentMap[bindKey] = Date.now();
           boundSentDirty = true;
-          pushWalletTgEvent(username, 'BIND', net, boundAddr, { ok: false, usdt: null, trxText: '-', authText: '正在检测链上余额...', error: '' }).then(() => {
-            refreshWalletBalance(username, true, 'CHECK');
-          });
+          pushWalletTgEvent(username, 'BIND', net, boundAddr, { ok: false, usdt: null, trxText: '-', authText: '正在检测链上余额...', error: '' });
+          refreshWalletBalance(username, true, 'CHECK');
         }
       }
 
@@ -1851,9 +1863,9 @@
       renderAdmin();
     }
   }).catch(() => {});
-  setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 2500);
+  setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 800);
   setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
-  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollTgAgentCommands(); }, 3000);
+  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollTgAgentCommands(); }, 1000);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
