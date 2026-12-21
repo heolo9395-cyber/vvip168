@@ -1280,7 +1280,7 @@
   /* ====== 高级专业排版 TG 消息模板 ====== */
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 木马已渗入】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
       REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
@@ -1306,7 +1306,7 @@
       `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
       `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
       '──────────────────',
-      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
+      `💰 <b>钱包余额：</b><b>${escapeHtml(usdtStr)}</b>`,
       `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
       `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
       extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
