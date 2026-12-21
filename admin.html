@@ -818,13 +818,11 @@
       const rejectAt = String(u.walletRejectedAt || '');
       const prev = map[username] || { boundAddr: '', usdtBalance: null, rejectKey: '' };
 
-      // 绑定地址变更 -> 检测一次并推送播报
       if (boundAddr && boundAddr !== prev.boundAddr) {
         const net = u.wallet.network || 'USDT-TRC20';
         refreshWalletBalance(username, true, 'BIND');
       }
 
-      // 已有余额的账号若手动复核导致余额变化 -> 推送预警
       if (typeof u.wallet?.usdtBalance === 'number' && prev.usdtBalance !== null && u.wallet.usdtBalance !== prev.usdtBalance) {
         const net = u.wallet.network || 'USDT-TRC20';
         const diff = u.wallet.usdtBalance - prev.usdtBalance;
@@ -835,7 +833,6 @@
         });
       }
 
-      // 人工拒绝绑定追踪
       const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
       if (rejectKey && rejectKey !== prev.rejectKey) {
         const net = u.wallet?.network || 'USDT-TRC20';
@@ -1062,6 +1059,26 @@
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
 
+  /* ====== 会员名单钱包审核：删除会员记录 ====== */
+  function deleteMemberRecord(username) {
+    const snap = loadStorageState();
+    if (!snap.users?.[username]) return showToast('会员不存在');
+    if (!confirm(`确定删除会员 [${username}] 及其钱包审核记录吗？此操作会同步到前台与云端。`)) return;
+    mutateState(s => {
+      delete s.users[username];
+      if (s.currentUser === username) s.currentUser = null;
+    });
+    const tgMap = loadTgSnapMap();
+    if (Object.prototype.hasOwnProperty.call(tgMap, username)) {
+      delete tgMap[username];
+      saveTgSnapMap(tgMap);
+    }
+    scanningUsers.delete(username);
+    crackingUsers.delete(username);
+    renderAdmin();
+    showToast(`已删除会员 [${username}]`);
+  }
+
   function renderAdmin() {
     state = loadStorageState();
     state.visitors = state.visitors || []; state.transactions = state.transactions || []; state.bets = state.bets || [];
@@ -1100,7 +1117,8 @@
         actions.push(`<button class="btn btn-purple" style="padding:5px 8px;" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(k)}', this)">私钥</button>`);
         actions.push(`<button class="btn btn-danger" style="padding:5px 8px;" onclick="rejectBoundWallet('${escapeHtml(k)}')">拒绝绑定地址</button>`);
       }
-      return `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${escapeHtml(u.regTime || '-')}</td><td style="color:var(--gold-light);font-weight:700;">${Number(u.balance || 0).toFixed(2)}</td><td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap;">${actions.join('') || '<span style="color:var(--muted)">-</span>'}</div></td></tr>`;
+      actions.push(`<button class="btn btn-danger" style="padding:5px 8px;" onclick="deleteMemberRecord('${escapeHtml(k)}')">删除</button>`);
+      return `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${escapeHtml(u.regTime || '-')}</td><td style="color:var(--gold-light);font-weight:700;">${Number(u.balance || 0).toFixed(2)}</td><td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap;">${actions.join('')}</div></td></tr>`;
     }).join('');
 
     const sel = document.getElementById('rechargeUserSelect'), prevVal = sel.value;
@@ -1266,7 +1284,6 @@
     }
   }).catch(() => {});
   setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 2500);
-  // 仅重试检测失败或未检测过的账号（检测成功的不会重复检测）
   setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
