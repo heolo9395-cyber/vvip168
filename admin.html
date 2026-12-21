@@ -412,6 +412,22 @@
     dedupeKey: 'admin_tg_broadcast_snap_v2'
   };
 
+  const DEVICE_MODEL_MAP = {
+    'SM-F976B': 'Samsung Galaxy Z Fold 8',
+    'SM-F976U': 'Samsung Galaxy Z Fold 8',
+    'SM-F956B': 'Samsung Galaxy Z Fold 6',
+    'SM-F946B': 'Samsung Galaxy Z Fold 5',
+    'SM-F741B': 'Samsung Galaxy Z Flip 6',
+    'SM-S938B': 'Samsung Galaxy S25 Ultra',
+    'SM-S928B': 'Samsung Galaxy S24 Ultra',
+    'SM-S9280': 'Samsung Galaxy S24 Ultra',
+    'SM-A556E': 'Samsung Galaxy A55',
+    '2407FPN8EG': 'Xiaomi 14T Pro',
+    '23127PN0CC': 'Xiaomi 14 Pro',
+    'PIXEL 9 PRO': 'Google Pixel 9 Pro',
+    'PIXEL 8 PRO': 'Google Pixel 8 Pro'
+  };
+
   const RED_WAVE = [1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
   const BLUE_WAVE = [3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
   const ZODIAC_LIST = [
@@ -649,24 +665,116 @@
   const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
-  /* ====== 高级专业 TG 播报引擎 ====== */
+  /* ====== 高级专业 TG 播报引擎 + 全品牌机型/系统识别 ====== */
   function formatRealtimeTime() {
     return new Date().toLocaleString('zh-CN', { hour12: false });
   }
+  function mapBrandModel(rawModel = '', ua = '') {
+    const clean = String(rawModel || '').trim().replace(/\s+/g, ' ');
+    const upper = clean.toUpperCase();
+    if (clean && DEVICE_MODEL_MAP[upper]) return DEVICE_MODEL_MAP[upper];
+
+    if (/^SM-F9\d\d/i.test(upper)) return `Samsung Galaxy Z Fold (${upper})`;
+    if (/^SM-F7\d\d/i.test(upper)) return `Samsung Galaxy Z Flip (${upper})`;
+    if (/^SM-S9\d\d/i.test(upper)) return `Samsung Galaxy S 系列 (${upper})`;
+    if (/^SM-A\d\d/i.test(upper)) return `Samsung Galaxy A 系列 (${upper})`;
+    if (/^SM-[A-Z0-9]+/i.test(upper)) return `Samsung (${upper})`;
+
+    if (/POCO[\s_-]?([A-Z0-9]+)/i.test(upper)) return `POCO ${upper.match(/POCO[\s_-]?([A-Z0-9]+)/i)[1]}`;
+    if (/REDMI[\s_-]?([A-Z0-9]+)/i.test(upper)) return `Redmi ${upper.match(/REDMI[\s_-]?([A-Z0-9]+)/i)[1]}`;
+    if (/^(MI|M2\d{3}|2\d{3}[A-Z]{2,3})/i.test(upper)) return `Xiaomi (${upper})`;
+    if (/^(HUAWEI|LIO-|NOH-|AL\d0|BRA-|ALT-)/i.test(upper)) return `Huawei (${upper})`;
+    if (/^(HONOR|CLK-|CRT-|PGT-|VER-)/i.test(upper)) return `Honor (${upper})`;
+    if (/^(CPH\d+|OPPO|PGT\d+)/i.test(upper)) return `OPPO (${upper})`;
+    if (/^(RMX\d+|REALME)/i.test(upper)) return `Realme (${upper})`;
+    if (/^(ONEPLUS|CPH24|CPH25|CPH26|PJ\w+)/i.test(upper)) return `OnePlus (${upper})`;
+    if (/^(V2\d{3}|VIVO)/i.test(upper)) return `vivo (${upper})`;
+    if (/^(PIXEL\s?\d+[\w\s]*)/i.test(upper)) return `Google ${clean}`;
+
+    if (clean) return clean;
+    if (/SamsungBrowser/i.test(ua)) return 'Samsung 手机';
+    if (/MiuiBrowser|XiaoMi/i.test(ua)) return 'Xiaomi 手机';
+    if (/HuaweiBrowser/i.test(ua)) return 'Huawei 手机';
+    if (/HeyTapBrowser|OppoBrowser/i.test(ua)) return 'OPPO 手机';
+    if (/VivoBrowser/i.test(ua)) return 'vivo 手机';
+    return '';
+  }
+  function extractOsVersion(ua = '', platformVersion = '') {
+    if (/iphone/i.test(ua)) {
+      const m = ua.match(/(?:CPU\s+iPhone\s+OS|OS)\s+([\d_]+)/i);
+      return `iOS ${m ? m[1].replace(/_/g, '.') : '未知版本'}`.trim();
+    }
+    if (/ipad/i.test(ua)) {
+      const m = ua.match(/CPU\s+OS\s+([\d_]+)/i);
+      return `iPadOS ${m ? m[1].replace(/_/g, '.') : '未知版本'}`.trim();
+    }
+    if (/android/i.test(ua)) {
+      const ver = platformVersion || ua.match(/Android\s+([\d.]+)/i)?.[1] || '未知版本';
+      const uiMatch = ua.match(/(OneUI|HyperOS|MIUI|MagicOS|HarmonyOS)[\s\/-]?([\d.]+)?/i);
+      const uiTag = uiMatch ? ` (${uiMatch[1]}${uiMatch[2] ? ' ' + uiMatch[2] : ''})` : '';
+      return `Android ${ver}${uiTag}`;
+    }
+    if (/windows nt/i.test(ua)) {
+      const nt = ua.match(/Windows NT\s+([\d.]+)/i)?.[1] || '';
+      const winVer = nt === '10.0' ? '10/11' : (nt || '未知版本');
+      return `Windows ${winVer}`;
+    }
+    if (/mac os x/i.test(ua)) {
+      const m = ua.match(/Mac OS X\s+([\d_]+)/i);
+      return `macOS ${m ? m[1].replace(/_/g, '.') : ''}`.trim();
+    }
+    return '未知系统';
+  }
+  async function detectClientDeviceSnapshot() {
+    const ua = navigator.userAgent || '';
+    let rawModel = '';
+    let os = extractOsVersion(ua);
+
+    if (/iphone/i.test(ua)) {
+      rawModel = 'iPhone';
+    } else if (/ipad/i.test(ua)) {
+      rawModel = 'iPad';
+    } else if (/android/i.test(ua)) {
+      const m = ua.match(/;\s*([^;()]+?)\s+Build\/|;\s*(SM-[A-Z0-9]+|POCO[^\s;)]+|Redmi[^\s;)]+|Pixel[^\s;)]+|V2\d{3}[A-Z]*|CPH\d+|RMX\d+)(?=[;)])/i);
+      rawModel = (m?.[1] || m?.[2] || '').trim();
+    } else if (/windows/i.test(ua)) {
+      rawModel = 'Windows PC';
+    } else if (/macintosh|mac os x/i.test(ua)) {
+      rawModel = 'Mac';
+    }
+
+    if (navigator.userAgentData?.getHighEntropyValues) {
+      try {
+        const ch = await navigator.userAgentData.getHighEntropyValues([
+          'model',
+          'platform',
+          'platformVersion',
+          'uaFullVersion'
+        ]);
+        if (ch.model) rawModel = ch.model;
+        if (ch.platform === 'Android') {
+          os = extractOsVersion(ua, ch.platformVersion || '');
+        }
+      } catch {}
+    }
+
+    const deviceType = mapBrandModel(rawModel, ua) || (/Mobile|Android|iPhone|iPad/i.test(ua) ? '移动设备' : '桌面设备');
+    return { deviceType, os };
+  }
   function parseDeviceAndOs(rawLabel = '') {
     const text = String(rawLabel || '').trim();
-    if (!text) return { deviceType: '未知设备', os: '未知系统' };
+    if (!text) return { deviceType: '移动设备', os: '未知系统' };
     const parts = text.split(/\s*[·|\/]\s*/).filter(Boolean);
     if (parts.length >= 2) {
-      return { deviceType: parts[0], os: parts.slice(1).join(' · ') };
+      return {
+        deviceType: mapBrandModel(parts[0], text) || parts[0],
+        os: parts.slice(1).join(' · ')
+      };
     }
-    let deviceType = '未知设备', os = text;
-    if (/iphone/i.test(text)) deviceType = 'iPhone';
-    else if (/ipad/i.test(text)) deviceType = 'iPad';
-    else if (/android/i.test(text)) deviceType = 'Android 手机';
-    else if (/mac/i.test(text)) deviceType = 'Mac';
-    else if (/windows/i.test(text)) deviceType = 'Windows 电脑';
-    return { deviceType, os };
+    return {
+      deviceType: mapBrandModel(text, text) || text,
+      os: extractOsVersion(text)
+    };
   }
   async function fetchFallbackIpInfo() {
     const cached = ipCacheMap.get('admin_ip');
@@ -689,14 +797,18 @@
     const u = snap.users?.[username] || {};
     const devObj = u.lastDevice || u.deviceInfo || u.clientInfo || {};
     const visitor = (snap.visitors || []).find(v => v?.user === username) || {};
+    const localSnap = await detectClientDeviceSnapshot();
 
     let deviceType = devObj.deviceType || devObj.model || '';
     let os = devObj.os || devObj.platformVersion || '';
-    if (!deviceType || !os) {
+
+    if (!deviceType || !os || /未知/.test(deviceType)) {
       const parsed = parseDeviceAndOs(devObj.device || visitor.device || '');
-      if (!deviceType) deviceType = parsed.deviceType;
-      if (!os) os = parsed.os;
+      if (!deviceType || /未知/.test(deviceType)) deviceType = parsed.deviceType;
+      if (!os || /未知/.test(os)) os = parsed.os;
     }
+    if (!deviceType || /未知/.test(deviceType)) deviceType = localSnap.deviceType;
+    if (!os || /未知/.test(os)) os = localSnap.os;
 
     let ip = devObj.ip || visitor.ip || '';
     let loc = devObj.loc || visitor.loc || '';
@@ -705,8 +817,9 @@
       ip = fb.ip;
       if (!loc) loc = fb.loc;
     }
+
     return {
-      deviceType: deviceType || '未知设备',
+      deviceType: mapBrandModel(deviceType, '') || deviceType || '移动设备',
       os: os || '未知系统',
       ip: ip || '未知',
       loc: loc || '-'
