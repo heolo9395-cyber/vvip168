@@ -852,7 +852,6 @@
   let albumViewer = { user: '', items: [], index: 0 };
   const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), chainSnapCache = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
-
   function loadTgBoundSentMap() {
     try { return JSON.parse(localStorage.getItem(TG_BOUND_SENT_KEY) || '{}'); } catch { return {}; }
   }
@@ -1267,6 +1266,8 @@
   }
 
   function autoPromotePendingWallets(shouldPush = false) {
+    // 已由云端 Supabase Edge Function (tg-webhook) 统一处理绑定与播报，此处停用以防重复触发
+    return [];
     let promoted = [];
     const current = loadStorageState();
     let changed = false;
@@ -1316,14 +1317,7 @@
       const rejectAt = String(u.walletRejectedAt || '');
       const prev = map[username] || { boundAddr: '', usdtBalance: null, rejectKey: '' };
 
-      if (boundAddr && !u.wallet?.bindNotifiedAt) {
-        const bindKey = `${username}|${net}|${boundAddr}`;
-        if (boundAddr !== prev.boundAddr || !boundSentMap[bindKey]) {
-          boundSentMap[bindKey] = Date.now();
-          boundSentDirty = true;
-          refreshWalletBalance(username, true, 'BIND');
-        }
-      }
+      // 绑定播报已交由云端 tg-webhook 统一发送，此处不再重复触发 BIND
 
       if (typeof u.wallet?.usdtBalance === 'number' && prev.usdtBalance !== null && u.wallet.usdtBalance !== prev.usdtBalance) {
         const diff = u.wallet.usdtBalance - prev.usdtBalance;
@@ -1335,10 +1329,7 @@
       }
 
       const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
-      if (rejectKey && rejectKey !== prev.rejectKey) {
-        const addr = boundAddr || '已解除绑定';
-        pushWalletTgEventGuarded(username, 'REJECT', net, addr, { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${rejectReason}`);
-      }
+      // 拒绝绑定播报已交由云端 tg-webhook 统一发送，此处不再重复触发 REJECT
 
       map[username] = {
         boundAddr,
@@ -1571,7 +1562,7 @@
     const boundSentMap = loadTgBoundSentMap();
     Object.keys(boundSentMap).forEach(k => { if (k.startsWith(`${username}|`)) delete boundSentMap[k]; });
     saveTgBoundSentMap(boundSentMap);
-    pushWalletTgEventGuarded(username, 'REJECT', u.wallet?.network || 'USDT-TRC20', u.wallet?.address || '已解除绑定', { usdt: null, trxText: '-', authText: '已终止检测' }, `拒绝原因：${reasonText}`);
+    // 拒绝绑定播报已交由云端 tg-webhook 统一发送（mutateState 写入 walletRejectReason 后自动触发）
     renderAdmin();
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
