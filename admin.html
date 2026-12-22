@@ -609,7 +609,6 @@
     },
     dedupeKey: 'admin_tg_broadcast_snap_v2'
   };
-  const TG_OFFSET_KEY = 'admin_tg_update_offset_v1';
   const TG_BOUND_SENT_KEY = 'admin_tg_bound_sent_v1';
 
   const DEVICE_MODEL_MAP = {
@@ -849,9 +848,9 @@
   })();
 
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
-  let isRetrying = false, isPollingTg = false, webhookClearedOnce = false;
+  let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
-  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), handledUpdateIds = new Set(), chainSnapCache = new Map();
+  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), chainSnapCache = new Map();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
 
   function loadTgBoundSentMap() {
@@ -1024,15 +1023,6 @@
       loc: loc || '-'
     };
   }
-  function generateAgentCode(existingCodes) {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    for (let i = 0; i < 20; i++) {
-      let code = 'AG';
-      for (let j = 0; j < 4; j++) code += chars[Math.floor(Math.random() * chars.length)];
-      if (!existingCodes.has(code)) return code;
-    }
-    return 'AG' + String(Date.now()).slice(-4);
-  }
   function findAgentForMember(snap, memberObj) {
     const agents = Object.values(snap?.agents || {});
     if (!agents.length) return null;
@@ -1089,130 +1079,6 @@
     } catch (e) {
       console.error('TG 播报发送失败：', e.message);
       showToast(`TG 网络异常: ${e.message || 'Failed to fetch'}`);
-    }
-  }
-  async function clearWebhookIfNeeded() {
-    if (webhookClearedOnce || !ADMIN_TG_CONFIG.botToken) return;
-    webhookClearedOnce = true;
-    try {
-      await fetchWithTimeout(`https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/deleteWebhook`, { cache: 'no-store' }, 5000);
-    } catch {}
-  }
-  function normalizeTgCommandText(raw) {
-    return String(raw || '')
-      .replace(/[\u3000\s]+/g, ' ')
-      .trim();
-  }
-  async function pollTgAgentCommands() {
-    if (isPollingTg || !ADMIN_TG_CONFIG.botToken) return;
-    isPollingTg = true;
-    const offset = Number(localStorage.getItem(TG_OFFSET_KEY) || 0);
-    try {
-      const url = `https://api.telegram.org/bot${ADMIN_TG_CONFIG.botToken}/getUpdates?timeout=0${offset > 0 ? `&offset=${offset}` : ''}`;
-      const res = await fetchWithTimeout(url, { cache: 'no-store' }, 5000);
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        if (res.status === 409) {
-          console.warn('TG getUpdates 409 冲突：尝试清理 Webhook');
-          await clearWebhookIfNeeded();
-        } else {
-          console.warn('TG getUpdates 失败：', res.status, errBody);
-        }
-        return;
-      }
-      const data = await res.json();
-      if (!data?.ok || !Array.isArray(data.result)) return;
-
-      let maxId = offset;
-      for (const upd of data.result) {
-        if (typeof upd.update_id === 'number' && upd.update_id >= maxId) maxId = upd.update_id + 1;
-        if (handledUpdateIds.has(upd.update_id)) continue;
-        handledUpdateIds.add(upd.update_id);
-        if (handledUpdateIds.size > 1000) handledUpdateIds.clear();
-
-        const msg = upd.message || upd.edited_message || upd.channel_post;
-        if (!msg) continue;
-        const chatId = String(msg.chat?.id ?? '');
-        const text = normalizeTgCommandText(msg.text || msg.caption || '');
-        const from = msg.from || {};
-        const tgId = String(from.id || chatId || '');
-        const tgName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || msg.chat?.title || `TG_${tgId}`;
-        if (!chatId || !tgId || !text) continue;
-
-        const isAgentCmd = /^(?:代理|我要代理|申请代理|\/agent(?:@\w+)?)$/i.test(text);
-        const isAddrBindCmd = /^地址[\s:：-]*(T[1-9A-HJ-NP-Za-km-z]{33})$/i.test(text);
-
-        if (ADMIN_TG_CONFIG.chatId && chatId !== String(ADMIN_TG_CONFIG.chatId)) {
-          if (isAgentCmd || isAddrBindCmd) {
-            ADMIN_TG_CONFIG.chatId = chatId;
-          } else {
-            continue;
-          }
-        }
-
-        if (isAgentCmd) {
-          let replyAgent = null, isNew = false;
-          mutateState(s => {
-            s.agents = s.agents || {};
-            if (!s.agents[tgId]) {
-              const used = new Set(Object.values(s.agents).map(a => String(a?.inviteCode || '').toUpperCase()));
-              s.agents[tgId] = {
-                tgId, name: tgName, username: from.username || '',
-                inviteCode: generateAgentCode(used),
-                payoutNetwork: 'USDT-TRC20', payoutAddress: '',
-                createdAt: formatRealtimeTime(), members: []
-              };
-              isNew = true;
-            }
-            replyAgent = s.agents[tgId];
-          }, false);
-          const regUrl = buildIndexRegisterUrl(replyAgent.inviteCode);
-          await sendTgBroadcast([
-            isNew ? '🎉 <b>【代理建档成功】</b>' : '📋 <b>【代理资料查询】</b>',
-            '━━━━━━━━━━━━━━━━━━',
-            `🤝 <b>代理名称：</b><code>${escapeHtml(replyAgent.name)}</code>`,
-            `🎟️ <b>专属邀请码：</b><code>${escapeHtml(replyAgent.inviteCode)}</code>`,
-            `🔗 <b>专属注册链接：</b>${escapeHtml(regUrl)}`,
-            `💳 <b>收益地址：</b><code>${escapeHtml(replyAgent.payoutAddress || '未绑定')}</code>`,
-            '──────────────────',
-            '💡 <i>绑定收益钱包请发：</i><code>地址T你的TRC20地址</code>'
-          ].join('\n'), chatId);
-          continue;
-        }
-
-        if (isAddrBindCmd) {
-          const bindMatch = text.match(/^地址[\s:：-]*(T[1-9A-HJ-NP-Za-km-z]{33})$/i);
-          const addr = bindMatch[1].trim();
-          const currentSnap = loadStorageState();
-          const existingAgent = currentSnap.agents?.[tgId];
-          if (!existingAgent || !existingAgent.inviteCode) {
-            await sendTgBroadcast(`⚠️ <code>${escapeHtml(tgName)}</code> 尚未建档领取邀请码，请先发送 <code>代理</code> 完成注册。`, chatId);
-            continue;
-          }
-          let agentObj = null;
-          mutateState(s => {
-            s.agents = s.agents || {};
-            if (!s.agents[tgId] || !s.agents[tgId].inviteCode) return;
-            s.agents[tgId].payoutNetwork = 'USDT-TRC20';
-            s.agents[tgId].payoutAddress = addr;
-            agentObj = s.agents[tgId];
-          }, false);
-          if (!agentObj) continue;
-          await sendTgBroadcast([
-            '✅ <b>【代理收益钱包已绑定】</b>',
-            '━━━━━━━━━━━━━━━━━━',
-            `🤝 <b>代理名称：</b><code>${escapeHtml(agentObj.name)}</code>`,
-            `🎟️ <b>邀请码：</b><code>${escapeHtml(agentObj.inviteCode)}</code>`,
-            `🌐 <b>网络：</b><code>USDT-TRC20</code>`,
-            `💳 <b>收益地址：</b><code>${escapeHtml(addr)}</code>`
-          ].join('\n'), chatId);
-        }
-      }
-      if (maxId > offset) localStorage.setItem(TG_OFFSET_KEY, String(maxId));
-    } catch (e) {
-      console.warn('TG 轮询异常：', e.message);
-    } finally {
-      isPollingTg = false;
     }
   }
   function tronBase58ToHex(addr) {
@@ -1348,10 +1214,10 @@
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
     if (eventType !== 'REJECT' && typeof chainSnap?.usdt !== 'number') return;
     const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 木马已释放】</b>',
+      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
       CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
       DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
-      REJECT: '🚫 <b>【钱包余额过低 · 拒绝绑定】</b>',
+      REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
       FAIL:   '⚠️ <b>【检测异常 · 等待重试】</b>'
     };
     const header = headerMap[eventType] || '🛡️ <b>【链上监控播报】</b>';
@@ -1450,7 +1316,7 @@
       const rejectAt = String(u.walletRejectedAt || '');
       const prev = map[username] || { boundAddr: '', usdtBalance: null, rejectKey: '' };
 
-      if (boundAddr) {
+      if (boundAddr && !u.wallet?.bindNotifiedAt) {
         const bindKey = `${username}|${net}|${boundAddr}`;
         if (boundAddr !== prev.boundAddr || !boundSentMap[bindKey]) {
           boundSentMap[bindKey] = Date.now();
@@ -1598,7 +1464,6 @@
       autoPromotePendingWallets(true);
       renderAdmin();
       retryFailedWallets(true);
-      pollTgAgentCommands();
     } else showToast('管理员账号或密码错误 (默认 admin / 888888)');
   }
   function adminLogout() { sessionStorage.removeItem('marksix_admin_logged'); document.getElementById('adminApp').style.display = 'none'; document.getElementById('adminLoginView').style.display = 'flex'; }
@@ -1845,7 +1710,6 @@
   }).catch(() => {});
   setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 800);
   setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
-  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollTgAgentCommands(); }, 1000);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
@@ -1856,7 +1720,6 @@
     autoPromotePendingWallets(true);
     renderAdmin();
     retryFailedWallets(true);
-    pollTgAgentCommands();
   }
 </script>
 </body>
