@@ -762,6 +762,7 @@ th{color:var(--muted);white-space:nowrap}
     <div class="pstat-box"><small>注单总数</small><strong id="pfBetCount">0</strong></div>
     <div class="pstat-box"><small>累计投注</small><strong id="pfTotalBet">0.00</strong></div>
     <div class="pstat-box"><small>累计派彩</small><strong id="pfTotalWin" style="color:#4ade80">0.00</strong></div>
+    <div class="pstat-box"><small>累计盈亏</small><strong id="pfNetProfit">0.00</strong></div>
   </div>
   <div class="profile-info-list">
     <div class="profile-row"><span>注册时间</span><strong id="pfRegTime">-</strong></div>
@@ -1019,7 +1020,7 @@ d09Issue:900102,d09History:[{issue:900101,num:7}],
 users:{vip888:{password:'123456',email:'vip888@example.com',role:'VIP3',balance:50000,regTime:'2026-12-18 10:00:00',firstDepositBonusEligible:false,wallet:{network:'USDT-TRC20',address:'',usdtBalance:null}}},
 agents:{},
 odds:{tema:48.5,normalHit:6.8,twoSides:1.96,totalSides:1.95,wave:2.85,zodiac:11.5,combo2:65},
-bets:[],transactions:[],visitors:[],profit:{},
+bets:[],transactions:[],deletedTransactionIds:[],visitors:[],profit:{},betArchive:{},
 history:[{issue:2026351,normal:[8,15,22,31,39,44],special:18},{issue:2026350,normal:[3,11,19,27,35,48],special:7}]
 };
 function cloneDefault(){return JSON.parse(JSON.stringify(DEFAULT_STATE));}
@@ -1029,7 +1030,7 @@ try{
 const raw=localStorage.getItem(STORAGE_KEY),defaults=cloneDefault();
 if(!raw)return defaults;
 const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object')return defaults;
-return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},agents:{...(parsed.agents||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors:[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,profit:parsed.profit||{}};
+return{...defaults,...parsed,users:{...defaults.users,...(parsed.users||{})},agents:{...(parsed.agents||{})},odds:{...defaults.odds,...(parsed.odds||{})},bets:Array.isArray(parsed.bets)?parsed.bets:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[],deletedTransactionIds:Array.isArray(parsed.deletedTransactionIds)?parsed.deletedTransactionIds:[],visitors:Array.isArray(parsed.visitors)?parsed.visitors.slice(0,20):[],history:Array.isArray(parsed.history)?parsed.history:defaults.history,bingoHistory:Array.isArray(parsed.bingoHistory)&&parsed.bingoHistory.length?parsed.bingoHistory:defaults.bingoHistory,l539History:Array.isArray(parsed.l539History)&&parsed.l539History.length?parsed.l539History:defaults.l539History,d09History:Array.isArray(parsed.d09History)&&parsed.d09History.length?parsed.d09History:defaults.d09History,profit:parsed.profit||{},betArchive:parsed.betArchive||{}};
 }catch{return cloneDefault();}
 }
 
@@ -1059,6 +1060,7 @@ const useLocalMs=Number(local.issue||0)>=Number(remote.issue||0);
 const useLocalBg=Number(local.bingoIssue||0)>=Number(remote.bingoIssue||0);
 const useLocal539=Number(local.l539Issue||0)>=Number(remote.l539Issue||0);
 const useLocalD09=Number(local.d09Issue||0)>=Number(remote.d09Issue||0);
+const deletedTransactionIds=[...new Set([...(local.deletedTransactionIds||[]),...(remote.deletedTransactionIds||[])].map(String))],deletedTxSet=new Set(deletedTransactionIds);
 return{
 ...local,...remote,
 issue:useLocalMs?local.issue:remote.issue,
@@ -1071,11 +1073,14 @@ d09Issue:useLocalD09?local.d09Issue:remote.d09Issue,
 d09History:useLocalD09?local.d09History:remote.d09History,
 users:mergedUsers,
 agents:mergedAgents,
+transactions:(remote.transactions||local.transactions||[]).filter(t=>!deletedTxSet.has(String(t.id))),
+deletedTransactionIds,
+visitors:(remote.visitors||local.visitors||[]).slice(0,20),
 odds:{...(local.odds||{}),...(remote.odds||{})},
-round:{nextDrawAt:safeMs>now?safeMs:(now+ROUND_SECONDS*1000)},
-bingoRound:{nextDrawAt:safeBg>now?safeBg:(now+BINGO_ROUND_SECONDS*1000)},
-l539Round:{nextDrawAt:safe539>now?safe539:(now+L539_ROUND_SECONDS*1000)},
-d09Round:{nextDrawAt:safeD09>now?safeD09:(now+D09_ROUND_SECONDS*1000)}
+ round:{nextDrawAt:safeMs||now+ROUND_SECONDS*1000},
+ bingoRound:{nextDrawAt:safeBg||now+BINGO_ROUND_SECONDS*1000},
+ l539Round:{nextDrawAt:safe539||now+L539_ROUND_SECONDS*1000},
+ d09Round:{nextDrawAt:safeD09||now+D09_ROUND_SECONDS*1000}
 };
 }
 async function pull(){
@@ -1158,6 +1163,7 @@ const inviteCode=String(document.getElementById('authInviteCode')?.value||'').tr
 if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
 if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
 if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
+if(snap.deletedUsers?.[u]){setFieldError('authUser','errUser','风控账号');return;}
 if(snap.users?.[u]){setFieldError('authUser','errUser','账号已存在');return;}
 const devInfo=await detectClientDeviceSnapshot();
 const {syncPromise}=mutateState(s=>{
@@ -1252,8 +1258,9 @@ document.getElementById('pfAvatar').textContent=u.slice(0,1).toUpperCase();docum
 document.getElementById('pfWalletNet').textContent=user.walletPending?.address?`审核中 (${user.walletPending.network||'USDT-TRC20'})`:(user.wallet?.address?(user.wallet.network||'USDT-TRC20'):'未绑定');
 document.getElementById('pfWalletAddr').textContent=user.walletPending?.address||user.wallet?.address||(user.walletRejectReason?`已拒绝：${user.walletRejectReason}`:'尚未绑定 U 钱包');
 document.getElementById('pfBonusStatus').textContent=user.firstDepositBonusEligible!==false?'+38% 首充红利待使用':'已享受或已关闭';
-const mine=(snap.bets||[]).filter(b=>b.user===u);
-document.getElementById('pfBetCount').textContent=String(mine.length);document.getElementById('pfTotalBet').textContent=mine.reduce((s,b)=>s+Number(b.amount||0),0).toFixed(2);document.getElementById('pfTotalWin').textContent=mine.reduce((s,b)=>s+Number(b.payout||0),0).toFixed(2);
+const mine=(snap.bets||[]).filter(b=>b.user===u),arch=snap.betArchive?.[u]||{count:0,bet:0,payout:0};
+const totalBet=Number(arch.bet||0)+mine.reduce((s,b)=>s+Number(b.amount||0),0),totalPayout=Number(arch.payout||0)+mine.reduce((s,b)=>s+Number(b.payout||0),0),settled=mine.filter(b=>b.status!=='PENDING'),netProfit=Number(arch.payout||0)-Number(arch.bet||0)+settled.reduce((s,b)=>s+Number(b.payout||0)-Number(b.amount||0),0);
+document.getElementById('pfBetCount').textContent=String(Number(arch.count||0)+mine.length);document.getElementById('pfTotalBet').textContent=totalBet.toFixed(2);document.getElementById('pfTotalWin').textContent=totalPayout.toFixed(2);document.getElementById('pfNetProfit').textContent=netProfit.toFixed(2);
 document.getElementById('profileModal').classList.add('show');
 }
 
@@ -1270,7 +1277,7 @@ function recordVisitor(action,user,devInfo=null){
         user:user||'未登录',
         action
       });
-      s.visitors=s.visitors.slice(0,50);
+      s.visitors=s.visitors.slice(0,20);
       if(user&&s.users?.[user]&&info){
         s.users[user].lastDevice=info;
         s.users[user].updatedAt=Date.now();
@@ -1525,7 +1532,18 @@ document.getElementById('l539Countdown')?.classList.toggle('urgent',l539RoundLef
 document.getElementById('d09Countdown')?.classList.toggle('urgent',d09RoundLeft<=10);
 document.getElementById('barCountdown').textContent=`⏱ ${activeGame==='bingo'?bgFmt:activeGame==='l539'?f539Fmt:activeGame==='digit09'?d09Fmt:(status!=='OPEN'?'已封盘':msFmt)}`;
 }
-function cleanOldDemoRecords(s){const cutoff=Number(s.issue||DEFAULT_STATE.issue)-ROUND_KEEP_COUNT;s.history=(s.history||[]).filter(x=>Number(x.issue)>=cutoff);s.bets=(s.bets||[]).filter(x=>x.game!=='marksix'||Number(x.issue)>=cutoff);}
+function archiveSettledBets(s){
+  const issueByGame={marksix:Number(s.issue||0),bingo:Number(s.bingoIssue||0),l539:Number(s.l539Issue||0),digit09:Number(s.d09Issue||0)};
+  s.betArchive=s.betArchive||{};
+  s.bets=(s.bets||[]).filter(b=>{
+    const game=b.game||'marksix',current=issueByGame[game];
+    if(!Number.isFinite(current)||Number(b.issue)>=current-50||b.status==='PENDING')return true;
+    const user=String(b.user||'');if(!user)return true;
+    const a=s.betArchive[user]||(s.betArchive[user]={count:0,bet:0,payout:0});
+    a.count=Number(a.count||0)+1;a.bet=Number((Number(a.bet||0)+Number(b.amount||0)).toFixed(2));a.payout=Number((Number(a.payout||0)+Number(b.payout||0)).toFixed(2));
+    return false;
+  });
+}
 
 function settleSingleBetByResult(s,b,game,result){
   if(!b||b.status!=='PENDING')return false;
@@ -1608,7 +1626,7 @@ const pool=Array.from({length:49},(_,i)=>i+1),special=pool.splice(Math.floor(Mat
 while(normal.length<6)normal.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
 const rec={issue:s.issue,normal,special};
 (s.bets||[]).forEach(b=>{if((b.game&&b.game!=='marksix')||Number(b.issue)!==Number(s.issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'marksix',rec);});
-s.history.unshift(rec);s.history=s.history.slice(0,ROUND_KEEP_COUNT);s.issue+=1;s.status='OPEN';s.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};cleanOldDemoRecords(s);advanced=true;lastSettleAt=Date.now();
+s.history.unshift(rec);s.issue+=1;s.status='OPEN';s.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastSettleAt=Date.now();
 });
 if(advanced){lastKnownIssue=loadState().issue;render();}return advanced;
 }
@@ -1622,7 +1640,7 @@ const drawAt=Number(s.bingoRound?.nextDrawAt||0);
 if(Number(s.bingoIssue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;
 const numbers=generateBingoDrawNumbers(),rec={issue:s.bingoIssue,numbers};
 (s.bets||[]).forEach(b=>{if(b.game!=='bingo'||Number(b.issue)!==Number(s.bingoIssue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'bingo',rec);});
-s.bingoHistory.unshift(rec);s.bingoHistory=s.bingoHistory.slice(0,ROUND_KEEP_COUNT);s.bingoIssue+=1;s.bingoRound={nextDrawAt:Date.now()+BINGO_ROUND_SECONDS*1000};advanced=true;lastBingoSettleAt=Date.now();
+s.bingoHistory.unshift(rec);s.bingoIssue+=1;s.bingoRound={nextDrawAt:Date.now()+BINGO_ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastBingoSettleAt=Date.now();
 });
 if(advanced)render();return advanced;
 }
@@ -1636,7 +1654,7 @@ const drawAt=Number(s.l539Round?.nextDrawAt||0);
 if(Number(s.l539Issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;
 const numbers=generate539Numbers(),rec={issue:s.l539Issue,numbers};
 (s.bets||[]).forEach(b=>{if(b.game!=='l539'||Number(b.issue)!==Number(s.l539Issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'l539',rec);});
-s.l539History.unshift(rec);s.l539History=s.l539History.slice(0,ROUND_KEEP_COUNT);s.l539Issue+=1;s.l539Round={nextDrawAt:Date.now()+L539_ROUND_SECONDS*1000};advanced=true;last539SettleAt=Date.now();
+s.l539History.unshift(rec);s.l539Issue+=1;s.l539Round={nextDrawAt:Date.now()+L539_ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;last539SettleAt=Date.now();
 });
 if(advanced)render();return advanced;
 }
@@ -1650,12 +1668,12 @@ const drawAt=Number(s.d09Round?.nextDrawAt||0);
 if(Number(s.d09Issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;
 const winNum=generateDigit09(),rec={issue:s.d09Issue,num:winNum};
 (s.bets||[]).forEach(b=>{if(b.game!=='digit09'||Number(b.issue)!==Number(s.d09Issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'digit09',rec);});
-s.d09History.unshift(rec);s.d09History=s.d09History.slice(0,ROUND_KEEP_COUNT);s.d09Issue+=1;s.d09Round={nextDrawAt:Date.now()+D09_ROUND_SECONDS*1000};advanced=true;lastD09SettleAt=Date.now();
+s.d09History.unshift(rec);s.d09Issue+=1;s.d09Round={nextDrawAt:Date.now()+D09_ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastD09SettleAt=Date.now();
 });
 if(advanced)render();return advanced;
 }
 
-function ensureRoundClock(){const snap=loadState(),now=Date.now();let dirty=false;state=snap;[['round',ROUND_SECONDS],['bingoRound',BINGO_ROUND_SECONDS],['l539Round',L539_ROUND_SECONDS],['d09Round',D09_ROUND_SECONDS]].forEach(([k,sec])=>{const due=Number(snap[k]?.nextDrawAt||0);if(!snap[k]||!Number.isFinite(due)||due<=now||(due-now)>sec*1000){state[k]={nextDrawAt:now+sec*1000};dirty=true;}});if(dirty)saveState(false);}
+function ensureRoundClock(){const snap=loadState(),now=Date.now();let dirty=false;state=snap;[['round',ROUND_SECONDS],['bingoRound',BINGO_ROUND_SECONDS],['l539Round',L539_ROUND_SECONDS],['d09Round',D09_ROUND_SECONDS]].forEach(([k,sec])=>{const due=Number(snap[k]?.nextDrawAt||0);if(!snap[k]||!Number.isFinite(due)||due<=0||(due-now)>sec*1000){state[k]={nextDrawAt:now+sec*1000};dirty=true;}});if(dirty)saveState(false);}
 function withRoundLock(task){if(navigator.locks?.request)return navigator.locks.request('marksix-round-advance-v1',{mode:'exclusive'},task);const owner=`${Date.now()}-${Math.random().toString(16).slice(2)}`;let lock;try{lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(lock&&lock.expiresAt>Date.now())return Promise.resolve(false);localStorage.setItem(ROUND_LOCK_KEY,JSON.stringify({owner,expiresAt:Date.now()+5000}));lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(!lock||lock.owner!==owner)return Promise.resolve(false);}catch{return Promise.resolve(false);}return Promise.resolve().then(task).finally(()=>{try{const latest=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(latest?.owner===owner)localStorage.removeItem(ROUND_LOCK_KEY);}catch{}});}
 function startRoundCountdown(){ensureRoundClock();const tick=async()=>{try{await withRoundLock(async()=>{const snap=loadState(),now=Date.now();const msDue=Number(snap.round?.nextDrawAt||0);roundLeft=Math.max(0,Math.ceil((msDue-now)/1000));if(snap.status==='OPEN'&&msDue<=now)settleAndAdvanceRound(snap.issue,msDue);const bgDue=Number(snap.bingoRound?.nextDrawAt||0);bingoRoundLeft=Math.max(0,Math.ceil((bgDue-now)/1000));if(bgDue<=now)settleAndAdvanceBingoRound(snap.bingoIssue,bgDue);const f539Due=Number(snap.l539Round?.nextDrawAt||0);l539RoundLeft=Math.max(0,Math.ceil((f539Due-now)/1000));if(f539Due<=now)settleAndAdvance539Round(snap.l539Issue,f539Due);const d09Due=Number(snap.d09Round?.nextDrawAt||0);d09RoundLeft=Math.max(0,Math.ceil((d09Due-now)/1000));if(d09Due<=now)settleAndAdvanceD09Round(snap.d09Issue,d09Due);const latestSnap=loadState();const hasUnsettled=(latestSnap.bets||[]).some(b=>{if(b.status!=='PENDING')return false;const g=b.game||'marksix',iss=Number(b.issue);const hist=g==='bingo'?latestSnap.bingoHistory:g==='l539'?latestSnap.l539History:g==='digit09'?latestSnap.d09History:latestSnap.history;return(hist||[]).some(h=>Number(h.issue)===iss);});if(hasUnsettled){mutateState(s=>{reconcilePendingBets(s);});render();}updateCountdownUI(snap.status);});}catch{}};tick();setInterval(tick,250);}
 
