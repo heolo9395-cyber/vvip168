@@ -257,6 +257,17 @@ th{color:var(--muted);white-space:nowrap}
 
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:var(--gold-light);border:1px solid var(--border-gold);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:200}
 .toast.show{opacity:1}
+.support-chat-shell{width:min(520px,100%);height:min(680px,88vh);display:flex;flex-direction:column;background:linear-gradient(160deg,#111b2c,#080e1a);border:1px solid var(--border-gold);border-radius:18px;padding:16px;box-shadow:0 24px 64px rgba(0,0,0,.65)}
+.support-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.support-chat-head strong{font-size:15px;color:var(--gold-light)}
+.support-chat-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 2px}
+.support-chat-bubble{max-width:86%;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.support-chat-bubble.member{align-self:flex-end;background:linear-gradient(135deg,#d9ae57,#a87925);color:#10131a;border-bottom-right-radius:4px}
+.support-chat-bubble.admin{align-self:flex-start;background:#18263a;color:#e8eef8;border:1px solid var(--border);border-bottom-left-radius:4px}
+.support-chat-time{display:block;margin-top:4px;font-size:10px;opacity:.7}
+.support-chat-compose{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
+.support-chat-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#080e19;color:#fff;font:inherit;font-size:13px;outline:none}
+.support-chat-compose textarea:focus{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -343,6 +354,7 @@ th{color:var(--muted);white-space:nowrap}
     <button type="button" class="fnav-item" data-nav="digit09" onclick="handleFrontNav('digit09')">💎 金钻零九</button>
     <button type="button" class="fnav-item" data-nav="wallet" onclick="handleFrontNav('wallet')">🔗 绑定钱包</button>
     <button type="button" class="fnav-item" data-nav="tx" onclick="handleFrontNav('tx')">💰 充提中心</button>
+    <button type="button" class="fnav-item" onclick="openSupportChat()">💬 客服消息</button>
     <button type="button" class="fnav-item" data-nav="history" onclick="handleFrontNav('history')">📜 历史开奖</button>
     <button type="button" class="fnav-item" data-nav="replay" onclick="handleFrontNav('replay')">🎥 重播开彩</button>
     <button type="button" class="fnav-item" data-nav="profile" onclick="handleFrontNav('profile')">👤 会员资料</button>
@@ -778,11 +790,20 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-bg" id="supportChatModal" onclick="if(event.target===this)closeSupportChat()">
+  <section class="support-chat-shell" role="dialog" aria-modal="true" aria-labelledby="supportChatTitle">
+    <div class="support-chat-head"><div><strong id="supportChatTitle">专属客服消息</strong><div style="font-size:11px;color:var(--muted);margin-top:3px">仅你与客服可见</div></div><button type="button" class="btn btn-dark" onclick="closeSupportChat()">关闭</button></div>
+    <div class="support-chat-messages" id="supportChatMessages"><div style="color:var(--muted);font-size:12px;text-align:center">正在连接客服系统…</div></div>
+    <div class="support-chat-compose"><textarea id="supportChatInput" maxlength="2000" placeholder="输入消息…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendSupportMessage();}"></textarea><button type="button" class="btn btn-gold" id="supportChatSend" onclick="sendSupportMessage()">发送</button></div>
+  </section>
+</div>
+
 <script>
 'use strict';
 
 const SUPABASE_URL='https://frbylgagcsefnvuiaecu.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
+const SUPPORT_CHAT_ENDPOINT=`${SUPABASE_URL}/functions/v1/support-chat`;
 const DEPOSIT_REVIEW_SECONDS=300;
 const DEPOSIT_TIMER_KEY='marksix_deposit_review_until_v1';
 
@@ -1110,6 +1131,7 @@ let lastKnownIssue=state.issue,lastSettleAt=0,lastBingoSettleAt=0,last539SettleA
 let authMode='reg',captchaAnswer=0,currentScreen='lobby',activeGame='marksix',currentPlay='tema',selectedTargets=new Set();
 let bingoPlay='star',bingoSelected=new Set(),p539Play='car',p539Selected=new Set(),d09Play='exact',d09Selected=new Set(),pendingScreenshotData='';
 let betSubmitting=false;
+let supportChatTimer=null,supportChatBusy=false;
 let renderedBingoLastIssue=null,rendered539LastIssue=null,renderedD09LastIssue=null,lastBetsSig='';
 const syncChannel=('BroadcastChannel'in window)?new BroadcastChannel(SYNC_CHANNEL_NAME):null;
 
@@ -1124,6 +1146,13 @@ return Promise.resolve(true);
 function mutateState(mutator){state=loadState();const result=mutator(state);const syncPromise=saveState(true);return{result,syncPromise};}
 function nowStr(){const d=new Date(),f=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${f(d.getMonth()+1)}-${f(d.getDate())} ${f(d.getHours())}:${f(d.getMinutes())}:${f(d.getSeconds())}`;}
 function currentUsername(){try{return sessionStorage.getItem(SESSION_USER_KEY)||'';}catch{return'';}}
+function supportChatPassword(){const u=currentUsername();return String(loadState().users?.[u]?.password||'');}
+async function supportChatRequest(action,extra={}){const username=currentUsername(),password=supportChatPassword();if(!username||!password)throw new Error('请先登录会员账号');const res=await fetch(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action,username,password,...extra})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'客服系统连接失败');return data;}
+function renderSupportMessages(messages=[]){const root=document.getElementById('supportChatMessages');root.innerHTML=messages.length?messages.map(m=>`<div class="support-chat-bubble ${m.sender==='admin'?'admin':'member'}">${escapeHtml(m.body)}<span class="support-chat-time">${escapeHtml(new Date(m.created_at).toLocaleString())}</span></div>`).join(''):'<div style="color:var(--muted);font-size:12px;text-align:center;margin:auto">您好，请留言，客服会尽快回复。</div>';root.scrollTop=root.scrollHeight;}
+async function refreshSupportChat(showError=false){if(supportChatBusy)return;supportChatBusy=true;try{const data=await supportChatRequest('member_get');renderSupportMessages(data.messages||[]);}catch(err){if(showError){document.getElementById('supportChatMessages').innerHTML=`<div style="color:#fca5a5;font-size:12px;text-align:center;margin:auto">${escapeHtml(err.message)}<br><br>客服接口需要完成部署后才能使用。</div>`;}}finally{supportChatBusy=false;}}
+function openSupportChat(){if(!currentUsername())return showToast('请先登录');document.getElementById('supportChatModal').classList.add('show');refreshSupportChat(true);clearInterval(supportChatTimer);supportChatTimer=setInterval(()=>{if(document.getElementById('supportChatModal').classList.contains('show'))refreshSupportChat();},5000);}
+function closeSupportChat(){clearInterval(supportChatTimer);supportChatTimer=null;document.getElementById('supportChatModal').classList.remove('show');}
+async function sendSupportMessage(){const input=document.getElementById('supportChatInput'),button=document.getElementById('supportChatSend'),message=input.value.trim();if(!message)return;if(button.disabled)return;button.disabled=true;try{await supportChatRequest('member_send',{message});input.value='';await refreshSupportChat(true);}catch(err){showToast(err.message);}finally{button.disabled=false;}}
 function clearAuthErrors(){['authUser','authEmail','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.classList.remove('is-invalid'));['errUser','errEmail','errPass','errPassConfirm','errCaptcha'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='';el.classList.remove('show');}});}
 function setFieldError(inputId,errId,msg){document.getElementById(inputId)?.classList.add('is-invalid');const el=document.getElementById(errId);if(el){el.textContent=msg;el.classList.add('show');}}
 ['authUser','authEmail','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.addEventListener('input',clearAuthErrors));
