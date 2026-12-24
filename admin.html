@@ -1561,7 +1561,8 @@
     if (u === 'admin' && p) {
       try {
         const response = await fetch(`${SUPABASE_URL}/functions/v1/support-chat`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_auth', adminPassword: p }) });
-        if (!response.ok) throw new Error('管理员账号或密码错误');
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Supabase 验证失败（HTTP ${response.status}）`);
       } catch (err) { showToast(err.message || '管理员账号或密码错误'); return; }
       sessionStorage.setItem('marksix_admin_logged', '1');
       sessionStorage.setItem('marksix_admin_password', p);
@@ -1904,21 +1905,4 @@
       trackWalletStateChanges(loadStorageState());
       renderAdmin();
     }
-  }).catch(() => {});
-  // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
-  setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 10000);
-  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
-
-  if (!localStorage.getItem(STORAGE_KEY)) saveState();
-  ensureRoundClock();
-  setInterval(updateAdminCountdown, 250);
-  if (sessionStorage.getItem('marksix_admin_logged') === '1') {
-    document.getElementById('adminLoginView').style.display = 'none';
-    document.getElementById('adminApp').style.display = 'block';
-    autoPromotePendingWallets(true);
-    renderAdmin();
-    retryFailedWallets(true);
-  }
-</script>
-</body>
-</html>
+  }).ca
