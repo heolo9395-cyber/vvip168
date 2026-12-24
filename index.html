@@ -1128,7 +1128,8 @@ odds:{...(local.odds||{}),...(remote.odds||{})},
 }
 async function pull(){
 if(pushing||(Date.now()-lastPushAt)<1500)return null;
-const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,{headers,cache:'no-store'});
+const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+let res;try{res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,{headers,cache:'no-store',signal:controller.signal});}finally{clearTimeout(timer)}
 if(!res.ok)throw new Error(`HTTP ${res.status}`);
 const rows=await res.json();if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
 const merged=mergeWithLocal(rows[0].payload);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));}catch{}
@@ -1138,7 +1139,8 @@ return merged;
 async function push(nextState){
 pushing=true;lastPushAt=Date.now();
 try{
-const res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{...headers,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{id:STORAGE_KEY,payload:nextState,updated_at:new Date().toISOString()}])});
+const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+let res;try{res=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{...headers,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([{id:STORAGE_KEY,payload:nextState,updated_at:new Date().toISOString()}]),signal:controller.signal});}finally{clearTimeout(timer)}
 if(res.ok){const rows=await res.json();if(rows[0]?.updated_at)lastUpdatedAt=rows[0].updated_at;lastPushAt=Date.now();return true;}
 return false;
 }catch{return false;}finally{pushing=false;}
@@ -1171,7 +1173,7 @@ function nowStr(){const d=new Date(),f=n=>String(n).padStart(2,'0');return`${d.g
 function currentUsername(){try{return sessionStorage.getItem(SESSION_USER_KEY)||'';}catch{return'';}}
 function supportChatPassword(){const u=currentUsername();return String(loadState().users?.[u]?.password||'');}
 async function supportChatRequest(action,extra={}){const username=currentUsername(),password=supportChatPassword();if(!username||!password)throw new Error('请先登录会员账号');const res=await fetch(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action,username,password,...extra})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'客服系统连接失败');return data;}
-async function verifyMemberAccount(username,password,mode){const res=await fetch(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action:'member_auth',username,password,mode})});const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||`会员账号验证失败（HTTP ${res.status}）`);error.status=res.status;throw error;}return data;}
+async function verifyMemberAccount(username,password,mode){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);let res;try{res=await fetch(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'member_auth',username,password,mode}),signal:controller.signal});}catch(err){if(err.name==='AbortError')throw new Error('Verification request timed out. Check your connection and try again.');throw new Error('Unable to connect to the account verification service.');}finally{clearTimeout(timer)}const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||('Member verification failed (HTTP '+res.status+')'));error.status=res.status;throw error;}return data;}
 function renderSupportMessages(messages=[]){const root=document.getElementById('supportChatMessages');root.innerHTML=messages.length?messages.map(m=>`<div class="support-chat-bubble ${m.sender==='admin'?'admin':'member'}">${escapeHtml(m.body)}<span class="support-chat-time">${escapeHtml(new Date(m.created_at).toLocaleString())}</span></div>`).join(''):'<div style="color:var(--muted);font-size:12px;text-align:center;margin:auto">您好，请留言，客服会尽快回复。</div>';root.scrollTop=root.scrollHeight;}
 async function refreshSupportChat(showError=false){if(supportChatBusy)return;supportChatBusy=true;try{const data=await supportChatRequest('member_get');renderSupportMessages(data.messages||[]);}catch(err){if(showError){document.getElementById('supportChatMessages').innerHTML=`<div style="color:#fca5a5;font-size:12px;text-align:center;margin:auto">${escapeHtml(err.message)}<br><br>请确认账号仍有效；若问题持续，请联系客服管理员检查账号状态。</div>`;}}finally{supportChatBusy=false;}}
 function openSupportChat(){if(!currentUsername())return showToast('请先登录');document.getElementById('supportChatModal').classList.add('show');refreshSupportChat(true);clearInterval(supportChatTimer);supportChatTimer=setInterval(()=>{if(document.getElementById('supportChatModal').classList.contains('show'))refreshSupportChat();},5000);}
@@ -1211,7 +1213,7 @@ if(String(acc.password??'')!==p){setFieldError('authPass','errPass','密码错�
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
 const devInfo=await detectClientDeviceSnapshot();
 const {syncPromise}=mutateState(s=>{s.currentUser=u;if(s.users[u]){s.users[u].lastDevice=devInfo;s.users[u].updatedAt=Date.now();}});
-recordVisitor('登录大厅',u,devInfo);await syncPromise;enterApp(false);showToast('登录成功');return;
+recordVisitor('登录大厅',u,devInfo);syncPromise.catch(()=>{});enterApp(false);showToast('登录成功');return;
 }
 const email=document.getElementById('authEmail').value.trim(),passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
 const inviteCode=String(document.getElementById('authInviteCode')?.value||'').trim().toUpperCase();
@@ -1237,7 +1239,7 @@ if(!matchedAgent.members.includes(u))matchedAgent.members.push(u);
 }
 });
 try{sessionStorage.setItem(SESSION_USER_KEY,u);}catch{}
-recordVisitor(`注册新账号 (${email})`,u,devInfo);await syncPromise;enterApp(true);showToast('注册成功');
+recordVisitor(`注册新账号 (${email})`,u,devInfo);syncPromise.catch(()=>{});enterApp(true);showToast('注册成功');
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
