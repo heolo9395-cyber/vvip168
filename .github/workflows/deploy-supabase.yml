@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - "supabase/**"
-
+      - ".github/workflows/deploy-supabase.yml"
   workflow_dispatch:
 
 jobs:
@@ -26,5 +26,13 @@ jobs:
         with:
           version: v2.stable
 
+      - name: Check required secrets
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing SUPABASE_ACCESS_TOKEN secret" && exit 1)
+          test -n "$PROJECT_ID" || (echo "Missing SUPABASE_PROJECT_ID secret" && exit 1)
+
       - name: Deploy agent-bot
-        run: supabase functions deploy agent-bot --project-ref $PROJECT_ID --no-verify-jwt --yes
+        run: supabase functions deploy agent-bot --project-ref "$PROJECT_ID" --no-verify-jwt --yes
+
+      - name: Deploy support-chat
+        run: supabase functions deploy support-chat --project-ref "$PROJECT_ID" --no-verify-jwt --yes
