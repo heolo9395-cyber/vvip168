@@ -1997,4 +1997,49 @@ window.addEventListener('load',()=>{startAmbientMusic();});
 setTimeout(()=>{if(document.getElementById('appView')?.style.display==='block')document.getElementById('bonusModal')?.classList.add('show');},900);
 </script>
 </body>
+<script>
+(() => {
+  const markerKey = 'vip168_pending_deposit_approvals_v1';
+  const readMarkers = () => {
+    try { const value = JSON.parse(localStorage.getItem(markerKey) || '{}'); return value && typeof value === 'object' ? value : {}; }
+    catch { return {}; }
+  };
+  const writeMarkers = value => { try { localStorage.setItem(markerKey, JSON.stringify(value)); } catch {} };
+  const originalShowApproved = showRechargeApprovedPopup;
+  showRechargeApprovedPopup = function(amount, balance) {
+    const username = currentUsername(), markers = readMarkers();
+    const match = Object.entries(markers).find(([, item]) => item?.username === username && Number(item.amount) === Number(amount));
+    if (match) { delete markers[match[0]]; writeMarkers(markers); }
+    for (const [id, value] of pendingDepositApprovals) {
+      if (Number(value) === Number(amount)) { pendingDepositApprovals.delete(id); break; }
+    }
+    return originalShowApproved(amount, balance);
+  };
+  const originalSubmit = submitTx;
+  submitTx = async function(...args) {
+    const before = new Set(pendingDepositApprovals.keys());
+    const result = await originalSubmit.apply(this, args);
+    const username = currentUsername(), markers = readMarkers();
+    for (const [id, amount] of pendingDepositApprovals) {
+      if (!before.has(id)) markers[id] = { username, amount: Number(amount), createdAt: Date.now() };
+    }
+    writeMarkers(markers);
+    return result;
+  };
+  const originalNotify = notifyApprovedDeposits;
+  notifyApprovedDeposits = function(nextState, username) {
+    originalNotify(nextState, username);
+    if (!username) return;
+    const markers = readMarkers();
+    for (const tx of (nextState.transactions || [])) {
+      const id = String(tx?.id || ''), marker = markers[id];
+      if (marker?.username !== username || tx.user !== username || tx.type !== 'DEPOSIT' || tx.status !== 'APPROVED') continue;
+      delete markers[id];
+      writeMarkers(markers);
+      pendingDepositApprovals.delete(id);
+      showRechargeApprovedPopup(tx.amount, nextState.users?.[username]?.balance || 0);
+    }
+  };
+})();
+</script>
 </html>
