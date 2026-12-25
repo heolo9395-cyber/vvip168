@@ -27,4 +27,4 @@ jobs:
           version: v2.stable
 
       - name: Deploy agent-bot
-        run: supabase functions deploy agent-bot --remote=$PROJECT_ID --no-verify-jwt --yes
+        run: supabase functions deploy agent-bot --project-ref $PROJECT_ID --no-verify-jwt --yes
