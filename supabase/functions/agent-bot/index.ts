@@ -44,6 +44,13 @@ function findAgent(payload: any, query: string) {
   const q = query.trim().toLowerCase();
   return Object.values(payload.agents || {}).find((a: any) => [a?.name, a?.username, a?.inviteCode, a?.tgId].some(v => String(v || '').trim().toLowerCase() === q));
 }
+function findAgentByTelegramId(payload: any, telegramId: unknown) {
+  const id = String(telegramId || '').trim();
+  if (!id) return null;
+  return Object.entries(payload.agents || {}).find(([key, a]: [string, any]) =>
+    [key, a?.tgId, a?.telegramId, a?.telegram_id].some(v => String(v || '').trim() === id)
+  )?.[1] || null;
+}
 function agentReply(agent: any) {
   const code = text(agent.inviteCode || '-');
   return [
@@ -86,15 +93,23 @@ Deno.serve(async (req) => {
     }
     if (body?.update_id !== undefined) {
       const chatId = body.message?.chat?.id;
+      const senderTelegramId = body.message?.from?.id || chatId;
       const raw = text(body.message?.text, 200);
       if (!chatId || !raw) return respond(200, { ok: true });
+      const selfInfoRequest = /^(?:代理|\/代理|\/agent)$/i.test(raw.trim());
       const query = raw.replace(/^\s*(?:\/start|\/help)\s*/i, '').replace(/^\s*(?:\/agent|\/代理|代理|查询)\s*/i, '').trim();
-      if (!query) {
+      if (!query && !selfInfoRequest) {
         await telegram('sendMessage', { chat_id: chatId, text: '请输入代理名字或邀请码，例如：代理 张三 或 /agent AG8K3M' });
         return respond(200, { ok: true });
       }
-      const agent = findAgent(await getPayload(), query);
-      await telegram('sendMessage', { chat_id: chatId, text: agent ? agentReply(agent) : `找不到代理：${esc(query)}\n请检查代理名字或邀请码。`, parse_mode: 'HTML', disable_web_page_preview: true });
+      const payload = await getPayload();
+      const agent = selfInfoRequest ? findAgentByTelegramId(payload, senderTelegramId) : findAgent(payload, query);
+      const reply = agent
+        ? agentReply(agent)
+        : selfInfoRequest
+          ? `当前 Telegram ID <code>${esc(senderTelegramId)}</code> 尚未绑定代理资料。`
+          : `找不到代理：${esc(query)}\n请检查代理名字或邀请码。`;
+      await telegram('sendMessage', { chat_id: chatId, text: reply, parse_mode: 'HTML', disable_web_page_preview: true });
       return respond(200, { ok: true });
     }
     return respond(400, { error: 'Unknown action' });
