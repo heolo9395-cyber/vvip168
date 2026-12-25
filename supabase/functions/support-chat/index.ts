@@ -179,3 +179,28 @@ Deno.serve(async (req) => {
 
     if (action === 'admin_get') {
       const threadId = cleanText(body.threadId, 64);
+
+      const { data: thread, error: threadError } = await supabase.from('support_threads').select('*').eq('id', threadId).single();
+      if (threadError) throw threadError;
+      await supabase.from('support_threads').update({ admin_unread_count: 0 }).eq('id', threadId);
+      const { data: messages, error } = await supabase.from('support_messages').select('id,sender,body,created_at').eq('thread_id', threadId).order('created_at', { ascending: true }).limit(300);
+      if (error) throw error;
+      return respond(200, { thread, messages: messages || [] });
+    }
+
+    if (action === 'admin_reply') {
+      const threadId = cleanText(body.threadId, 64), message = cleanText(body.message);
+      if (!threadId || !message) return respond(400, { error: '回复内容不能为空' });
+      const { error: insertError } = await supabase.from('support_messages').insert({ thread_id: threadId, sender: 'admin', body: message });
+      if (insertError) throw insertError;
+      const { data: thread } = await supabase.from('support_threads').select('member_unread_count').eq('id', threadId).single();
+      await supabase.from('support_threads').update({ last_message: message, last_sender: 'admin', member_unread_count: Number(thread?.member_unread_count || 0) + 1, updated_at: new Date().toISOString() }).eq('id', threadId);
+      return respond(200, { ok: true });
+    }
+
+    return respond(400, { error: 'Unknown action' });
+  } catch (error) {
+    console.error('support-chat error', error);
+    return respond(500, { error: '客服系统暂时无法连接，请稍后重试' });
+  }
+});
