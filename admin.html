@@ -2057,4 +2057,41 @@
   }
 </script>
 </body>
+<script>
+(() => {
+  const activeApprovals = new Set();
+  const originalAuditTx = window.auditTx;
+  window.auditTx = async function(id, approve) {
+    const key = String(id);
+    if (activeApprovals.has(key)) return;
+    const tx = (loadStorageState().transactions || []).find(item => String(item.id) === key);
+    if (!tx || tx.status !== 'PENDING') return;
+    activeApprovals.add(key);
+    const buttons = [...document.querySelectorAll('#txDetailModal .tx-detail-actions button')]
+      .filter(button => String(button.getAttribute('onclick') || '').includes('auditTx('));
+    for (const button of buttons) {
+      button.disabled = true;
+      button.dataset.auditOriginalText = button.textContent;
+      if (String(button.getAttribute('onclick') || '').includes(`'${key}'`)) button.textContent = '处理中…';
+    }
+    showToast(approve ? '正在批准充值，请稍候…' : '正在处理订单，请稍候…');
+    try {
+      await originalAuditTx(id, approve);
+      const updated = (loadStorageState().transactions || []).find(item => String(item.id) === key);
+      if (updated && updated.status !== 'PENDING') {
+        closeTxDetail();
+        renderAdmin();
+      } else {
+        for (const button of buttons) {
+          button.disabled = false;
+          button.textContent = button.dataset.auditOriginalText || button.textContent;
+          delete button.dataset.auditOriginalText;
+        }
+      }
+    } finally {
+      activeApprovals.delete(key);
+    }
+  };
+})();
+</script>
 </html>
