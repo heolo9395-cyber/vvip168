@@ -201,18 +201,17 @@ Deno.serve(async (req) => {
         payoutAddress: '-',
         payoutNetwork: 'USDT-TRC20'
       };
-      try {
-        await telegram('sendMessage', {
+      const broadcastPromise = telegram('sendMessage', {
           chat_id: text(body.chatId) || defaultChatId,
           text: depositNotice({ transaction: { ...approved.transaction, member: approved.transaction.user, username: approved.transaction.user }, agent: broadcastAgent }),
           parse_mode: 'HTML',
           disable_web_page_preview: true
-        });
-        broadcasted = true;
-      } catch (error) {
+        }).then(() => { broadcasted = true; }).catch(error => {
         broadcastError = text(error instanceof Error ? error.message : error, 300);
         console.error('deposit broadcast error', error);
-      }
+      });
+      // Return approval and the new balance without waiting for Telegram's response.
+      EdgeRuntime.waitUntil(broadcastPromise);
       return respond(200, { ok: true, broadcasted, broadcastError, transaction: approved.transaction, balance: approved.balance });
     }
     if (body?.update_id !== undefined) {
