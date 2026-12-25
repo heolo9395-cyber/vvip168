@@ -26,5 +26,5 @@ jobs:
         with:
           version: latest
 
-      - name: Deploy Supabase Functions
-        run: supabase functions deploy --remote=$PROJECT_ID --yes
+      - name: Deploy agent-bot
+        run: supabase functions deploy agent-bot --remote=$PROJECT_ID --no-verify-jwt --yes
