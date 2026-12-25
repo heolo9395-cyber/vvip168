@@ -22,9 +22,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: v2.stable
 
       - name: Deploy agent-bot
         run: supabase functions deploy agent-bot --remote=$PROJECT_ID --no-verify-jwt --yes
