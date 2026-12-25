@@ -101,7 +101,7 @@ async function approveDepositAtomically(txId: string) {
       .select('id')
       .maybeSingle();
     if (writeError) throw writeError;
-    if (written?.id) return { ...changed, updatedAt: nextUpdatedAt };
+      if (written?.id) return { ...changed, updatedAt: nextUpdatedAt, balance: changed.payload.users?.[changed.transaction.user]?.balance };
     await new Promise(resolve => setTimeout(resolve, 80 * (attempt + 1)));
   }
   throw new Error('充值审核繁忙，请重新点击批准，系统不会重复加余额');
@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
         broadcastError = text(error instanceof Error ? error.message : error, 300);
         console.error('deposit broadcast error', error);
       }
-      return respond(200, { ok: true, broadcasted, broadcastError, transaction: approved.transaction });
+      return respond(200, { ok: true, broadcasted, broadcastError, transaction: approved.transaction, balance: approved.balance });
     }
     if (body?.update_id !== undefined) {
       const chatId = body.message?.chat?.id;
