@@ -86,6 +86,7 @@ Deno.serve(async (req) => {
       if (blockError) throw blockError;
       if (blocked) return respond(403, { error: '该账号已永久停用' });
       const payload = await getLotteryPayload(), user = payload.users?.[username];
+      if (payload.deletedUsers?.[username]) return respond(403, { error: '该账号已永久停用' });
       if (mode === 'register') {
         if (user) return respond(409, { error: '账号已存在' });
         if (!password || password.length > 256) return respond(400, { error: '密码无效' });
@@ -203,4 +204,3 @@ Deno.serve(async (req) => {
     console.error('support-chat error', error);
     return respond(500, { error: '客服系统暂时无法连接，请稍后重试' });
   }
-});
