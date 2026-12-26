@@ -204,3 +204,4 @@ Deno.serve(async (req) => {
     console.error('support-chat error', error);
     return respond(500, { error: '客服系统暂时无法连接，请稍后重试' });
   }
+});
