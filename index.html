@@ -158,7 +158,7 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .chamber-wrap.bingo-chamber{background:radial-gradient(circle at 30% 25%,rgba(125,211,252,.65),rgba(56,189,248,.22) 45%,rgba(245,158,11,.18) 72%,rgba(2,6,23,.98) 92%);box-shadow:0 0 38px rgba(56,189,248,.28),0 0 18px rgba(245,158,11,.22),inset 0 0 30px rgba(0,0,0,.9)}
 #bingoDrawCanvas{width:100%;height:100%;border-radius:50%;display:block;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.12),rgba(15,23,42,.75) 60%,rgba(2,6,23,.98))}
 .chamber-glass{pointer-events:none;position:absolute;inset:6px;border-radius:50%;background:radial-gradient(ellipse at 32% 18%,rgba(255,255,255,.28),rgba(255,255,255,.03) 38%,transparent 65%);border:1px solid rgba(255,255,255,.16)}
-.chamber-wrap.bingo-chamber{width:min(100%,460px);height:auto;aspect-ratio:3/2;border-radius:14px;padding:0;overflow:hidden;background:url('./taiwan-bingo-machine.png') center/100% 100% no-repeat;box-shadow:0 12px 28px rgba(2,12,50,.5)}
+.chamber-wrap.bingo-chamber{width:min(100%,460px);height:auto;aspect-ratio:3/2;border-radius:14px;padding:0;overflow:hidden;background:url('./assets/images/taiwan-bingo-machine.png') center/100% 100% no-repeat;box-shadow:0 12px 28px rgba(2,12,50,.5)}
 .bingo-chamber #bingoDrawCanvas{position:absolute;left:35.3%;top:9.5%;width:41%;height:62%;border-radius:50%;background:transparent;z-index:2}
 .bingo-chamber .chamber-glass{display:none}
 .bingo-chamber.is-drawing{box-shadow:0 12px 34px rgba(2,12,50,.55),0 0 44px rgba(56,189,248,.45)}.bingo-chamber.is-drawing:after{content:"";position:absolute;left:34.3%;top:8%;width:43%;height:63%;z-index:3;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 72%,rgba(125,211,252,.7) 82%,rgba(255,255,255,.16) 87%,transparent 94%);-webkit-mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);filter:drop-shadow(0 0 8px rgba(56,189,248,.62));animation:bingoRotor 1.15s linear infinite}@keyframes bingoRotor{to{transform:rotate(360deg)}}
@@ -447,7 +447,7 @@ th{color:var(--muted);white-space:nowrap}
 <header>
   <div class="header-inner">
     <div class="brand">
-      <img class="brand-logo" src="./vvip168-brand-logo.jpg" alt="VVIP168国际彩" width="40" height="40">
+      <img class="brand-logo" src="./assets/images/vvip168-brand-logo.jpg" alt="VVIP168国际彩" width="40" height="40">
       <h1>VVIP168国际彩</h1>
     </div>
     <div class="user-panel">
@@ -490,19 +490,19 @@ th{color:var(--muted);white-space:nowrap}
   <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
     <div class="carousel-track" id="lobbyCarouselTrack">
       <div class="carousel-slide">
-        <img src="./lobby-slide-1.jpg" alt="VVIP168 国际彩票品牌与认证海报" loading="eager">
+        <img src="./assets/images/lobby-slide-1.jpg" alt="VVIP168 国际彩票品牌与认证海报" loading="eager">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-2.jpg" alt="VVIP168 品牌代言海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-2.jpg" alt="VVIP168 品牌代言海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-3.jpg" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-3.jpg" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-4.jpg" alt="VVIP168 首充优惠海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-4.jpg" alt="VVIP168 首充优惠海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-5.jpg" alt="VVIP168 跨年充值活动海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-5.jpg" alt="VVIP168 跨年充值活动海报" loading="lazy">
       </div>
     </div>
     <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
@@ -601,7 +601,7 @@ th{color:var(--muted);white-space:nowrap}
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)" id="broadcastIssueText">最新期号：-</span><span class="countdown-pill" id="roundCountdown"><span class="cd-label">⏳ 投注倒数</span><span class="cd-time" id="roundCountdownTime">02:00</span></span><button type="button" class="btn btn-dark" onclick="replayDrawBroadcast()">🎥 重播摇奖</button></div>
       </div>
       <div class="studio-grid">
-        <div class="macau-cage-machine" id="macauDrawMachine"><img class="macau-cage-art" src="./macau-lottery-cage.webp" alt="金绿色机械摇奖机"><canvas class="macau-cage-canvas" id="drawCanvas" width="248" height="248"></canvas><div class="macau-cage-glass"></div></div>
+        <div class="macau-cage-machine" id="macauDrawMachine"><img class="macau-cage-art" src="./assets/images/macau-lottery-cage.webp" alt="金绿色机械摇奖机"><canvas class="macau-cage-canvas" id="drawCanvas" width="248" height="248"></canvas><div class="macau-cage-glass"></div></div>
         <div class="tray-box">
           <div class="tray-title"><span>出球轨道（6 个平码 + 1 个特码 · 全7球参与联动派彩）</span><span id="trayProgress" style="color:var(--gold-light);font-weight:700">已出 0 / 7</span></div>
           <div class="tray-slots" id="traySlots"></div>
@@ -873,7 +873,7 @@ th{color:var(--muted);white-space:nowrap}
 </div></div>
 
 <div class="modal-bg" id="bonusModal"><div class="modal">
-  <img src="./first-deposit-bonus.webp" alt="首充红利与返水活动" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:12px;margin-bottom:14px">
+  <img src="./assets/images/first-deposit-bonus.webp" alt="首充红利与返水活动" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:12px;margin-bottom:14px">
   <h3>🎉 注册成功 · 新人专属福利</h3>
   <div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利需后台审核通过后到账。</div></div>
   <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -2331,11 +2331,11 @@ if(savedUser&&loadState().users[savedUser]){
 startRoundCountdown();
 let ambientOn=false,ambientCurrentTrack='';
 const AMBIENT_PLAYLIST=[
-  './ambient-music.mp3',
-  './jonasblakewood-china-inspiration-648738.mp3',
-  './jonasblakewood-chinese-music-645367.mp3',
-  './nastelbom-asian-asian-china-chinese-music-501705.mp3',
-  './nastelbom-chinese-new-year-455963.mp3'
+  './assets/audio/ambient-music.mp3',
+  './assets/audio/jonasblakewood-china-inspiration-648738.mp3',
+  './assets/audio/jonasblakewood-chinese-music-645367.mp3',
+  './assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3',
+  './assets/audio/nastelbom-chinese-new-year-455963.mp3'
 ];
 function chooseAmbientTrack(exclude=''){
   const previous=exclude||localStorage.getItem('ambientLastTrack')||'';
