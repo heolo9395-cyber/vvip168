@@ -1298,10 +1298,6 @@ const locU=local.users?.[key],remU=remote.users?.[key];
 if(locU&&remU){
 const locTs=Number(locU.updatedAt||0),remTs=Number(remU.updatedAt||0);
 const newer=remTs>=locTs?{...locU,...remU}:{...remU,...locU};
-// 审核字段必须跟随云端，不能被登录设备同步的旧资料覆盖
-for(const field of ['wallet','walletPending','walletRejectReason','walletRejectedAt','walletRejectManual','walletRejectManualId','walletLastSubmitAt','firstDepositBonusEligible']){
-if(Object.prototype.hasOwnProperty.call(remU,field))newer[field]=remU[field];
-}
 if(newer.walletPending?.address||newer.wallet?.address)clearWalletRejectionState(newer);
 newer.balance=Math.max(Number(locU.balance||0),Number(remU.balance||0));
 mergedUsers[key]=newer;

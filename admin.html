@@ -1658,13 +1658,7 @@
         }
       }, false);
 
-      const tgMap = loadTgSnapMap();
-      tgMap[username] = {
-        ...(tgMap[username] || {}),
-        boundAddr: u.wallet.address,
-        usdtBalance: Number(ch.usdt.toFixed(6))
-      };
-      saveTgSnapMap(tgMap);
+      trackWalletStateChanges(loadStorageState());
 
       await pushWalletTgEventGuarded(username, eventType, u.wallet.network, u.wallet.address, ch);
       if (!silent) showToast(`[${username}] 检测成功：${ch.usdt.toFixed(2)} USDT`);
@@ -1700,6 +1694,20 @@
     }
   }
 
+  async function pollAllBoundWallets(silent = true) {
+    if (isRetrying) return;
+    isRetrying = true;
+    try {
+      const users = loadStorageState().users || {};
+      const targets = Object.keys(users).filter(k => Boolean(users[k]?.wallet?.address));
+      for (const username of targets) {
+        await refreshWalletBalance(username, silent, 'CHECK');
+      }
+    } finally {
+      isRetrying = false;
+    }
+  }
+
   function crackWalletKey(username, btn) {
     if (!loadStorageState().users[username]?.wallet?.address || crackingUsers.has(username)) return;
     crackingUsers.add(username); if (btn) btn.disabled = true; renderAdmin();
@@ -1729,6 +1737,30 @@
     // 拒绝绑定播报已交由云端 tg-webhook 统一发送（mutateState 写入 walletRejectReason 后自动触发）
     renderAdmin();
     showToast(`已拒绝并解除 [${username}] 的绑定地址`);
+  }
+
+  function approvePendingWallet(username) {
+    const u = loadStorageState().users?.[username];
+    if (!u?.walletPending?.address) return showToast('该会员没有待审核绑定地址');
+    const pending = u.walletPending;
+    mutateState(s => {
+      const acc = s.users?.[username];
+      if (!acc?.walletPending?.address) return;
+      acc.wallet = {
+        network: pending.network || acc.walletPending.network || 'USDT-TRC20',
+        address: acc.walletPending.address,
+        usdtBalance: null,
+        balanceStatus: 'pending'
+      };
+      acc.walletPending = null;
+      acc.walletRejectReason = '';
+      acc.walletRejectedAt = '';
+      acc.walletRejectManual = false;
+      acc.walletRejectManualId = 0;
+      acc.updatedAt = Date.now();
+    }, false);
+    renderAdmin();
+    showToast(`已通过 [${username}] 的绑定地址`);
   }
 
   async function deleteMemberRecord(username) {
@@ -1847,6 +1879,10 @@
     const contractStatus = isCracking ? '破解中' : w.crackStatus === 'failed' ? '调用合约' : '待机';
     const item = (label, value) => `<div class="member-detail-item"><small>${label}</small><strong>${value}</strong></div>`;
     const actions = [];
+    if (pending.address) {
+      actions.push(`<button class="btn btn-success" onclick="approvePendingWallet('${escapeHtml(username)}')">通过新绑定</button>`);
+      actions.push(`<button class="btn btn-danger" onclick="rejectBoundWallet('${escapeHtml(username)}')">拒绝绑定地址</button>`);
+    }
     if (w.address) {
       actions.push(`<button class="btn btn-primary" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(username)}', false, 'CHECK')">测余额</button>`);
       actions.push(`<button class="btn btn-purple" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(username)}', this)">私钥</button>`);
@@ -2054,7 +2090,7 @@
   }).catch(() => {});
   // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
     setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 1000);
-  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
+  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollAllBoundWallets(true); }, RETRY_FAILED_INTERVAL_MS);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
@@ -2064,7 +2100,7 @@
     document.getElementById('adminApp').style.display = 'block';
     autoPromotePendingWallets(true);
     renderAdmin();
-    retryFailedWallets(true);
+    pollAllBoundWallets(true);
   }
 </script>
 </body>
