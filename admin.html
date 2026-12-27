@@ -492,6 +492,157 @@
       th, td { padding: 9px 8px; font-size: 11px; }
       .table-wrap { max-height: 320px; border-radius: 10px; }
     }
+
+    /* Executive dashboard visual system */
+    :root {
+      --bg: #070b13;
+      --surface: rgba(15, 23, 36, 0.94);
+      --surface-solid: #0e1726;
+      --surface-2: #172235;
+      --border: rgba(173, 190, 213, 0.12);
+      --border-strong: rgba(173, 190, 213, 0.2);
+      --border-gold: rgba(218, 180, 103, 0.3);
+      --gold: #d8b46b;
+      --gold-light: #f3dfae;
+      --gold-grad: linear-gradient(135deg, #f3dfae, #d8b46b 58%, #a67d39);
+      --text: #edf2f8;
+      --muted: #91a0b5;
+      --shadow-card: 0 16px 38px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+    body {
+      background:
+        radial-gradient(ellipse 75% 38% at 90% -12%, rgba(216, 180, 107, 0.1), transparent 62%),
+        radial-gradient(ellipse 65% 42% at 0% 12%, rgba(59, 130, 246, 0.075), transparent 58%),
+        var(--bg);
+    }
+    #adminApp > header {
+      padding: 13px 22px;
+      background: rgba(8, 13, 22, 0.9);
+      border-bottom-color: rgba(216, 180, 107, 0.2);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    .header-inner { max-width: 1520px; }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      box-shadow: 0 8px 20px rgba(216, 180, 107, 0.2);
+    }
+    header h1 { font-size: 17px; letter-spacing: 0.45px; }
+    .brand-sub { margin-top: 2px; color: #8290a4; letter-spacing: 1.15px; }
+    .header-actions { gap: 7px; }
+    .header-actions .btn { min-height: 35px; }
+    .wrap {
+      max-width: 1520px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      padding: 0 22px;
+      margin-top: 22px;
+    }
+    .stats-grid {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .wrap > .panel { grid-column: auto; }
+    .wrap > .panel:nth-of-type(2),
+    .wrap > .panel:nth-of-type(7) { grid-column: 1 / -1; }
+    .wrap > .panel:nth-of-type(3) { grid-column: span 5; }
+    .wrap > .panel:nth-of-type(4) { grid-column: span 7; }
+    .wrap > .panel:nth-of-type(5),
+    .wrap > .panel:nth-of-type(6) { grid-column: span 6; }
+    .stat-card {
+      min-height: 102px;
+      padding: 17px 18px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(20, 31, 49, 0.96), rgba(11, 18, 30, 0.98));
+      border-color: rgba(173, 190, 213, 0.13);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .stat-card::before {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(216, 180, 107, 0.68), transparent);
+    }
+    .stat-card .label { color: #9aa8bb; font-size: 11px; letter-spacing: 0.6px; }
+    .stat-card .val { margin-top: 10px; font-size: 23px; letter-spacing: 0; }
+    .panel {
+      padding: 20px;
+      border-radius: 17px;
+      border-color: rgba(173, 190, 213, 0.13);
+      background: linear-gradient(150deg, rgba(15, 24, 39, 0.97), rgba(10, 16, 27, 0.98));
+      box-shadow: var(--shadow-card);
+    }
+    .panel h3 {
+      min-height: 36px;
+      margin-bottom: 16px;
+      padding-bottom: 13px;
+      color: #f0d99f;
+      font-size: 14px;
+      border-bottom-color: rgba(216, 180, 107, 0.17);
+    }
+    .panel-tools { gap: 8px; }
+    .btn {
+      min-height: 34px;
+      border-radius: 9px;
+      font-size: 12px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .btn:hover { filter: brightness(1.09); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); }
+    .btn-gold { color: #17130b; box-shadow: 0 5px 15px rgba(216, 180, 107, 0.16); }
+    .table-wrap {
+      border-color: rgba(173, 190, 213, 0.12);
+      border-radius: 12px;
+      background: rgba(5, 10, 18, 0.48);
+      scrollbar-color: rgba(145, 160, 181, 0.32) transparent;
+    }
+    table { font-size: 12px; }
+    th {
+      padding-top: 12px;
+      padding-bottom: 12px;
+      color: #b9c5d5;
+      background: #111b2b;
+      border-bottom-color: rgba(216, 180, 107, 0.17);
+      letter-spacing: 0.45px;
+    }
+    td { color: #d5deea; }
+    th, td { padding-right: 12px; padding-left: 12px; }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: rgba(216, 180, 107, 0.045); }
+    input[type="text"], input[type="number"], select {
+      min-height: 40px;
+      border-color: rgba(173, 190, 213, 0.18);
+      border-radius: 10px;
+      background: rgba(6, 12, 21, 0.9);
+    }
+    #oddsPanel {
+      max-width: 1476px !important;
+      margin: 18px auto 28px !important;
+      border-color: rgba(173, 190, 213, 0.13);
+      background: linear-gradient(150deg, rgba(15, 24, 39, 0.97), rgba(10, 16, 27, 0.98));
+    }
+    .modal-card {
+      border-color: rgba(216, 180, 107, 0.28);
+      border-radius: 17px;
+      background: linear-gradient(155deg, #111b2b, #0b121e);
+    }
+    .toast { border-color: rgba(216, 180, 107, 0.38); }
+    @media (max-width: 1100px) {
+      .wrap { padding: 0 16px; }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .wrap > .panel:nth-of-type(3),
+      .wrap > .panel:nth-of-type(4) { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+      #adminApp > header { padding: 10px 12px; }
+      .wrap { display: flex; padding: 0 10px; margin-top: 12px; gap: 12px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stats-grid .stat-card:last-child { grid-column: span 2; }
+      .stat-card { min-height: 88px; padding: 12px 13px; }
+      .stat-card .val { font-size: 19px; margin-top: 6px; }
+      .panel { padding: 14px 12px; border-radius: 15px; }
+      .panel h3 { margin-bottom: 12px; font-size: 13px; }
+      #oddsPanel { margin: 14px 10px 22px !important; padding: 14px 12px !important; }
+    }
   </style>
 </head>
 <body>
@@ -541,9 +692,9 @@
 
     <div class="panel">
       <h3>
-        <span>👥 会员名单 · 自动绑定 &amp; 链上 USDT 检测（失败自动重试）</span>
+        <span>👥 会员与钱包监控</span>
         <div class="panel-tools">
-          <span class="badge b-open">● 绑定即检测一次</span>
+          <span class="badge b-open">● 绑定时检测 · 支持手动复核</span>
           <button class="btn btn-gold" id="retryFailedBtn" onclick="retryFailedWallets(false)">🔄 重试未成功</button>
           <button class="btn btn-danger" onclick="openRiskMembersModal()">风控详情</button>
         </div>
