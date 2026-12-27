@@ -379,6 +379,121 @@ th{color:var(--muted);white-space:nowrap}
 .pk10-podium-vehicle .pk10-car{position:relative;inset:auto;left:auto!important;top:auto;width:100%;height:100%;transition:none;flex:0 0 auto}
 .pk10-podium-card .pk10-podium-rank{font-size:10px}
 @media(max-width:820px){.pk10-podium{grid-template-columns:minmax(0,1fr)}.pk10-podium-card{grid-template-columns:20px minmax(0,1fr) auto;min-height:48px;gap:4px;padding:6px}.pk10-podium-medal{font-size:14px}.pk10-podium-car{font-size:14px}.pk10-podium-rank{grid-column:auto}}
+
+/* Refined Macau draw balls: lacquered spheres with an inset ivory number plate. */
+#latestBalls .ball,
+#traySlots .slot-ball,
+.macau-history-ball {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(232, 220, 191, 0.9);
+  color: #24252b;
+  font-family: "DIN Alternate", "Arial Narrow", Arial, sans-serif;
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -5px 9px rgba(13, 16, 25, 0.22),
+    0 4px 9px rgba(0, 0, 0, 0.34);
+}
+#latestBalls .ball { width: 46px; height: 46px; font-size: 15px; }
+#traySlots .slot-ball { width: 46px; height: 46px; font-size: 15px; }
+#traySlots .slot-ball.empty {
+  color: #9eacbd;
+  border: 1px dashed rgba(190, 202, 217, 0.35);
+  background: linear-gradient(145deg, #1d2b3d, #0c1522);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.36);
+  text-shadow: none;
+}
+#latestBalls .ball.red,
+#traySlots .slot-ball.red,
+.macau-history-ball.red {
+  background:
+    radial-gradient(circle at 50% 50%, #fffdf8 0 33%, #d8c99e 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.5) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #ff8c8a 0%, #dc303d 34%, #8b1425 70%, #310914 100%);
+  border-color: #efb4aa;
+}
+#latestBalls .ball.blue,
+#traySlots .slot-ball.blue,
+.macau-history-ball.blue {
+  background:
+    radial-gradient(circle at 50% 50%, #fffdf8 0 33%, #c7d7de 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.5) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #8fd7ff 0%, #167cc5 34%, #104b87 70%, #061b38 100%);
+  border-color: #b7d8e6;
+}
+#latestBalls .ball.yellow,
+#traySlots .slot-ball.yellow,
+.macau-history-ball.yellow {
+  background:
+    radial-gradient(circle at 50% 50%, #fffdf4 0 33%, #dfc681 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.52) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #fff1a0 0%, #e8ad1e 34%, #a3640b 70%, #3b2209 100%);
+  border-color: #f0d48b;
+}
+#latestBalls .ball.green,
+#traySlots .slot-ball.green,
+.macau-history-ball.green {
+  background:
+    radial-gradient(circle at 50% 50%, #fffdf8 0 33%, #bdd3c1 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.5) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #91e3ae 0%, #14965a 34%, #08613f 70%, #062419 100%);
+  border-color: #b6dfc2;
+}
+#latestBalls .ball.purple,
+#traySlots .slot-ball.purple,
+.macau-history-ball.purple {
+  background:
+    radial-gradient(circle at 50% 50%, #fffdf8 0 33%, #d2c0dc 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.5) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #e3a8ff 0%, #9636be 34%, #5e247f 70%, #24102f 100%);
+  border-color: #dfc3e9;
+}
+#latestBalls .ball.gold,
+#traySlots .slot-ball.gold,
+.macau-history-ball.gold {
+  background:
+    radial-gradient(circle at 50% 50%, #fff9e7 0 33%, #e4c36e 34% 38%, transparent 39%),
+    radial-gradient(ellipse at 27% 16%, rgba(255,255,255,.98) 0 2%, rgba(255,255,255,.55) 5%, transparent 21%),
+    radial-gradient(ellipse at 35% 26%, #fff1a6 0%, #e6ad28 34%, #a7650d 70%, #3a2108 100%);
+  border: 1px solid #f6dc91;
+  outline: 2px solid rgba(227, 185, 87, 0.42);
+  outline-offset: 2px;
+}
+#latestBalls .plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 34px;
+  color: #e7c77f;
+  font-size: 18px;
+  text-shadow: 0 1px 8px rgba(232, 193, 108, 0.3);
+}
+#marksixSection .tray-slots {
+  gap: 12px;
+  border-color: rgba(209, 174, 101, 0.18);
+  background: linear-gradient(145deg, rgba(14, 23, 36, 0.96), rgba(7, 13, 23, 0.98));
+}
+#marksixSection .lottery-top .balls { gap: 9px; }
+.macau-history-ball {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 12px !important;
+  vertical-align: middle;
+}
+@media(max-width:480px) {
+  #latestBalls .ball,
+  #traySlots .slot-ball { width: 40px; height: 40px; font-size: 13px; }
+  #latestBalls .ball { width: 36px; height: 36px; font-size: 12px; }
+  #marksixSection #latestBalls { gap: 4px; }
+  #latestBalls .plus { width: 14px; }
+  #traySlots .slot-ball { flex: 0 0 40px; }
+  #marksixSection .tray-slots { gap: 8px; padding: 10px; }
+}
 </style>
 </head>
 <body>
