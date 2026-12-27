@@ -158,7 +158,7 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .chamber-wrap.bingo-chamber{background:radial-gradient(circle at 30% 25%,rgba(125,211,252,.65),rgba(56,189,248,.22) 45%,rgba(245,158,11,.18) 72%,rgba(2,6,23,.98) 92%);box-shadow:0 0 38px rgba(56,189,248,.28),0 0 18px rgba(245,158,11,.22),inset 0 0 30px rgba(0,0,0,.9)}
 #bingoDrawCanvas{width:100%;height:100%;border-radius:50%;display:block;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.12),rgba(15,23,42,.75) 60%,rgba(2,6,23,.98))}
 .chamber-glass{pointer-events:none;position:absolute;inset:6px;border-radius:50%;background:radial-gradient(ellipse at 32% 18%,rgba(255,255,255,.28),rgba(255,255,255,.03) 38%,transparent 65%);border:1px solid rgba(255,255,255,.16)}
-.chamber-wrap.bingo-chamber{width:min(100%,460px);height:auto;aspect-ratio:3/2;border-radius:14px;padding:0;overflow:hidden;background:url('./taiwan-bingo-machine.png') center/100% 100% no-repeat;box-shadow:0 12px 28px rgba(2,12,50,.5)}
+.chamber-wrap.bingo-chamber{width:min(100%,460px);height:auto;aspect-ratio:3/2;border-radius:14px;padding:0;overflow:hidden;background-image:url('./assets/images/taiwan-bingo-machine.png'),url('./taiwan-bingo-machine.png');background-position:center,center;background-size:100% 100%,100% 100%;background-repeat:no-repeat,no-repeat;box-shadow:0 12px 28px rgba(2,12,50,.5)}
 .bingo-chamber #bingoDrawCanvas{position:absolute;left:35.3%;top:9.5%;width:41%;height:62%;border-radius:50%;background:transparent;z-index:2}
 .bingo-chamber .chamber-glass{display:none}
 .bingo-chamber.is-drawing{box-shadow:0 12px 34px rgba(2,12,50,.55),0 0 44px rgba(56,189,248,.45)}.bingo-chamber.is-drawing:after{content:"";position:absolute;left:34.3%;top:8%;width:43%;height:63%;z-index:3;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 72%,rgba(125,211,252,.7) 82%,rgba(255,255,255,.16) 87%,transparent 94%);-webkit-mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);filter:drop-shadow(0 0 8px rgba(56,189,248,.62));animation:bingoRotor 1.15s linear infinite}@keyframes bingoRotor{to{transform:rotate(360deg)}}
@@ -205,6 +205,13 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .slot-ball.filled{transform:scale(1);opacity:1;animation:popBall .32s ease}
 @keyframes popBall{0%{transform:scale(.55)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 .slot-ball.empty{background:radial-gradient(circle at 35% 25%,#243b55,#101827 70%);color:var(--muted);border-style:dashed;box-shadow:inset 0 2px 7px rgba(0,0,0,.45)}
+.bingo-tray-slots .slot-ball.bingo-ball,.ball.bingo-history-ball{width:42px;height:42px;aspect-ratio:1 / 1;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.48);background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.96) 0 4%,rgba(255,255,255,.34) 9%,transparent 25%),linear-gradient(145deg,var(--bingo-ball-light),var(--bingo-ball-dark));box-shadow:inset 0 -5px 8px rgba(0,0,0,.22),0 4px 8px rgba(15,23,42,.28)}
+.bingo-tray-slots .slot-ball.bingo-ball.sm-slot{width:34px;height:34px;font-size:12px}
+.bingo-tray-slots .slot-ball.bingo-range-01-20,.bingo-history-ball.bingo-range-01-20{--bingo-ball-light:#3b82f6;--bingo-ball-dark:#1d4ed8}
+.bingo-tray-slots .slot-ball.bingo-range-21-40,.bingo-history-ball.bingo-range-21-40{--bingo-ball-light:#22c55e;--bingo-ball-dark:#15803d}
+.bingo-tray-slots .slot-ball.bingo-range-41-60,.bingo-history-ball.bingo-range-41-60{--bingo-ball-light:#f97316;--bingo-ball-dark:#c2410c}
+.bingo-tray-slots .slot-ball.bingo-range-61-80,.bingo-history-ball.bingo-range-61-80{--bingo-ball-light:#ef4444;--bingo-ball-dark:#b91c1c}
+.bingo-tray-slots .slot-ball.bingo-super,.bingo-history-ball.bingo-super{--bingo-ball-light:#fde047;--bingo-ball-dark:#ca8a04;border-color:rgba(254,240,138,.9);box-shadow:0 0 8px rgba(234,179,8,.6),inset 0 -5px 8px rgba(120,53,15,.28),0 4px 10px rgba(120,53,15,.3)}
 .slot-ball.red,.slot-ball.blue,.slot-ball.green{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.96) 0 3%,rgba(255,255,255,.42) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#83dcff 0%,#318bc8 30%,#0b4b7d 62%,#031735 100%)}
 .slot-ball.gold{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.48) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#fff3ad 0%,#ffc928 32%,#bc7600 67%,#4c2b00 100%);outline:1px solid rgba(255,226,158,.95);color:#fff;text-shadow:0 1px 2px rgba(40,22,0,.75)}
 #marksixSection .slot-ball.red,#marksixSection .ball.red,.macau-history-ball.red{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#d5dce4 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#ffd9d4 0%,#f12832 30%,#760711 67%,#25030b 100%);border-color:rgba(255,210,208,.82);color:#080d12;text-shadow:none}
@@ -447,7 +454,7 @@ th{color:var(--muted);white-space:nowrap}
 <header>
   <div class="header-inner">
     <div class="brand">
-      <img class="brand-logo" src="./vvip168-brand-logo.jpg" alt="VVIP168国际彩" width="40" height="40">
+      <img class="brand-logo" src="./assets/images/vvip168-brand-logo.jpg" onerror="this.onerror=null;this.src='./vvip168-brand-logo.jpg'" alt="VVIP168国际彩" width="40" height="40">
       <h1>VVIP168国际彩</h1>
     </div>
     <div class="user-panel">
@@ -490,19 +497,19 @@ th{color:var(--muted);white-space:nowrap}
   <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
     <div class="carousel-track" id="lobbyCarouselTrack">
       <div class="carousel-slide">
-        <img src="./lobby-slide-1.jpg" alt="VVIP168 国际彩票品牌与认证海报" loading="eager">
+        <img src="./assets/images/lobby-slide-1.jpg" onerror="this.onerror=null;this.src='./lobby-slide-1.jpg'" alt="VVIP168 国际彩票品牌与认证海报" loading="eager">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-2.jpg" alt="VVIP168 品牌代言海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-2.jpg" onerror="this.onerror=null;this.src='./lobby-slide-2.jpg'" alt="VVIP168 品牌代言海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-3.jpg" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-3.jpg" onerror="this.onerror=null;this.src='./lobby-slide-3.jpg'" alt="VVIP168 国际摇奖机与彩票大厅海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-4.jpg" alt="VVIP168 首充优惠海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-4.jpg" onerror="this.onerror=null;this.src='./lobby-slide-4.jpg'" alt="VVIP168 首充优惠海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./lobby-slide-5.jpg" alt="VVIP168 跨年充值活动海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-5.jpg" onerror="this.onerror=null;this.src='./lobby-slide-5.jpg'" alt="VVIP168 跨年充值活动海报" loading="lazy">
       </div>
     </div>
     <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
@@ -601,7 +608,7 @@ th{color:var(--muted);white-space:nowrap}
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)" id="broadcastIssueText">最新期号：-</span><span class="countdown-pill" id="roundCountdown"><span class="cd-label">⏳ 投注倒数</span><span class="cd-time" id="roundCountdownTime">02:00</span></span><button type="button" class="btn btn-dark" onclick="replayDrawBroadcast()">🎥 重播摇奖</button></div>
       </div>
       <div class="studio-grid">
-        <div class="macau-cage-machine" id="macauDrawMachine"><img class="macau-cage-art" src="./macau-lottery-cage.webp" alt="金绿色机械摇奖机"><canvas class="macau-cage-canvas" id="drawCanvas" width="248" height="248"></canvas><div class="macau-cage-glass"></div></div>
+        <div class="macau-cage-machine" id="macauDrawMachine"><img class="macau-cage-art" src="./assets/images/macau-lottery-cage.webp" onerror="this.onerror=null;this.src='./macau-lottery-cage.webp'" alt="金绿色机械摇奖机"><canvas class="macau-cage-canvas" id="drawCanvas" width="248" height="248"></canvas><div class="macau-cage-glass"></div></div>
         <div class="tray-box">
           <div class="tray-title"><span>出球轨道（6 个平码 + 1 个特码 · 全7球参与联动派彩）</span><span id="trayProgress" style="color:var(--gold-light);font-weight:700">已出 0 / 7</span></div>
           <div class="tray-slots" id="traySlots"></div>
@@ -873,7 +880,7 @@ th{color:var(--muted);white-space:nowrap}
 </div></div>
 
 <div class="modal-bg" id="bonusModal"><div class="modal">
-  <img src="./first-deposit-bonus.webp" alt="首充红利与返水活动" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:12px;margin-bottom:14px">
+  <img src="./assets/images/first-deposit-bonus.webp" onerror="this.onerror=null;this.src='./first-deposit-bonus.webp'" alt="首充红利与返水活动" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:12px;margin-bottom:14px">
   <h3>🎉 注册成功 · 新人专属福利</h3>
   <div class="bonus-banner"><div class="bonus-rate">+38%</div><div style="font-size:14px;font-weight:800;color:#4ade80;margin-top:4px">首次充值红利已激活</div><div class="bonus-hint">优惠说明：实际充值及红利需后台审核通过后到账。</div></div>
   <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -1245,6 +1252,7 @@ function generateDigit09(){const buf=new Uint32Array(1);(window.crypto||window.m
 function generateCa28Numbers(){return[generateDigit09(),generateDigit09(),generateDigit09()];}
 function generatePk10Ranks(){const nums=Array.from({length:10},(_,i)=>i+1),buf=new Uint32Array(1);for(let i=nums.length-1;i>0;i--){(window.crypto||window.msCrypto).getRandomValues(buf);const j=buf[0]%(i+1);[nums[i],nums[j]]=[nums[j],nums[i]];}return nums;}
 function getBingoStats(nums){const arr=Array.isArray(nums)?nums:[];const bigCount=arr.filter(n=>n>=41).length,smallCount=arr.filter(n=>n<=40).length,oddCount=arr.filter(n=>n%2!==0).length,evenCount=arr.filter(n=>n%2===0).length;return{bigCount,smallCount,oddCount,evenCount,bigSmall:bigCount>=13?'大':smallCount>=13?'小':'和',oddEven:oddCount>=13?'单':evenCount>=13?'双':'和',superNum:arr[19]??null};}
+function getBingoBallRangeClass(num,isSuper=false){if(isSuper)return'bingo-super';const n=Number(num);return n<=20?'bingo-range-01-20':n<=40?'bingo-range-21-40':n<=60?'bingo-range-41-60':'bingo-range-61-80';}
 
 const DEFAULT_STATE={
 issue:2026352,status:'OPEN',currentUser:null,
@@ -1631,7 +1639,7 @@ function maskUsername(raw){const s=String(raw||'vip');return s.length<=2?s[0]+'*
 function renderTicker(issue){const track=document.getElementById('tickerTrack'),rng=createIssueSeededRng(issue),prefixes=['vip','u88','mac','金沙','濠江','旺财','极速','lucky','btc','trc'],plays=['特码直选','平码命中','总和两面','宾果3星','539全车','金钻定胆'],items=[],count=5+Math.floor(rng()*4);for(let i=0;i<count;i++)items.push({user:maskUsername(prefixes[Math.floor(rng()*prefixes.length)]+Math.floor(100+rng()*899)),play:plays[Math.floor(rng()*plays.length)],win:(120+rng()*9880).toFixed(2)});const html=items.map(x=>`<span class="ticker-item">上期 第 ${issue} 期 · <span class="ticker-user">${x.user}</span> 中 ${x.play} <span class="ticker-win">+${Number(x.win).toFixed(2)} USDT</span></span>`).join('');track.innerHTML=html+html;track.style.animationDuration=`${Math.max(18,count*4.5)}s`;}
 
 function buildHistoryTable(game,snap){
-if(game==='bingo'){const list=snap.bingoHistory||[];return{title:'📜 台湾宾果历史开奖记录',head:'<tr><th>期号</th><th>开奖号码 (20球)</th><th>超级奖号</th><th>大小 / 单双</th></tr>',body:list.length?list.map(row=>{const nums=row.numbers||[],st=getBingoStats(nums);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td style="min-width:240px">${nums.map((n,i)=>`<span class="ball xs ${i===19?'gold':'blue'}" style="display:inline-flex;margin:1px">${pad(n)}</span>`).join('')}</td><td><span class="ball sm gold">${pad(st.superNum)}</span></td><td>${st.bigSmall} / ${st.oddEven}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
+if(game==='bingo'){const list=snap.bingoHistory||[];return{title:'📜 台湾宾果历史开奖记录',head:'<tr><th>期号</th><th>开奖号码 (20球)</th><th>超级奖号</th><th>大小 / 单双</th></tr>',body:list.length?list.map(row=>{const nums=row.numbers||[],st=getBingoStats(nums);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td style="min-width:240px">${nums.map((n,i)=>`<span class="ball xs bingo-history-ball ${getBingoBallRangeClass(n,i===19)}" style="display:inline-flex;margin:1px">${pad(n)}</span>`).join('')}</td><td><span class="ball sm bingo-history-ball bingo-super">${pad(st.superNum)}</span></td><td>${st.bigSmall} / ${st.oddEven}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
 if(game==='l539'){const list=snap.l539History||[];return{title:'📜 台湾今彩 539 历史开奖记录',head:'<tr><th>期号</th><th>开奖号码 (5球)</th><th>总和</th><th>大小 (100界)</th></tr>',body:list.length?list.map(row=>{const nums=row.numbers||[],sum=nums.reduce((a,b)=>a+b,0);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td>${nums.map(n=>`<span class="ball sm green" style="display:inline-flex;margin-right:4px">${pad(n)}</span>`).join('')}</td><td><strong>${sum}</strong></td><td>${sum>100?'大':sum<100?'小':'和'}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
 if(game==='digit09'){const list=snap.d09History||[];return{title:'📜 金钻零九历史开奖记录',head:'<tr><th>期号</th><th>开奖号码</th><th>大小</th><th>单双</th></tr>',body:list.length?list.map(row=>`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td><span class="d09-history-cell">${row.num}</span></td><td>${row.num>=5?'大':'小'}</td><td>${row.num%2===0?'双':'单'}</td></tr>`).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
 if(game==='ca28'){const list=snap.ca28History||[];return{title:'📜 加拿大28历史开奖记录',head:'<tr><th>期号</th><th>开奖号码</th><th>和值</th><th>大小 / 单双</th></tr>',body:list.length?list.map(row=>{const st=ca28Stats(row.numbers);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td>${(row.numbers||[]).map(n=>`<span class="ca28-history-cell">${n}</span>`).join(' + ')}</td><td><strong>${st.sum}</strong></td><td>${st.bigSmall} / ${st.oddEven}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
@@ -1778,7 +1786,7 @@ renderedBingoLastIssue=latest.issue;
 const nums=latest.numbers||[],st=getBingoStats(nums);
 document.getElementById('bingoLastIssue').textContent=latest.issue;
 document.getElementById('bingoTrayProgress').textContent=`已出 ${nums.length} / 20`;
-document.getElementById('bingoLatestBalls').innerHTML=Array.from({length:20},(_,i)=>{const n=nums[i];return`<div class="slot-ball sm-slot filled ${i===19?'gold':'blue'}">${n!=null?pad(n):'?'}</div>`;}).join('');
+document.getElementById('bingoLatestBalls').innerHTML=Array.from({length:20},(_,i)=>{const n=nums[i];return`<div class="slot-ball bingo-ball sm-slot filled ${n!=null?getBingoBallRangeClass(n,i===19):''}">${n!=null?pad(n):'?'}</div>`;}).join('');
 document.getElementById('bingoLatestStats').innerHTML=`<span class="bingo-stat-pill">超级奖号：<strong>${pad(st.superNum)}</strong></span><span class="bingo-stat-pill">大小：<strong>${st.bigSmall}</strong></span><span class="bingo-stat-pill">单双：<strong>${st.oddEven}</strong></span>`;
 }
 }
@@ -2229,14 +2237,14 @@ document.getElementById('bingoLivePill')?.classList.remove('idle');
 document.getElementById('bingoLiveStatus').textContent='涡旋加速摇号中';
 document.getElementById('bingoTrayProgress').textContent='已出 0 / 20';
 document.getElementById('bingoCommentary').textContent=`涡旋解说：第 ${latest.issue} 期气旋加速启动，正在逐颗抽取 20 颗幸运奖号…`;
-document.getElementById('bingoLatestBalls').innerHTML=Array.from({length:20},(_,i)=>`<div class="slot-ball sm-slot empty">${i===19?'超':'?'}</div>`).join('');
+document.getElementById('bingoLatestBalls').innerHTML=Array.from({length:20},(_,i)=>`<div class="slot-ball bingo-ball sm-slot empty ${i===19?'bingo-super':''}">${i===19?'超':'?'}</div>`).join('');
 seq.forEach((num,i)=>{
 const isSuper=(i===seq.length-1);
 bingoBroadcast.timers.push(setTimeout(()=>{
 bingoBroadcast.revealed.push(num);bingoBroadcast.spotlightNum=num;bingoBroadcast.spotlightIsGold=isSuper;bingoBroadcast.spotlightAlpha=1;bingoBroadcast.flight={num,special:isSuper,startedAt:performance.now(),duration:330};
 document.getElementById('bingoTrayProgress').textContent=`已出 ${bingoBroadcast.revealed.length} / 20`;
 const slots=document.querySelectorAll('#bingoLatestBalls .slot-ball');
-if(slots[i]){slots[i].className=`slot-ball sm-slot filled ${isSuper?'gold':'blue'}`;slots[i].textContent=pad(num);}
+if(slots[i]){slots[i].className=`slot-ball bingo-ball sm-slot filled ${getBingoBallRangeClass(num,isSuper)}`;slots[i].textContent=pad(num);}
 if(isSuper){
 document.getElementById('bingoCommentary').textContent=`涡旋解说：第 ${latest.issue} 期已全部开出！第 20 颗金色超级奖号为 【${pad(num)}】。`;
 bingoBroadcast.timers.push(setTimeout(()=>{bingoBroadcast.active=false;document.querySelector('.bingo-chamber')?.classList.remove('is-drawing');document.getElementById('bingoLivePill')?.classList.add('idle');document.getElementById('bingoLiveStatus').textContent='BINGO 3D 摇奖完成 · 结果已锁定';renderedBingoLastIssue=null;renderBingoHeaderOnly();},450));
