@@ -480,6 +480,7 @@ th{color:var(--muted);white-space:nowrap}
     <button type="button" class="fnav-item" data-nav="digit09" onclick="handleFrontNav('digit09')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8.5 6-3.2 12h-10L3.5 8 12 2Z"/><path d="m3.5 8 17 0M8 8l4 12 4-12M8 5l4 3 4-3"/></svg><span class="nav-label">金钻零九</span></button>
     <button type="button" class="fnav-item" data-nav="ca28" onclick="handleFrontNav('ca28')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M6 19h12"/></svg><span class="nav-label">加拿大28</span></button>
     <button type="button" class="fnav-item" data-nav="pk10" onclick="handleFrontNav('pk10')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h13l3-5h2l1 5v3h-2M6 19H4v-3l3-8h7l3 8M7 19h8"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg><span class="nav-label">PK10 赛车</span></button>
+    <button type="button" class="fnav-item" onclick="window.location.href='./horse-racing.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 3-7 5 1 3-4 4 2 1 4-3 1-2 6M7 10l-2-3 4-2 3 3M8 19h3M16 19h3"/></svg><span class="nav-label">3D赛马</span></button>
     <button type="button" class="fnav-item" data-nav="wallet" onclick="handleFrontNav('wallet')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8h15a3 3 0 0 1 3 3v2h-6a2 2 0 0 1 0-4h6M16 11h.01"/><path d="M6 5V3h11"/></svg><span class="nav-label">绑定钱包</span></button>
     <button type="button" class="fnav-item" data-nav="tx" onclick="handleFrontNav('tx')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3"/><path d="M8 12h8"/></svg><span class="nav-label">充提中心</span></button>
     <button type="button" class="fnav-item" onclick="openSupportChat()"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span class="nav-label">客服消息</span></button>
@@ -503,7 +504,7 @@ th{color:var(--muted);white-space:nowrap}
         <img src="./assets/images/lobby-slide-2.jpg" onerror="this.onerror=null;this.src='./lobby-slide-2.jpg'" alt="VVIP168 品牌代言海报" loading="lazy">
       </div>
       <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-3.jpg" onerror="this.onerror=null;this.src='./lobby-slide-3.jpg'" alt="VVIP168 国际摇奖机与彩票大厅海报" loading="lazy">
+        <img src="./assets/images/lobby-slide-3.jpg" onerror="this.onerror=null;this.src='./lobby-slide-3.jpg'" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy">
       </div>
       <div class="carousel-slide">
         <img src="./assets/images/lobby-slide-4.jpg" onerror="this.onerror=null;this.src='./lobby-slide-4.jpg'" alt="VVIP168 首充优惠海报" loading="lazy">
@@ -592,6 +593,13 @@ th{color:var(--muted);white-space:nowrap}
       <div class="game-switch-footer">
         <div><strong>🏁 PK10 极速赛车</strong><small>10 车竞速 · 定位 / 冠亚组合 / 和值 / 龙虎</small></div>
         <span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="game-info-badge" role="button" tabindex="0" onclick="event.stopPropagation();openGameRules('pk10')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openGameRules('pk10')}">玩法说明</span><span class="game-badge">进入游戏</span></span>
+      </div>
+    </button>
+    <button type="button" class="game-switch-btn" onclick="window.location.href='./horse-racing.html'">
+      <div class="game-poster"><img class="game-art" src="./horse-racing-poster.png" alt="极速赛马宣传图" loading="lazy"></div>
+      <div class="game-switch-footer">
+        <div><strong>🐎 3D极速赛马</strong><small>8匹赛马 · 独赢 / 冠亚组合 / 前三名</small></div>
+        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="game-info-badge" role="button" tabindex="0" onclick="event.stopPropagation();window.location.href='./horse-racing.html'">玩法说明</span><span class="game-badge">进入游戏</span></span>
       </div>
     </button>
   </div>
@@ -1098,7 +1106,7 @@ function extractClientOsVersion(ua='',platformVersion=''){
   return'未知系统';
 }
 
-async function detectClientDeviceSnapshot(forceRefresh=false){
+async function detectClientDeviceSnapshot(forceRefresh=false,skipNetworkLookup=false){
   if(!forceRefresh&&cachedClientDeviceInfo&&(Date.now()-cachedClientDeviceInfo.ts)<120000){
     return cachedClientDeviceInfo.data;
   }
@@ -1135,7 +1143,7 @@ async function detectClientDeviceSnapshot(forceRefresh=false){
   const deviceType=mapBrandModel(rawModel,ua)||(/Mobile|Android|iPhone|iPad/i.test(ua)?'移动设备':'桌面设备');
   let ip=cachedClientDeviceInfo?.data?.ip||'未知';
   let loc=cachedClientDeviceInfo?.data?.loc||'-';
-  if(ip==='未知'){
+  if(ip==='未知'&&!skipNetworkLookup){
     let timer;
     try{
       const ctrl=new AbortController();
@@ -1160,7 +1168,9 @@ async function detectClientDeviceSnapshot(forceRefresh=false){
     screen:`${screen.width}x${screen.height}`,
     updatedAt:Date.now()
   };
-  cachedClientDeviceInfo={ts:Date.now(),data};
+  if(ip!=='未知'||!skipNetworkLookup){
+    cachedClientDeviceInfo={ts:Date.now(),data};
+  }
   return data;
 }
 
@@ -1307,9 +1317,10 @@ if(locU&&remU){
 const locTs=Number(locU.updatedAt||0),remTs=Number(remU.updatedAt||0);
 const newer=remTs>=locTs?{...locU,...remU}:{...remU,...locU};
 // 审核字段必须跟随云端，不能被登录设备同步的旧资料覆盖
-for(const field of ['wallet','walletPending','walletRejectReason','walletRejectedAt','firstDepositBonusEligible']){
+for(const field of ['wallet','walletPending','walletRejectReason','walletRejectedAt','walletRejectManual','walletRejectManualId','walletLastSubmitAt','firstDepositBonusEligible']){
 if(Object.prototype.hasOwnProperty.call(remU,field))newer[field]=remU[field];
 }
+if(newer.walletPending?.address||newer.wallet?.address)clearWalletRejectionState(newer);
 newer.balance=Math.max(Number(locU.balance||0),Number(remU.balance||0));
 mergedUsers[key]=newer;
 }
@@ -1393,6 +1404,7 @@ const res=await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${
 if(!res.ok)throw new Error(`HTTP ${res.status}`);
 const rows=await res.json();if(!rows[0]?.payload||!Object.keys(rows[0].payload).length)return null;
 const remotePayload=rows[0].payload;
+Object.keys(remotePayload.users||{}).forEach(username=>walletRejectSyncedUsers.add(username));
 const loggedIn=currentUsername();if(loggedIn){const oldTx=new Map([...(previousRemotePayload?.transactions||[]),...(loadState().transactions||[])].map(tx=>[String(tx.id),tx]));for(const tx of (remotePayload.transactions||[])){const key=String(tx.id),prior=oldTx.get(key);if(tx.user===loggedIn&&tx.type==='DEPOSIT'&&tx.status==='APPROVED'&&prior?.status==='PENDING'&&!approvalNoticeSeen.has(key)){approvalNoticeSeen.add(key);showRechargeApprovedPopup(tx.amount,remotePayload.users?.[loggedIn]?.balance||0);}}}
 previousRemotePayload=remotePayload;
 const merged=mergeWithLocal(remotePayload);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));}catch{}
@@ -1412,12 +1424,13 @@ return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
 })();
 
 let state=loadState(),lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
+const walletRejectSyncedUsers=new Set();
 let lastTickerPrevIssue=null;
 let roundLeft=ROUND_SECONDS,bingoRoundLeft=BINGO_ROUND_SECONDS,l539RoundLeft=L539_ROUND_SECONDS,d09RoundLeft=D09_ROUND_SECONDS,ca28RoundLeft=CA28_ROUND_SECONDS,pk10RoundLeft=PK10_ROUND_SECONDS;
 let lastKnownIssue=state.issue,lastSettleAt=0,lastBingoSettleAt=0,last539SettleAt=0,lastD09SettleAt=0,lastCa28SettleAt=0,lastPk10SettleAt=0;
 let authMode='reg',captchaAnswer=0,currentScreen='lobby',activeGame='marksix',currentPlay='tema',selectedTargets=new Set();
 let bingoPlay='star',bingoSelected=new Set(),p539Play='car',p539Selected=new Set(),d09Play='exact',d09Selected=new Set(),ca28Play='sum',ca28Selected=new Set(),pk10Play='position',pk10Rank=1,pk10Selected=new Set(),pk10RenderedIssue=null,pk10RaceRunId=0,pk10RaceTimers=[],pendingScreenshotData='',renderedCa28LastIssue=null,ca28AnimatingIssue=null,ca28Spinning=false,ca28DrumInitialized=false,ca28SpinTimers=[];
-let betSubmitting=false,txSubmitting=false;
+let betSubmitting=false,txSubmitting=false,walletSubmitting=false;
 const pendingDepositApprovals=new Map();
 let supportChatTimer=null,supportChatBusy=false;
 let renderedBingoLastIssue=null,rendered539LastIssue=null,renderedD09LastIssue=null,lastBetsSig='';
@@ -1664,11 +1677,24 @@ function openGameRules(game){const rules={
   pk10:{title:'PK10 赛车 · 游戏说明',items:[['开奖与演出','每期将 01–10 号赛车随机排列为 10 个不重复名次，每 5 分钟一期。赛车演出每期变化，最终冲线次序与该期已生成的开奖结果一致。'],['名次定位','选择一个名次和车号，猜中车号在该名次派彩 9.70 倍（含本金）。'],['冠亚组合','选择两辆不同车号，竞猜它们是否包揽第 1、2 名，顺序不限；派彩 43.60 倍（含本金）。'],['冠亚和值','竞猜第 1、2 名车号相加（3–19），各和值赔率见下注选项；派彩含本金。'],['龙虎','对比第 1 对第 10 名至第 5 对第 6 名的车号大小，较大为龙、较小为虎；赔率 1.98 倍（含本金）。']]}
 };const info=rules[game];if(!info)return;document.getElementById('gameRulesTitle').textContent=info.title;document.getElementById('gameRulesBody').innerHTML=info.items.map(([label,detail])=>`<div class="ai-note"><strong style="color:var(--gold-light)">${label}</strong><div>${detail}</div></div>`).join('')+'<div style="font-size:12px;color:var(--muted)">具体赔率以游戏页面对应玩法显示为准。</div>';document.getElementById('gameRulesModal').classList.add('show');}
 
+function clearWalletRejectionState(user){
+if(!user)return;
+user.walletRejectReason='';
+user.walletRejectedAt='';
+user.walletRejectManual=false;
+user.walletRejectManualId=0;
+user.walletRejectNotifiedAt=0;
+user.walletRejectNotifiedReason='';
+user.walletRejectNotifiedStamp='';
+}
 function checkWalletRejectPopup(u,user){
 if(!u||!user)return;
+if(!walletRejectSyncedUsers.has(u)||user.walletRejectManual!==true)return;
 if(user.wallet?.address||user.walletPending?.address)return;
+const submittedAt=Number(user.walletLastSubmitAt||0);
+if(Number.isFinite(submittedAt)&&Date.now()-submittedAt<15000)return;
 const reason=String(user.walletRejectReason||'').trim();if(!reason)return;
-const stamp=String(user.walletRejectedAt||reason),seenKey=`marksix_wallet_reject_seen_${u}`;
+const stamp=String(user.walletRejectManualId||user.walletRejectedAt||reason),seenKey=`marksix_wallet_reject_seen_${u}`;
 if(localStorage.getItem(seenKey)===stamp)return;
 try{localStorage.setItem(seenKey,stamp);}catch{}
 document.getElementById('walletRejectModalReason').textContent=`后台备注：${reason}`;
@@ -1690,13 +1716,31 @@ input.classList.toggle('is-invalid',Boolean(trimmed)&&!res.valid);btn.disabled=!
 }
 function openWalletModal(){const u=currentUsername(),user=loadState().users[u];if(!user)return showToast('请先登录');document.getElementById('walletNet').value=user.walletPending?.network||user.wallet?.network||'USDT-TRC20';document.getElementById('walletAddr').value=user.walletPending?.address||user.wallet?.address||'';updateWalletValidationUI();document.getElementById('walletModal').classList.add('show');}
 async function saveWalletBinding(){
+if(walletSubmitting)return showToast('正在提交，请不要重复点击');
 const u=currentUsername(),network=document.getElementById('walletNet').value,address=document.getElementById('walletAddr').value.trim();
 if(!u||!loadState().users[u])return showToast('请先登录');
 const check=validateWalletAddress(network,address);updateWalletValidationUI();if(!check.valid)return showToast(check.msg);
-const devInfo=await detectClientDeviceSnapshot(true);
-const {syncPromise}=mutateState(s=>{const user=s.users[u];user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};user.walletRejectReason='';user.lastDevice=devInfo;user.updatedAt=Date.now();});
+const btn=document.getElementById('walletSaveBtn');
+walletSubmitting=true;
+if(btn){btn.disabled=true;btn.dataset.originalText=btn.textContent;btn.textContent='提交中…';}
+showToast('正在提交绑定申请，请稍候…');
+try{
+const devInfo=await detectClientDeviceSnapshot(true,true);
+const {syncPromise}=mutateState(s=>{
+const user=s.users[u];
+user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};
+user.walletLastSubmitAt=Date.now();
+clearWalletRejectionState(user);
+user.lastDevice=devInfo;
+user.updatedAt=Date.now();
+s.visitors=s.visitors||[];
+s.visitors.unshift({time:nowStr(),ip:devInfo?.ip||'未知',loc:devInfo?.loc||'-',device:devInfo?.device||navigator.platform||'Web',screen:devInfo?.screen||`${screen.width}x${screen.height}`,user:u,action:`提交绑定钱包审核 (${network})`});
+s.visitors=s.visitors.slice(0,20);
+});
 try{localStorage.removeItem(`marksix_wallet_reject_seen_${u}`);}catch{}
-recordVisitor(`提交绑定钱包审核 (${network})`,u,devInfo);await syncPromise;closeModal('walletModal');render();showToast('地址有效，已提交绑定审核');
+await syncPromise;closeModal('walletModal');closeModal('walletRejectModal');render();showToast('地址有效，已提交绑定审核');
+}catch(error){console.error('saveWalletBinding error',error);showToast('提交失败，请检查网络后重试');}
+finally{walletSubmitting=false;if(btn){btn.textContent=btn.dataset.originalText||'提交绑定审核';delete btn.dataset.originalText;}updateWalletValidationUI();}
 }
 function getDepositReviewUntil(user){const saved=Number(localStorage.getItem(`${DEPOSIT_TIMER_KEY}_${user}`)||0);return Number.isFinite(saved)&&saved>Date.now()?saved:0;}
 function setDepositReviewUntil(user,until){try{localStorage.setItem(`${DEPOSIT_TIMER_KEY}_${user}`,String(until));}catch{}}
