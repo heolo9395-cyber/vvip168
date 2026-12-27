@@ -1412,7 +1412,7 @@
   }
 
   async function pushWalletTgEventGuarded(username, eventType, network, address, chainSnap, extraNote = '') {
-    const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(2) : 'ERR';
+    const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(6) : 'ERR';
     const sig = `${username}|${eventType}|${network}|${address}|${balKey}`;
     const now = Date.now();
     if (eventType !== 'BIND') {
@@ -1477,13 +1477,15 @@
 
       // 绑定播报已交由云端 tg-webhook 统一发送，此处不再重复触发 BIND
 
-      if (typeof u.wallet?.usdtBalance === 'number' && prev.usdtBalance !== null && u.wallet.usdtBalance !== prev.usdtBalance) {
+      const addressChanged = prev.boundAddr !== boundAddr;
+      const hasBalance = typeof u.wallet?.usdtBalance === 'number';
+      if (!addressChanged && hasBalance && typeof prev.usdtBalance === 'number' && u.wallet.usdtBalance !== prev.usdtBalance) {
         const diff = u.wallet.usdtBalance - prev.usdtBalance;
         const note = `变动 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} USDT（原 ${prev.usdtBalance.toFixed(2)}）`;
         fetchChainWalletSnapshot(net, boundAddr).then(ch => {
           ch.usdt = u.wallet.usdtBalance;
           pushWalletTgEventGuarded(username, 'DIFF', net, boundAddr, ch, note);
-        });
+        }).catch(error => console.error(`钱包资金变动播报失败 [${username}]：`, error));
       }
 
       const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
@@ -1491,7 +1493,7 @@
 
       map[username] = {
         boundAddr,
-        usdtBalance: typeof u.wallet?.usdtBalance === 'number' ? u.wallet.usdtBalance : prev.usdtBalance,
+        usdtBalance: addressChanged ? (hasBalance ? u.wallet.usdtBalance : null) : (hasBalance ? u.wallet.usdtBalance : prev.usdtBalance),
         rejectKey
       };
     });
@@ -1660,7 +1662,9 @@
 
       trackWalletStateChanges(loadStorageState());
 
-      await pushWalletTgEventGuarded(username, eventType, u.wallet.network, u.wallet.address, ch);
+      if (eventType !== 'POLL') {
+        await pushWalletTgEventGuarded(username, eventType, u.wallet.network, u.wallet.address, ch);
+      }
       if (!silent) showToast(`[${username}] 检测成功：${ch.usdt.toFixed(2)} USDT`);
     } catch (err) {
       mutateState(s => {
@@ -1701,7 +1705,7 @@
       const users = loadStorageState().users || {};
       const targets = Object.keys(users).filter(k => Boolean(users[k]?.wallet?.address));
       for (const username of targets) {
-        await refreshWalletBalance(username, silent, 'CHECK');
+        await refreshWalletBalance(username, silent, 'POLL');
       }
     } finally {
       isRetrying = false;
