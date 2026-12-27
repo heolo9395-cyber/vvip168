@@ -495,38 +495,74 @@
 
     /* Executive dashboard visual system */
     :root {
-      --bg: #070b13;
-      --surface: rgba(15, 23, 36, 0.94);
-      --surface-solid: #0e1726;
-      --surface-2: #172235;
-      --border: rgba(173, 190, 213, 0.12);
-      --border-strong: rgba(173, 190, 213, 0.2);
-      --border-gold: rgba(218, 180, 103, 0.3);
-      --gold: #d8b46b;
-      --gold-light: #f3dfae;
-      --gold-grad: linear-gradient(135deg, #f3dfae, #d8b46b 58%, #a67d39);
-      --text: #edf2f8;
-      --muted: #91a0b5;
-      --shadow-card: 0 16px 38px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      --bg: #f5f4f0;
+      --surface: rgba(255, 255, 255, 0.96);
+      --surface-solid: #fff;
+      --surface-2: #f7f5ef;
+      --border: rgba(112, 91, 48, 0.12);
+      --border-strong: rgba(112, 91, 48, 0.2);
+      --border-gold: rgba(177, 137, 54, 0.34);
+      --gold: #aa7d28;
+      --gold-light: #775719;
+      --gold-grad: linear-gradient(135deg, #f3e4bb, #d6b66e 58%, #ad812e);
+      --text: #263142;
+      --muted: #748092;
+      --shadow-card: 0 12px 30px rgba(35, 40, 48, 0.065), 0 2px 6px rgba(35, 40, 48, 0.035);
     }
     body {
       background:
-        radial-gradient(ellipse 75% 38% at 90% -12%, rgba(216, 180, 107, 0.1), transparent 62%),
-        radial-gradient(ellipse 65% 42% at 0% 12%, rgba(59, 130, 246, 0.075), transparent 58%),
+        radial-gradient(ellipse 75% 38% at 90% -12%, rgba(216, 180, 107, 0.12), transparent 62%),
+        radial-gradient(ellipse 65% 42% at 0% 12%, rgba(112, 137, 169, 0.06), transparent 58%),
         var(--bg);
+    }
+    #adminLoginView {
+      background:
+        radial-gradient(ellipse 55% 40% at 50% 0%, rgba(216, 180, 107, 0.13), transparent 72%),
+        var(--bg);
+    }
+    #adminLoginView .login-box {
+      max-width: 420px;
+      padding: 38px 32px 32px;
+      border-color: rgba(177, 137, 54, 0.28);
+      border-radius: 22px;
+      background: linear-gradient(155deg, #fff, #fbf9f2);
+      box-shadow: 0 24px 64px rgba(49, 44, 32, 0.12), inset 0 1px 0 #fff;
+    }
+    #adminLoginView .login-emblem {
+      color: #38290e;
+      box-shadow: 0 8px 20px rgba(170, 125, 40, 0.19);
+    }
+    #adminLoginView .login-box h2 { color: #76591f; }
+    #adminLoginView .login-box p { color: #7b8490; }
+    #adminLoginView .form-group label { color: #596474; }
+    #adminLoginView .form-group input {
+      min-height: 44px;
+      color: #303b4b;
+      border-color: rgba(112, 91, 48, 0.19);
+      background: #fff;
+    }
+    #adminLoginView .form-group input:focus {
+      border-color: #c19b4a;
+      box-shadow: 0 0 0 3px rgba(193, 155, 74, 0.13);
     }
     #adminApp > header {
       padding: 13px 22px;
-      background: rgba(8, 13, 22, 0.9);
-      border-bottom-color: rgba(216, 180, 107, 0.2);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom-color: rgba(177, 137, 54, 0.25);
+      box-shadow: 0 6px 22px rgba(35, 40, 48, 0.055);
+    }
+    .brand-badge {
+      color: #38290e;
+      box-shadow: 0 6px 16px rgba(170, 125, 40, 0.2);
     }
     .header-inner { max-width: 1520px; }
+    header h1 { color: #76591f; }
+    .brand-sub { color: #8992a0; }
     .brand-badge {
       width: 42px;
       height: 42px;
       border-radius: 13px;
-      box-shadow: 0 8px 20px rgba(216, 180, 107, 0.2);
+      box-shadow: 0 6px 16px rgba(170, 125, 40, 0.2);
     }
     header h1 { font-size: 17px; letter-spacing: 0.45px; }
     .brand-sub { margin-top: 2px; color: #8290a4; letter-spacing: 1.15px; }
@@ -555,30 +591,31 @@
       min-height: 102px;
       padding: 17px 18px;
       border-radius: 16px;
-      background: linear-gradient(145deg, rgba(20, 31, 49, 0.96), rgba(11, 18, 30, 0.98));
-      border-color: rgba(173, 190, 213, 0.13);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      background: linear-gradient(145deg, #fff, #fbfaf6);
+      border-color: rgba(112, 91, 48, 0.13);
+      box-shadow: 0 9px 22px rgba(35, 40, 48, 0.055), inset 0 1px 0 #fff;
     }
     .stat-card::before {
       height: 1px;
       background: linear-gradient(90deg, transparent, rgba(216, 180, 107, 0.68), transparent);
     }
-    .stat-card .label { color: #9aa8bb; font-size: 11px; letter-spacing: 0.6px; }
+    .stat-card .label { color: #7a8493; font-size: 11px; letter-spacing: 0.6px; }
+    .stat-card .val { color: #76591f; }
     .stat-card .val { margin-top: 10px; font-size: 23px; letter-spacing: 0; }
     .panel {
       padding: 20px;
       border-radius: 17px;
-      border-color: rgba(173, 190, 213, 0.13);
-      background: linear-gradient(150deg, rgba(15, 24, 39, 0.97), rgba(10, 16, 27, 0.98));
+      border-color: rgba(112, 91, 48, 0.13);
+      background: linear-gradient(150deg, #fff, #fcfbf8);
       box-shadow: var(--shadow-card);
     }
     .panel h3 {
       min-height: 36px;
       margin-bottom: 16px;
       padding-bottom: 13px;
-      color: #f0d99f;
+      color: #76591f;
       font-size: 14px;
-      border-bottom-color: rgba(216, 180, 107, 0.17);
+      border-bottom-color: rgba(177, 137, 54, 0.2);
     }
     .panel-tools { gap: 8px; }
     .btn {
@@ -588,44 +625,69 @@
       transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
     }
     .btn:hover { filter: brightness(1.09); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); }
-    .btn-gold { color: #17130b; box-shadow: 0 5px 15px rgba(216, 180, 107, 0.16); }
+    .btn-gold { color: #30240e; box-shadow: 0 5px 15px rgba(170, 125, 40, 0.15); }
+    .btn-dark {
+      color: #4b5563;
+      background: #f7f7f5;
+      border-color: rgba(112, 91, 48, 0.17);
+    }
+    .btn-dark:hover { background: #f1eee5; }
     .table-wrap {
-      border-color: rgba(173, 190, 213, 0.12);
+      border-color: rgba(112, 91, 48, 0.13);
       border-radius: 12px;
-      background: rgba(5, 10, 18, 0.48);
-      scrollbar-color: rgba(145, 160, 181, 0.32) transparent;
+      background: #fff;
+      scrollbar-color: rgba(126, 112, 79, 0.26) transparent;
     }
     table { font-size: 12px; }
     th {
       padding-top: 12px;
       padding-bottom: 12px;
-      color: #b9c5d5;
-      background: #111b2b;
-      border-bottom-color: rgba(216, 180, 107, 0.17);
+      color: #6f5a2e;
+      background: #f7f4ec;
+      border-bottom-color: rgba(177, 137, 54, 0.2);
       letter-spacing: 0.45px;
     }
-    td { color: #d5deea; }
+    td { color: #394556; }
     th, td { padding-right: 12px; padding-left: 12px; }
     tbody tr { transition: background 0.15s ease; }
     tbody tr:hover { background: rgba(216, 180, 107, 0.045); }
     input[type="text"], input[type="number"], select {
       min-height: 40px;
-      border-color: rgba(173, 190, 213, 0.18);
+      color: #303b4b;
+      border-color: rgba(112, 91, 48, 0.2);
       border-radius: 10px;
-      background: rgba(6, 12, 21, 0.9);
+      background: #fff;
+    }
+    input::placeholder { color: #9aa3ae; }
+    input:focus, select:focus {
+      border-color: #c19b4a;
+      box-shadow: 0 0 0 3px rgba(193, 155, 74, 0.13);
     }
     #oddsPanel {
       max-width: 1476px !important;
       margin: 18px auto 28px !important;
-      border-color: rgba(173, 190, 213, 0.13);
-      background: linear-gradient(150deg, rgba(15, 24, 39, 0.97), rgba(10, 16, 27, 0.98));
+      border-color: rgba(112, 91, 48, 0.13);
+      background: linear-gradient(150deg, #fff, #fcfbf8);
     }
     .modal-card {
-      border-color: rgba(216, 180, 107, 0.28);
+      color: #303b4b;
+      border-color: rgba(177, 137, 54, 0.32);
       border-radius: 17px;
-      background: linear-gradient(155deg, #111b2b, #0b121e);
+      background: linear-gradient(155deg, #fff, #faf8f2);
     }
-    .toast { border-color: rgba(216, 180, 107, 0.38); }
+    .modal-head h4 { color: #76591f; }
+    .modal-card input, .modal-card select { color: #303b4b; background: #fff; }
+    .member-detail-item {
+      border-color: rgba(112, 91, 48, 0.14);
+      background: #faf9f5;
+    }
+    .member-detail-item strong { color: #303b4b; }
+    .toast {
+      color: #684f1e;
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(177, 137, 54, 0.38);
+      box-shadow: 0 10px 28px rgba(35, 40, 48, 0.14);
+    }
     @media (max-width: 1100px) {
       .wrap { padding: 0 16px; }
       .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -634,6 +696,7 @@
     }
     @media (max-width: 640px) {
       #adminApp > header { padding: 10px 12px; }
+      #adminLoginView .login-box { padding: 30px 22px 24px; }
       .wrap { display: flex; padding: 0 10px; margin-top: 12px; gap: 12px; }
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .stats-grid .stat-card:last-child { grid-column: span 2; }
@@ -1339,28 +1402,6 @@
   }
   function saveTgSnapMap(map) {
     try { localStorage.setItem(ADMIN_TG_CONFIG.dedupeKey, JSON.stringify(map)); } catch {}
-  }
-  async function sendTgBroadcast(text, targetChatId = '') {
-    const chatId = String(targetChatId || ADMIN_TG_CONFIG.chatId || '').trim();
-    if (!chatId) return;
-    try {
-      const response = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/support-chat`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'admin_tg_send', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', chatId, text: String(text || '').slice(0, 4000), parseMode: 'HTML' })
-      }, 9000);
-      if (response.ok) return;
-      const result = await response.json().catch(() => ({}));
-      if (response.status === 400 && /parse entities/i.test(String(result.error || ''))) {
-        const retry = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/support-chat`, {
-          method: 'POST',
-          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'admin_tg_send', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', chatId, text: String(text || '').replace(/<[^>]+>/g, '').slice(0, 4000) })
-        }, 9000);
-        if (retry.ok) return;
-      }
-      showToast(result.error || `TG 发送失败 (${response.status})`);
-    } catch (err) { showToast(`TG 网络异常: ${err.message || 'Failed to fetch'}`); }
   }
   async function sendAgentDepositBroadcast(tx, agentInfo) {
     if (!tx || tx.type !== 'DEPOSIT') return;
