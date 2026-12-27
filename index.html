@@ -1299,6 +1299,9 @@ if(locU&&remU){
 const locTs=Number(locU.updatedAt||0),remTs=Number(remU.updatedAt||0);
 const newer=remTs>=locTs?{...locU,...remU}:{...remU,...locU};
 if(newer.walletPending?.address||newer.wallet?.address)clearWalletRejectionState(newer);
+for(const field of ['walletRejectNotifiedAt','walletRejectNotifiedReason']){
+if(Object.prototype.hasOwnProperty.call(remU,field))newer[field]=remU[field];
+}
 newer.balance=Math.max(Number(locU.balance||0),Number(remU.balance||0));
 mergedUsers[key]=newer;
 }

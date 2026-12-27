@@ -1012,7 +1012,11 @@
         continue;
       }
       const locTs = Number(locU?.updatedAt || 0);
-      merged[k] = remTs >= locTs ? { ...locU, ...remU } : { ...remU, ...locU };
+      const mergedUser = remTs >= locTs ? { ...locU, ...remU } : { ...remU, ...locU };
+      for (const field of ['walletRejectNotifiedAt', 'walletRejectNotifiedReason']) {
+        if (Object.prototype.hasOwnProperty.call(remU || {}, field)) mergedUser[field] = remU[field];
+      }
+      merged[k] = mergedUser;
     }
     return merged;
   }
@@ -1628,7 +1632,7 @@
     saveTgSnapMap(map);
   }
 
-  function ensureRoundClock() {
+  function ensureRoundClock(syncCloud = true) {
     state = loadStorageState();
     let dirty = false;
     const now = Date.now();
@@ -1644,7 +1648,7 @@
     check('l539Round', L539_ROUND_SECONDS);
     check('d09Round', D09_ROUND_SECONDS);
     check('ca28Round', CA28_ROUND_SECONDS);
-    if (dirty) saveState();
+    if (dirty) saveState(syncCloud);
   }
 
   function formatCountdown(totalSeconds) {
@@ -1664,7 +1668,7 @@
   }
 
   function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
-  function saveState() { state.bets = normalizeBetIds(state.bets); const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); return LotteryCloud.push(state); }
+  function saveState(syncCloud = true) { state.bets = normalizeBetIds(state.bets); const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); return syncCloud ? LotteryCloud.push(state) : Promise.resolve(true); }
   function mutateState(mutator, trackTg = true) {
     state = loadStorageState();
     const res = mutator(state);
@@ -2204,8 +2208,8 @@
   // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
     setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 1000);
 
-  if (!localStorage.getItem(STORAGE_KEY)) saveState();
-  ensureRoundClock();
+  if (!localStorage.getItem(STORAGE_KEY)) saveState(false);
+  ensureRoundClock(false);
   setInterval(updateAdminCountdown, 250);
   if (sessionStorage.getItem('marksix_admin_logged') === '1') {
     document.getElementById('adminLoginView').style.display = 'none';
