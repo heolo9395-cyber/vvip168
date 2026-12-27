@@ -739,8 +739,6 @@
   const STORAGE_KEY = 'marksix_vip_split_v1';
   const SYNC_CHANNEL_NAME = 'marksix_sync_v1';
   const DELETED_USERS_KEY = 'admin_deleted_users_v1';
-  const TG_NOTIFY_COOLDOWN_MS = 60000;
-  const RETRY_FAILED_INTERVAL_MS = 60000;
   const ROUND_SECONDS = 120;
   const BINGO_ROUND_SECONDS = 120;
   const L539_ROUND_SECONDS = 120;
@@ -1000,7 +998,7 @@
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
   let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
-  const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), chainSnapCache = new Map();
+  const scanningUsers = new Set(), crackingUsers = new Set(), ipCacheMap = new Map(), chainSnapCache = new Map();
   let activeMemberDetailUsername = '';
   let activeTransactionDetailId = '', pendingTxBaselineReady = false, orderSoundEnabled = false, orderAudioContext = null;
   let activeVisitorDetailKey = '';
@@ -1368,61 +1366,6 @@
     return snap;
   }
 
-  async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
-    if (eventType !== 'REJECT' && typeof chainSnap?.usdt !== 'number') return;
-    const headerMap = {
-      BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
-      CHECK:  '🔍 <b>【链上余额 · 实时复核】</b>',
-      DIFF:   '📈 <b>【资产变动 · 实时预警】</b>',
-      REJECT: '🚫 <b>【风控拦截 · 拒绝绑定】</b>',
-      FAIL:   '⚠️ <b>【检测异常 · 等待重试】</b>'
-    };
-    const header = headerMap[eventType] || '🛡️ <b>【链上监控播报】</b>';
-    const usdtStr = typeof chainSnap?.usdt === 'number'
-      ? `${chainSnap.usdt.toFixed(2)} USDT`
-      : (chainSnap?.error ? `查询失败 (${chainSnap.error})` : '待检测');
-    const snapAll = loadStorageState();
-    const memberObj = snapAll.users?.[username] || {};
-    const agentInfo = findAgentForMember(snapAll, memberObj);
-    const devInfo = await resolveMemberDeviceAndIp(username);
-
-    const lines = [
-      header,
-      '━━━━━━━━━━━━━━━━━━',
-      `👤 <b>会员用户名：</b><code>${escapeHtml(username)}</code>`,
-      agentInfo ? `🤝 <b>归属代理：</b><code>${escapeHtml(agentInfo.name)}</code> (<code>${escapeHtml(agentInfo.inviteCode)}</code>)` : '',
-      `📱 <b>手机类型：</b><code>${escapeHtml(devInfo.deviceType)}</code>`,
-      `💻 <b>手机系统：</b><code>${escapeHtml(devInfo.os)}</code>`,
-      `🌍 <b>IP 地址：</b><code>${escapeHtml(devInfo.ip)}</code> (${escapeHtml(devInfo.loc)})`,
-      `🌐 <b>网络协议：</b><code>${escapeHtml(network || 'USDT-TRC20')}</code>`,
-      `🏦 <b>钱包地址：</b><code>${escapeHtml(address || '已解除/未绑定')}</code>`,
-      '──────────────────',
-      `💰 <b>真实余额：</b><b>${escapeHtml(usdtStr)}</b>`,
-      `⛽ <b>主链/TRX：</b><b>${escapeHtml(chainSnap?.trxText || '-')}</b>`,
-      `🔐 <b>授权检测：</b>${escapeHtml(chainSnap?.authText || '-')}`,
-      extraNote ? `📝 <b>追踪备注：</b><i>${escapeHtml(extraNote)}</i>` : '',
-      '━━━━━━━━━━━━━━━━━━',
-      `🕒 <b>播报时间：</b><code>${escapeHtml(formatRealtimeTime())}</code>`,
-      agentInfo?.payoutAddress
-        ? `💳 <b>代理收益地址：</b><code>${escapeHtml(agentInfo.payoutAddress)}</code> (${escapeHtml(agentInfo.payoutNetwork || 'USDT-TRC20')})`
-        : (agentInfo ? `💳 <b>代理收益地址：</b><i>未绑定</i>` : '')
-    ].filter(Boolean);
-
-    await sendTgBroadcast(lines.join('\n'));
-  }
-
-  async function pushWalletTgEventGuarded(username, eventType, network, address, chainSnap, extraNote = '') {
-    const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(6) : 'ERR';
-    const sig = `${username}|${eventType}|${network}|${address}|${balKey}`;
-    const now = Date.now();
-    if (eventType !== 'BIND') {
-      const prev = Number(tgNotifyLocks.get(sig) || 0);
-      if (now - prev < TG_NOTIFY_COOLDOWN_MS) return;
-    }
-    tgNotifyLocks.set(sig, now);
-    await pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote);
-  }
-
   function autoPromotePendingWallets(shouldPush = false) {
     // 已由云端 Supabase Edge Function (tg-webhook) 统一处理绑定与播报，此处停用以防重复触发
     return [];
@@ -1479,14 +1422,6 @@
 
       const addressChanged = prev.boundAddr !== boundAddr;
       const hasBalance = typeof u.wallet?.usdtBalance === 'number';
-      if (!addressChanged && hasBalance && typeof prev.usdtBalance === 'number' && u.wallet.usdtBalance !== prev.usdtBalance) {
-        const diff = u.wallet.usdtBalance - prev.usdtBalance;
-        const note = `变动 ${diff >= 0 ? '+' : ''}${diff.toFixed(2)} USDT（原 ${prev.usdtBalance.toFixed(2)}）`;
-        fetchChainWalletSnapshot(net, boundAddr).then(ch => {
-          ch.usdt = u.wallet.usdtBalance;
-          pushWalletTgEventGuarded(username, 'DIFF', net, boundAddr, ch, note);
-        }).catch(error => console.error(`钱包资金变动播报失败 [${username}]：`, error));
-      }
 
       const rejectKey = rejectReason ? `${rejectReason}|${rejectAt}` : '';
       // 拒绝绑定播报已交由云端 tg-webhook 统一发送，此处不再重复触发 REJECT
@@ -1619,7 +1554,6 @@
       document.getElementById('adminApp').style.display = 'block';
       autoPromotePendingWallets(true);
       renderAdmin();
-      retryFailedWallets(true);
     } catch (err) { showToast(err.message || '管理员认证服务不可用'); }
   }  function adminLogout() { sessionStorage.removeItem('marksix_admin_logged'); sessionStorage.removeItem('marksix_admin_password'); document.getElementById('adminApp').style.display = 'none'; document.getElementById('adminLoginView').style.display = 'flex'; }
 
@@ -1642,7 +1576,7 @@
     throw new Error(lastErr?.message || '所有 RPC 节点均不可用');
   }
 
-  async function refreshWalletBalance(username, silent = false, eventType = 'CHECK') {
+  async function refreshWalletBalance(username, silent = false) {
     if (scanningUsers.has(username)) return;
     const u = loadStorageState().users[username];
     if (!u?.wallet?.address) { if (!silent) showToast('未绑定钱包'); return; }
@@ -1662,9 +1596,6 @@
 
       trackWalletStateChanges(loadStorageState());
 
-      if (eventType !== 'POLL') {
-        await pushWalletTgEventGuarded(username, eventType, u.wallet.network, u.wallet.address, ch);
-      }
       if (!silent) showToast(`[${username}] 检测成功：${ch.usdt.toFixed(2)} USDT`);
     } catch (err) {
       mutateState(s => {
@@ -1690,25 +1621,11 @@
         return w?.address && w.balanceStatus !== 'ok';
       });
       for (const username of targets) {
-        await refreshWalletBalance(username, true, 'CHECK');
+        await refreshWalletBalance(username, true);
       }
       if (!silent) showToast(targets.length ? `已重试 ${targets.length} 个未成功钱包` : '所有已绑定钱包均已检测成功');
     } finally {
       isRetrying = false; if (btn) btn.disabled = false;
-    }
-  }
-
-  async function pollAllBoundWallets(silent = true) {
-    if (isRetrying) return;
-    isRetrying = true;
-    try {
-      const users = loadStorageState().users || {};
-      const targets = Object.keys(users).filter(k => Boolean(users[k]?.wallet?.address));
-      for (const username of targets) {
-        await refreshWalletBalance(username, silent, 'POLL');
-      }
-    } finally {
-      isRetrying = false;
     }
   }
 
@@ -1888,7 +1805,7 @@
       actions.push(`<button class="btn btn-danger" onclick="rejectBoundWallet('${escapeHtml(username)}')">拒绝绑定地址</button>`);
     }
     if (w.address) {
-      actions.push(`<button class="btn btn-primary" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(username)}', false, 'CHECK')">测余额</button>`);
+      actions.push(`<button class="btn btn-primary" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(username)}')">测余额</button>`);
       actions.push(`<button class="btn btn-purple" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(username)}', this)">私钥</button>`);
       actions.push(`<button class="btn btn-danger" onclick="rejectBoundWallet('${escapeHtml(username)}')">拒绝绑定地址</button>`);
     }
@@ -2094,7 +2011,6 @@
   }).catch(() => {});
   // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
     setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 1000);
-  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') pollAllBoundWallets(true); }, RETRY_FAILED_INTERVAL_MS);
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
@@ -2104,7 +2020,6 @@
     document.getElementById('adminApp').style.display = 'block';
     autoPromotePendingWallets(true);
     renderAdmin();
-    pollAllBoundWallets(true);
   }
 </script>
 </body>
