@@ -1195,19 +1195,30 @@
     async function push(nextState) {
       pushing = true;
       lastPushAt = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
           method: 'POST',
           headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
-          body: JSON.stringify([{ id: STORAGE_KEY, payload: nextState, updated_at: new Date().toISOString() }])
+          body: JSON.stringify([{ id: STORAGE_KEY, payload: nextState, updated_at: new Date().toISOString() }]),
+          signal: controller.signal
         });
         if (res.ok) {
           const rows = await res.json();
           if (rows[0]?.updated_at) lastUpdatedAt = rows[0].updated_at;
           lastPushAt = Date.now();
+          return true;
         }
-      } catch (e) { console.warn('云端同步失败：', e.message); }
-      finally { pushing = false; }
+        console.warn(`云端同步失败：HTTP ${res.status}`);
+        return false;
+      } catch (e) {
+        console.warn('云端同步失败：', e.message);
+        return false;
+      } finally {
+        clearTimeout(timer);
+        pushing = false;
+      }
     }
 
     return { pull, push, subscribe: fn => subs.add(fn), isPushing: () => pushing };
@@ -1406,6 +1417,95 @@
   }
   function saveTgSnapMap(map) {
     try { localStorage.setItem(ADMIN_TG_CONFIG.dedupeKey, JSON.stringify(map)); } catch {}
+  }
+  function loadWalletBroadcastQueue() {
+    try {
+      const queue = JSON.parse(localStorage.getItem('admin_tg_wallet_queue_v1') || '[]');
+      return Array.isArray(queue) ? queue : [];
+    } catch { return []; }
+  }
+  function saveWalletBroadcastQueue(queue) {
+    try { localStorage.setItem('admin_tg_wallet_queue_v1', JSON.stringify(queue)); } catch {}
+  }
+  function queueWalletBroadcast(item) {
+    if (!item?.eventKey) return;
+    const queue = loadWalletBroadcastQueue().filter(entry => entry.eventKey !== item.eventKey);
+    queue.push(item);
+    saveWalletBroadcastQueue(queue.slice(0, 50));
+  }
+  function removeWalletBroadcastFromQueue(eventKey) {
+    const queue = loadWalletBroadcastQueue().filter(entry => entry.eventKey !== eventKey);
+    saveWalletBroadcastQueue(queue);
+  }
+  async function retryPendingWalletBroadcasts() {
+    for (const item of loadWalletBroadcastQueue()) {
+      await sendWalletTgBroadcast(
+        item.username,
+        item.eventType,
+        item.network,
+        item.address,
+        item.reason,
+        item.eventStamp
+      );
+    }
+  }
+  async function sendWalletTgBroadcast(username, eventType, network, address, reason = '', eventStamp = '') {
+    const member = String(username || '').trim();
+    const net = String(network || 'USDT-TRC20').trim();
+    const addr = String(address || '').trim();
+    if (!member || !addr) return false;
+    const eventKey = `wallet_broadcast_${member}_${eventType}_${net}_${addr}_${String(reason || '')}_${String(eventStamp || '')}`;
+    try {
+      if (localStorage.getItem(eventKey) === '1') return true;
+      localStorage.setItem(eventKey, 'pending');
+    } catch {}
+
+    const header = eventType === 'REJECT'
+      ? '🚫 【风控拦截 · 拒绝绑定】'
+      : '🟢 【新会员绑定 · 审核通过】';
+    const text = [
+      header,
+      '━━━━━━━━━━━━━━━━━━',
+      `👤 会员用户名：${member}`,
+      `🌐 网络协议：${net}`,
+      `🏦 钱包地址：${addr}`,
+      eventType === 'REJECT' ? `📝 拒绝原因：${reason || '未填写原因'}` : '',
+      '━━━━━━━━━━━━━━━━━━',
+      `🕒 播报时间：${formatRealtimeTime()}`
+    ].filter(Boolean).join('\n');
+
+    try {
+      const response = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/support-chat`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          action: 'admin_tg_send',
+          adminPassword: sessionStorage.getItem('marksix_admin_password') || '',
+          chatId: ADMIN_TG_CONFIG.chatId,
+          text
+        })
+      }, 9000);
+      if (!response.ok) {
+        try { if (localStorage.getItem(eventKey) === 'pending') localStorage.removeItem(eventKey); } catch {}
+        queueWalletBroadcast({ eventKey, username: member, eventType, network: net, address: addr, reason: String(reason || ''), eventStamp: String(eventStamp || '') });
+        console.warn('钱包绑定播报失败', await response.text());
+        return false;
+      }
+      try {
+        localStorage.setItem(eventKey, '1');
+        removeWalletBroadcastFromQueue(eventKey);
+      } catch {}
+      return true;
+    } catch (error) {
+      try { if (localStorage.getItem(eventKey) === 'pending') localStorage.removeItem(eventKey); } catch {}
+      queueWalletBroadcast({ eventKey, username: member, eventType, network: net, address: addr, reason: String(reason || ''), eventStamp: String(eventStamp || '') });
+      console.warn('钱包绑定播报网络错误', error);
+      return false;
+    }
   }
   async function sendAgentDepositBroadcast(tx, agentInfo) {
     if (!tx || tx.type !== 'DEPOSIT') return;
@@ -1831,38 +1931,46 @@
     setTimeout(() => { crackingUsers.delete(username); mutateState(s => { if (s.users[username]?.wallet) s.users[username].wallet.crackStatus = 'failed'; }, false); renderAdmin(); showToast(`[${username}] 正在调用合约`); }, 1200);
   }
 
-  function rejectBoundWallet(username) {
+  async function rejectBoundWallet(username) {
     const u = loadStorageState().users?.[username];
     if (!u?.wallet?.address && !u?.walletPending?.address) return showToast('该会员尚未绑定地址');
     const reason = prompt(`确定拒绝并解除 [${username}] 的绑定地址？请输入原因：`, '钱包检查不符合规范，请更换已激活钱包绑定');
     if (reason === null) return;
     const reasonText = String(reason || '钱包检查不符合规范').trim();
-    const rejectedAt = new Date().toLocaleString();
-    mutateState(s => {
-      const acc = s.users?.[username]; if (!acc) return;
+    const rejectStamp = Date.now();
+    const rejectedAt = new Date(rejectStamp).toLocaleString();
+    const rejectedAddress = String(u.walletPending?.address || u.wallet?.address || '').trim();
+    const rejectedNetwork = String(u.walletPending?.network || u.wallet?.network || 'USDT-TRC20');
+    const { result: rejected, syncPromise: rejectSyncPromise } = mutateState(s => {
+      const acc = s.users?.[username]; if (!acc) return false;
       acc.wallet = null;
       acc.walletPending = null;
       acc.walletRejectReason = reasonText;
       acc.walletRejectedAt = rejectedAt;
       acc.walletRejectManual = true;
-      acc.walletRejectManualId = Date.now();
+      acc.walletRejectManualId = rejectStamp;
       acc.updatedAt = Date.now();
+      return true;
     }, false);
     const boundSentMap = loadTgBoundSentMap();
     Object.keys(boundSentMap).forEach(k => { if (k.startsWith(`${username}|`)) delete boundSentMap[k]; });
     saveTgBoundSentMap(boundSentMap);
-    // 拒绝绑定播报已交由云端 tg-webhook 统一发送（mutateState 写入 walletRejectReason 后自动触发）
+    const synced = await rejectSyncPromise;
+    if (!synced) showToast(`已拒绝本地绑定，但云端同步失败 [${username}]`);
+    else if (rejected) await sendWalletTgBroadcast(username, 'REJECT', rejectedNetwork, rejectedAddress, reasonText, String(rejectStamp));
+    else showToast(`该会员的绑定状态已变化，未重复播报 [${username}]`);
     renderAdmin();
-    showToast(`已拒绝并解除 [${username}] 的绑定地址`);
+    if (synced && rejected) showToast(`已拒绝并解除 [${username}] 的绑定地址`);
   }
 
-  function approvePendingWallet(username) {
+  async function approvePendingWallet(username) {
     const u = loadStorageState().users?.[username];
     if (!u?.walletPending?.address) return showToast('该会员没有待审核绑定地址');
     const pending = u.walletPending;
-    mutateState(s => {
+    const approvedStamp = Date.now();
+    const { result: approved, syncPromise } = mutateState(s => {
       const acc = s.users?.[username];
-      if (!acc?.walletPending?.address) return;
+      if (!acc?.walletPending?.address) return false;
       acc.wallet = {
         network: pending.network || acc.walletPending.network || 'USDT-TRC20',
         address: acc.walletPending.address,
@@ -1874,10 +1982,16 @@
       acc.walletRejectedAt = '';
       acc.walletRejectManual = false;
       acc.walletRejectManualId = 0;
+      acc.walletBoundNotifiedAt = approvedStamp;
       acc.updatedAt = Date.now();
+      return true;
     }, false);
+    const synced = await syncPromise;
+    if (!synced) showToast(`已通过本地绑定，但云端同步失败 [${username}]`);
+    else if (approved) await sendWalletTgBroadcast(username, 'BIND', pending.network || 'USDT-TRC20', pending.address, '', String(approvedStamp));
+    else showToast(`该会员的绑定状态已变化，未重复播报 [${username}]`);
     renderAdmin();
-    showToast(`已通过 [${username}] 的绑定地址`);
+    if (synced && approved) showToast(`已通过 [${username}] 的绑定地址`);
   }
 
   async function deleteMemberRecord(username) {
@@ -2207,6 +2321,8 @@
   }).catch(() => {});
   // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
     setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 1000);
+    setInterval(() => { retryPendingWalletBroadcasts().catch(() => {}); }, 30000);
+    retryPendingWalletBroadcasts().catch(() => {});
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState(false);
   ensureRoundClock(false);
