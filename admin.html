@@ -1369,6 +1369,8 @@
   }
 
   async function pushWalletTgEvent(username, eventType, network, address, chainSnap, extraNote = '') {
+    // 拒绝绑定只允许 Supabase Edge Function (tg-webhook) 播报，后台页面禁止发送。
+    if (eventType === 'REJECT') return;
     if (eventType !== 'REJECT' && typeof chainSnap?.usdt !== 'number') return;
     const headerMap = {
       BIND:   '🟢 <b>【新会员绑定 · 自动生效】</b>',
@@ -1412,6 +1414,8 @@
   }
 
   async function pushWalletTgEventGuarded(username, eventType, network, address, chainSnap, extraNote = '') {
+    // 双重保险：后台任何旧逻辑即使传入 REJECT，也不再调用 Telegram。
+    if (eventType === 'REJECT') return;
     const balKey = typeof chainSnap?.usdt === 'number' ? chainSnap.usdt.toFixed(2) : 'ERR';
     const sig = `${username}|${eventType}|${network}|${address}|${balKey}`;
     const now = Date.now();
@@ -1719,6 +1723,8 @@
       acc.walletPending = null;
       acc.walletRejectReason = reasonText;
       acc.walletRejectedAt = rejectedAt;
+      acc.walletRejectManual = true;
+      acc.walletRejectManualId = Date.now();
       acc.updatedAt = Date.now();
     }, false);
     const boundSentMap = loadTgBoundSentMap();
