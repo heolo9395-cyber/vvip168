@@ -155,6 +155,52 @@ Deno.serve(async (req) => {
       return respond(200, { ok: true });
     }
 
+    if (action === 'admin_delete_members_with_bets') {
+      const rawUsernames = Array.isArray(body.usernames) ? body.usernames : [];
+      const usernames = [...new Set(rawUsernames.map((value: unknown) => cleanText(value, 64)).filter(Boolean))].slice(0, 200);
+      if (!usernames.length) return respond(400, { error: '请选择要删除的会员' });
+
+      const payload = await getLotteryPayload();
+      const users = { ...(payload.users || {}) } as Record<string, unknown>;
+      const existing = usernames.filter((username) => Object.prototype.hasOwnProperty.call(users, username));
+      const existingSet = new Set(existing);
+
+      for (const username of existing) delete users[username];
+
+      const oldBets = Array.isArray(payload.bets) ? payload.bets : [];
+      const bets = oldBets.filter((bet: any) => !existingSet.has(String(bet?.user || '')));
+      const deletedUsers = { ...(payload.deletedUsers || {}) } as Record<string, number>;
+      const deletedAt = Date.now();
+      for (const username of existing) deletedUsers[username] = deletedAt;
+
+      if (existing.length) {
+        const { error: blockError } = await supabase.from('deleted_member_accounts').upsert(
+          existing.map((username) => ({ username })),
+          { onConflict: 'username' },
+        );
+        if (blockError) throw blockError;
+      }
+
+      await saveLotteryPayload({
+        ...payload,
+        users,
+        bets,
+        deletedUsers,
+        currentUser: existingSet.has(String(payload.currentUser || '')) ? null : payload.currentUser,
+      });
+
+      if (existing.length) {
+        await supabase.from('support_threads').delete().in('member_username', existing);
+      }
+
+      return respond(200, {
+        ok: true,
+        deletedMembers: existing.length,
+        deletedBets: oldBets.length - bets.length,
+        skippedMembers: usernames.length - existing.length,
+      });
+    }
+
     if (action === 'member_get' || action === 'member_send') {
       const username = cleanText(body.username, 64);
       const thread = await getOrCreateThread(username);
