@@ -2251,11 +2251,11 @@
         try { localStorage.setItem(PLATFORM_STORAGE_KEY, JSON.stringify(payload)); }
         catch { return false; }
         try {
-          await fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
+          fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
             method: "POST",
             headers: { apikey: PLATFORM_SUPABASE_KEY, Authorization: `Bearer ${PLATFORM_SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
             body: JSON.stringify([{ id: PLATFORM_STORAGE_KEY, payload, updated_at: new Date().toISOString() }])
-          });
+          }).catch(() => {});
         } catch {}
         return true;
       }
@@ -2713,7 +2713,7 @@
           }
           roundWin = +(roundWin + stepWin).toFixed(2);
           setBanner(`连消赢得 +${fmt(roundWin)}`, true);
-          await sleep(420);
+          await sleep(state.inFreeSpins ? 120 : 420);
 
           // 爆裂消除与飘字
           for (const w of wins) {
