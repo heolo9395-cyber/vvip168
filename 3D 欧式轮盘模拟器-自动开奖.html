@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D 欧式轮盘模拟器</title>
+<meta name="claude:search" content="用 Three.js 制作的 3D 欧式单零轮盘游戏模拟器。使用虚拟筹码在号码、红黑、单双、大小、打注和列注上下注，然后观看小球旋转落格。深蓝台呢配黄铜色。Roulette simulator, casino wheel game.">
+<style>
+:root{--bg:#e4ecee;--panel:#f7fafa;--ink:#10262e;--brass:#8a6420;--red:#b3262f;--black:#171a1f;--zero:#13795b;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b222b;--panel:#12313c;--ink:#e8f0ee;--brass:#d6ab58;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b222b;--panel:#12313c;--ink:#e8f0ee;--brass:#d6ab58;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 330px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+h1{margin:0;font-size:22px;color:var(--brass)}
+#stage-wrap{position:relative;width:100%;aspect-ratio:16/11;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#17745f 0%,#0b493d 42%,#041b19 78%);box-shadow:0 12px 40px #0008}
+#stage{position:relative;z-index:1;width:100%;height:100%;display:block;background:transparent}
+#stage-overlay{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;color:#f4d487;opacity:.23}
+#stage-overlay:before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(45deg,transparent 0 34px,#d9b86622 35px 36px,transparent 37px 72px),repeating-linear-gradient(-45deg,transparent 0 48px,#d9b86616 49px 50px,transparent 51px 96px);transform:rotate(-8deg)}
+#stage-overlay:after{content:"VVIP168  ·  国际彩  ·  VVIP168  ·  国际彩  ·  ";position:absolute;left:-20%;top:45%;width:140%;transform:rotate(-18deg);font:800 28px/3 Georgia,"Microsoft YaHei",serif;letter-spacing:7px;word-spacing:14px;white-space:pre-wrap;text-align:center;color:#f6d887;text-shadow:0 2px 12px #001d18}
+.brand-watermark{position:absolute;inset:0;display:grid;place-items:center;text-align:center;transform:rotate(-18deg);font-weight:800;letter-spacing:5px;text-shadow:0 2px 12px #001d18}.brand-watermark strong{display:block;font:900 34px Georgia,serif}.brand-watermark span{display:block;margin-top:4px;font-size:15px;letter-spacing:9px}
+#msg{text-align:center;font-size:20px;min-height:60px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--brass);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 12px}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.chip{border-radius:50%;width:48px;height:48px;padding:0;border:4px dashed var(--brass)}
+.chip[aria-pressed="true"]{background:var(--brass);color:var(--bg);border-style:solid}
+#board{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;align-self:start}
+#board button{position:relative;border-radius:2px;padding:5px 0;min-height:34px;grid-column:span 2}
+#board .r{background:var(--red);color:#fff}
+#board .k{background:var(--black);color:#fff}
+#board .g{background:var(--zero);color:#fff;grid-column:span 6}
+#board .half{grid-column:span 3}
+#board .win{outline:3px solid var(--brass);z-index:1}
+#board b{position:absolute;right:2px;top:2px;background:#f2c14e;color:#1b1400;border-radius:9px;font-size:11px;padding:0 5px}
+#hist{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;min-height:28px}
+#hist span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}
+.round-info{display:flex;justify-content:center;gap:14px;align-items:center;margin:4px 0 10px;font-size:14px}.round-info strong{color:var(--brass)}.round-info .closed{color:#b3262f}
+.r{background:var(--red)}.k{background:var(--black)}.g{background:var(--zero)}
+main{grid-template-columns:minmax(0,1fr);max-width:1000px}
+#board{background:radial-gradient(ellipse at top,#137a4d,#08452d);padding:14px;border-radius:22px;border:6px solid #4a2414;box-shadow:0 0 0 2px #d6ab58,0 14px 34px #0007;gap:0}
+#board button{border:1px solid #e9dcae99;border-radius:0;min-height:44px;font:bold 16px Georgia,"Songti SC",serif;background:transparent;color:#fff}
+#board button:disabled{opacity:1}
+#board button:hover:enabled{filter:brightness(1.35);box-shadow:inset 0 0 0 2px #ffe08a}
+#board .r{background:linear-gradient(#d3333d,#97141d)}
+#board .k{background:linear-gradient(#34383f,#0d0f12)}
+#board .g{background:linear-gradient(#1b9a6c,#0b5f41)}
+#board .win{outline:3px solid #ffd76a;box-shadow:0 0 18px #ffd76a}
+#board b{right:50%;top:50%;transform:translate(50%,-50%);width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%;background:#f2c14e;border:4px dashed #fff;font:bold 10px system-ui;box-shadow:0 3px 6px #000a;pointer-events:none}
+.chip{width:56px;height:56px;border:6px dashed #fff;background:var(--cc);color:#fff;font-weight:700;box-shadow:0 0 0 3px var(--cc),0 6px 10px #0007;margin:0 4px}
+.chip[aria-pressed="true"]{background:var(--cc);color:#fff;border-style:dashed;transform:translateY(-6px);box-shadow:0 0 0 4px #ffd76a,0 10px 16px #0009}
+.chip:nth-child(1){--cc:#5b6b75}.chip:nth-child(2){--cc:#1e62b8}.chip:nth-child(3){--cc:#13795b}.chip:nth-child(4){--cc:#201c22}
+@media(min-width:760px){#board{grid-template-columns:repeat(14,1fr)}#board button[style]{grid-column:var(--c);grid-row:var(--r)}}
+</style>
+</head>
+<body>
+<main>
+<section>
+<h1>欧式轮盘</h1>
+  <div id="stage-wrap"><div id="stage-overlay" aria-hidden="true"><div class="brand-watermark"><div><strong>VVIP168</strong><span>国际彩</span></div></div></div><canvas id="stage" role="img" aria-label="3D 轮盘"></canvas></div>
+<div id="msg" aria-live="polite">选择筹码，在桌面上下注</div>
+<div class="row">余额 <strong id="bal"></strong> 本局下注 <strong id="total"></strong></div>
+<div class="row" id="chips"></div>
+<div class="row"><button id="undo">撤销</button><button id="clear">清空</button><button id="again">重复上局</button></div>
+  <div class="round-info"><span id="roundStatus">下注中</span><strong id="roundTimer">03:00</strong></div>
+  <div id="hist" aria-label="最近开奖号码"></div>
+</section>
+<section id="board" aria-label="下注桌面"></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const color=n=>n===0?'g':REDS.has(n)?'r':'k';
+const STEP=Math.PI*2/37;
+const ROUND_MS=180000;
+const CLOSE_MS=20000;
+const PLATFORM_STORAGE_KEY='marksix_vip_split_v1';
+const PLATFORM_SESSION_KEY='marksix_front_user';
+const PLATFORM_SUPABASE_URL='https://frbylgagcsefnvuiaecu.supabase.co';
+const PLATFORM_SUPABASE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
+let balance=0,chip=10,bets={},stack=[],last=null,spinning=false;
+let nextDrawAt=Date.now()+ROUND_MS;
+function platformUsername(){try{return sessionStorage.getItem(PLATFORM_SESSION_KEY)||localStorage.getItem(PLATFORM_SESSION_KEY)||''}catch{return ''}}
+function readPlatformPayload(){try{const p=JSON.parse(localStorage.getItem(PLATFORM_STORAGE_KEY)||'null');return p&&typeof p==='object'?p:null}catch{return null}}
+function refreshPlatformBalance(){const username=platformUsername(),payload=readPlatformPayload(),user=payload?.users?.[username];if(!username||!user)return false;balance=Number(Number(user.balance||0).toFixed(2));return true}
+async function commitPlatformBalance(nextBalance){const username=platformUsername(),payload=readPlatformPayload(),user=payload?.users?.[username];if(!username||!payload||!user)return false;user.balance=Number(Number(nextBalance||0).toFixed(2));user.updatedAt=Date.now();try{localStorage.setItem(PLATFORM_STORAGE_KEY,JSON.stringify(payload))}catch{return false}try{await fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{apikey:PLATFORM_SUPABASE_KEY,Authorization:`Bearer ${PLATFORM_SUPABASE_KEY}`,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{id:PLATFORM_STORAGE_KEY,payload,updated_at:new Date().toISOString()}])})}catch{return false}return true}
+function appendPlatformBet(bet){const username=platformUsername(),payload=readPlatformPayload();if(!username||!payload)return false;payload.bets=Array.isArray(payload.bets)?payload.bets:[];payload.bets.unshift(bet);try{localStorage.setItem(PLATFORM_STORAGE_KEY,JSON.stringify(payload))}catch{return false}fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{apikey:PLATFORM_SUPABASE_KEY,Authorization:`Bearer ${PLATFORM_SUPABASE_KEY}`,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{id:PLATFORM_STORAGE_KEY,payload,updated_at:new Date().toISOString()}])}).catch(()=>{});return true}
+const spots={};
+const nums=f=>Array.from({length:36},(_,i)=>i+1).filter(f);
+function spot(key,label,list,cls){
+  const b=document.createElement('button');
+  b.className=cls||'';b.onclick=()=>place(key,chip);
+  spots[key]={el:b,list,label};$('board').append(b);
+}
+spot('0','0',[0],'g');
+for(let n=1;n<=36;n++)spot(''+n,''+n,[n],color(n));
+for(let c=1;c<=3;c++)spot('c'+c,'列 2:1',nums(n=>(n-1)%3===c-1));
+['第一打','第二打','第三打'].forEach((t,i)=>spot('d'+i,t,nums(n=>Math.ceil(n/12)===i+1)));
+spot('low','小 1–18',nums(n=>n<19),'half');
+spot('high','大 19–36',nums(n=>n>18),'half');
+spot('odd','单',nums(n=>n%2),'half');
+spot('even','双',nums(n=>n%2===0),'half');
+spot('red','红',nums(n=>REDS.has(n)),'half r');
+spot('black','黑',nums(n=>!REDS.has(n)),'half k');
+
+for(const k in spots){
+  const n=+k;let c,r;
+  if(k==='0'){c='1';r='1 / span 3'}
+  else if(n){c=Math.ceil(n/3)+1;r=3-(n-1)%3}
+  else if(k[0]==='c'){c='14';r=4-k[1]}
+  else if(k[0]==='d'){c=(2+4*k[1])+' / span 4';r=4}
+  else{c=(2+2*['low','even','red','black','odd','high'].indexOf(k))+' / span 2';r=5}
+  spots[k].el.style.setProperty('--c',c);spots[k].el.style.setProperty('--r',r);
+}
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function render(){
+  for(const k in spots){
+    const s=spots[k];s.el.textContent=s.label;s.el.disabled=spinning||isClosed();
+    if(bets[k]){const t=document.createElement('b');t.textContent=bets[k];s.el.append(t)}
+  }
+  $('bal').textContent=balance;$('total').textContent=sum(bets);
+  const left=Math.max(0,nextDrawAt-Date.now());
+  $('roundTimer').textContent=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}`;
+  $('roundStatus').textContent=spinning?'开奖中':left<=CLOSE_MS?'已封盘':'下注中';
+  $('roundStatus').className=!spinning&&left<=CLOSE_MS?'closed':'';
+  $('undo').disabled=$('clear').disabled=spinning||!stack.length;
+  $('again').disabled=spinning||!last||sum(bets)>0||sum(last)>balance;
+}
+function isClosed(){return spinning||nextDrawAt-Date.now()<=CLOSE_MS}
+function place(k,v){
+  if(isClosed()){ $('msg').textContent='本期已封盘，请等待下一期';return }
+  if(v>balance){$('msg').textContent='余额不足，请换小一点的筹码';return}
+  balance-=v;bets[k]=(bets[k]||0)+v;stack.push([k,v]);render();
+}
+function undo(){
+  const x=stack.pop();if(!x)return;
+  balance+=x[1];bets[x[0]]-=x[1];if(!bets[x[0]])delete bets[x[0]];
+}
+[1,10,50,100].forEach(v=>{
+  const b=document.createElement('button');
+  b.className='chip';b.textContent=v;b.setAttribute('aria-pressed',v===chip);
+  b.onclick=()=>{chip=v;[...$('chips').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};
+  $('chips').append(b);
+});
+$('undo').onclick=()=>{undo();render()};
+$('clear').onclick=()=>{while(stack.length)undo();render()};
+$('again').onclick=()=>{for(const k in last)place(k,last[k])};
+
+let spinData=null,wheelAngle=0,ballRel=0,prev=performance.now();
+function settle(n){
+  let back=0;const staked=sum(bets);
+  for(const k in bets){const l=spots[k].list;if(l.includes(n))back+=bets[k]*36/l.length}
+  balance+=back;last={...bets};bets={};stack=[];spinning=false;
+  const net=back-staked;
+  $('msg').textContent=`开出 ${n}（${{r:'红',k:'黑',g:'零'}[color(n)]}） `+(net>0?`净赢 ${net}`:net<0?`净输 ${-net}`:'不输不赢');
+  spots[n].el.classList.add('win');
+  const h=document.createElement('span');h.className=color(n);h.textContent=n;
+  $('hist').prepend(h);if($('hist').children.length>12)$('hist').lastChild.remove();
+  if(nextDrawAt<=Date.now())nextDrawAt=Date.now()+ROUND_MS;
+  render();
+}
+function startSpin(){
+  if(spinning)return;
+  const u=new Uint32Array(1),limit=4294967296-4294967296%37;
+  do crypto.getRandomValues(u);while(u[0]>=limit);
+  const i=u[0]%37;
+  Object.values(spots).forEach(s=>s.el.classList.remove('win'));
+  const target=(i+.5)*STEP;
+  const extra=((ballRel-target)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+  spinData={n:ORDER[i],target,from:extra+Math.PI*14,t:0,dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:7};
+  nextDrawAt=Date.now()+ROUND_MS;
+  spinning=true;$('msg').textContent='停止下注，小球滚动中…';render();
+}
+setInterval(()=>{
+  if(!spinning&&Date.now()>=nextDrawAt)startSpin();
+  else render();
+},250);
+
+let draw=()=>{},ball=null,wheel=null;
+try{
+  const renderer=new THREE.WebGLRenderer({canvas:$('stage'),antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x223344,.35));
+  const sun=new THREE.DirectionalLight(0xfff1d0,1.1);sun.position.set(4,9,3);scene.add(sun);
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});
+  const env=new THREE.Scene();env.background=new THREE.Color(0x1a1a20);
+  [[0,12,0,10,5],[-10,4,3,3,4],[10,5,-2,2.5,2.5],[0,3,-11,9,2],[3,3,10,2,1.5]].forEach(([a,b,c,s,i])=>{
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i*.93,i*.8),side:THREE.DoubleSide}));
+    p.position.set(a,b,c);p.lookAt(0,0,0);env.add(p);
+  });
+  scene.environment=new THREE.PMREMGenerator(renderer).fromScene(env,.03).texture;
+  const mat=(c,m=.3,r=.4)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),metalness:m,roughness:r});
+  const g=document.createElement('canvas');g.width=g.height=512;
+  const gx=g.getContext('2d');gx.fillStyle='#5c2813';gx.fillRect(0,0,512,512);
+  for(let i=0;i<500;i++){
+    const py=Math.random()*512;
+    gx.strokeStyle=Math.random()<.5?'rgba(25,6,0,.3)':'rgba(190,105,45,.2)';gx.lineWidth=Math.random()*3+.5;
+    gx.beginPath();gx.moveTo(0,py);gx.bezierCurveTo(170,py+Math.random()*24-12,340,py+Math.random()*24-12,512,py);gx.stroke();
+  }
+  const grain=new THREE.CanvasTexture(g);grain.encoding=THREE.sRGBEncoding;
+  const brass=mat(0xe0b45c,1,.22),wood=new THREE.MeshStandardMaterial({map:grain,metalness:.15,roughness:.18});
+  const add=(g,m,y=0,p=scene)=>{const o=new THREE.Mesh(g,m);o.position.y=y;p.add(o);return o};
+  const flat=(o)=>{o.rotation.x=-Math.PI/2;return o};
+
+  add(new THREE.CylinderGeometry(5,4.6,.8,72),wood,-.45);
+  flat(add(new THREE.RingGeometry(4,4.75,72),wood,-.02));
+  flat(add(new THREE.TorusGeometry(4.82,.2,16,96),wood,.1));
+  flat(add(new THREE.TorusGeometry(4.02,.04,8,96),brass,.06));
+
+  wheel=new THREE.Group();scene.add(wheel);
+  const cv=document.createElement('canvas');cv.width=cv.height=1024;
+  cv.width=cv.height=2048;
+  const x=cv.getContext('2d'),C=512;x.scale(2,2);
+  const F={r:'#b3141f',k:'#101216',g:'#0d7a52'};
+  const sector=(a,b,o,i,f)=>{x.beginPath();x.arc(C,C,o,-a,-b,true);x.arc(C,C,i,-b,-a,false);x.closePath();x.fillStyle=f;x.fill();x.strokeStyle='#d6ab58';x.lineWidth=3;x.stroke()};
+  ORDER.forEach((n,i)=>{
+    const a=i*STEP;
+    sector(a,a+STEP,510,410,F[color(n)]);
+    sector(a,a+STEP,410,328,F[color(n)]);
+    x.save();x.translate(C,C);x.rotate(-(a+STEP/2)+Math.PI/2);
+    x.fillStyle='#fff';x.font='bold 40px Georgia';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(n,0,-460);x.restore();
+  });
+  sector(0,Math.PI*2,328,0,x.createPattern(g,'repeat'));
+  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.encoding=THREE.sRGBEncoding;
+  flat(add(new THREE.CircleGeometry(4,148),new THREE.MeshStandardMaterial({map:tex,roughness:.28,metalness:.1}),.02,wheel));
+  for(let i=0;i<37;i++){
+    const a=i*STEP,f=add(new THREE.BoxGeometry(.64,.13,.035),brass,.08,wheel);
+    f.position.x=2.89*Math.cos(a);f.position.z=-2.89*Math.sin(a);f.rotation.y=a;
+  }
+  add(new THREE.CylinderGeometry(.6,2.5,.6,64),wood,.3,wheel);
+  add(new THREE.CylinderGeometry(.25,.55,.5,32),brass,.8,wheel);
+  add(new THREE.SphereGeometry(.28,24,16),brass,1.2,wheel);
+  for(let i=0;i<2;i++){
+    const arm=add(new THREE.CylinderGeometry(.07,.07,2.4,12),brass,.95,wheel);
+    arm.rotation.z=Math.PI/2;arm.rotation.y=i*Math.PI/2;
+  }
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,d=add(new THREE.OctahedronGeometry(.13),brass,.03);
+    d.position.x=4.38*Math.cos(a);d.position.z=4.38*Math.sin(a);d.rotation.y=-a;d.scale.set(i%2?2:.8,.6,i%2?.8:2);
+  }
+  ball=add(new THREE.SphereGeometry(.15,32,24),mat(0xf6f3ea,.25,.08),.2);
+  scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
+
+  const resize=()=>{
+    const w=$('stage').clientWidth,h=$('stage').clientHeight;
+    renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+    const d=Math.max(1,1.18/cam.aspect);
+    cam.position.set(0,9.6*d,7.4*d);cam.lookAt(0,-.2,.2);
+  };
+  new ResizeObserver(resize).observe($('stage'));resize();
+  draw=()=>renderer.render(scene,cam);
+}catch(e){$('stage').replaceWith('3D 画面无法加载，仍可正常下注和开奖。')}
+
+function frame(now){
+  const dt=Math.min((now-prev)/1000,.05);prev=now;
+  wheelAngle+=dt*(spinning?.9:.2);
+  let r=2.89,y=.17;
+  if(spinData){
+    const s=spinData;s.t+=dt;
+    const p=Math.min(s.t/s.dur,1);
+    ballRel=s.target+s.from*Math.pow(1-p,3);
+    const q=Math.max(0,Math.min((p-.55)/.4,1));
+    r=4.35-(4.35-2.89)*q*q*(3-2*q);
+    y=.17+Math.abs(Math.sin(q*Math.PI*5))*(1-q)*.6;
+    if(p===1){spinData=null;settle(s.n)}
+  }
+  if(ball){
+    const a=wheelAngle+ballRel;
+    wheel.rotation.y=wheelAngle;
+    ball.position.set(r*Math.cos(a),y,-r*Math.sin(a));
+  }
+  draw();requestAnimationFrame(frame);
+}
+ballRel=STEP/2;
+render();requestAnimationFrame(frame);
+let rouletteIssue=Math.floor(Date.now()/ROUND_MS);
+function commitPlatformPayload(payload){
+  try{localStorage.setItem(PLATFORM_STORAGE_KEY,JSON.stringify(payload))}catch{return false}
+  fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{apikey:PLATFORM_SUPABASE_KEY,Authorization:`Bearer ${PLATFORM_SUPABASE_KEY}`,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{id:PLATFORM_STORAGE_KEY,payload,updated_at:new Date().toISOString()}])}).catch(()=>{});
+  return true;
+}
+function rouletteBetMeta(k){
+  if(/^\d+$/.test(k))return{type:'straight',typeName:'直注',target:k,odds:36};
+  if(k[0]==='c')return{type:'column',typeName:'列注',target:k.slice(1),odds:3};
+  if(k[0]==='d')return{type:'dozen',typeName:'打注',target:String(Number(k.slice(1))+1),odds:3};
+  const names={red:'红',black:'黑',odd:'单',even:'双',low:'小',high:'大'};return{type:k,typeName:names[k]||k,target:k,odds:2};
+}
+async function place(k,v){
+  if(isClosed()){$('msg').textContent='本期已封盘，请等待下一期';return}
+  if(!refreshPlatformBalance()){$('msg').textContent='请先登录 VVIP168 会员账号';render();return}
+  if(v>balance){$('msg').textContent='余额不足';return}
+  const username=platformUsername(),payload=readPlatformPayload(),meta=rouletteBetMeta(k),amount=Number(v.toFixed(2));
+  const bet={id:crypto.randomUUID(),issue:rouletteIssue,game:'roulette',gameName:'欧式轮盘',user:username,type:meta.type,typeName:meta.typeName,target:meta.target,odds:meta.odds,amount,status:'PENDING',payout:0};
+  const user=payload?.users?.[username];if(!payload||!user||Number(user.balance||0)<amount){$('msg').textContent='余额已变化，请刷新后重试';return}
+  user.balance=Number((Number(user.balance)-amount).toFixed(2));user.updatedAt=Date.now();payload.bets=Array.isArray(payload.bets)?payload.bets:[];payload.bets.unshift(bet);
+  if(!commitPlatformPayload(payload)){ $('msg').textContent='余额同步失败，请稍后重试';return }
+  balance=user.balance;bets[k]=(bets[k]||0)+amount;stack.push([k,amount]);$('msg').textContent='下注已受理';render();
+}
+function settle(n){
+  const username=platformUsername(),payload=readPlatformPayload(),user=payload?.users?.[username],all=Array.isArray(payload?.bets)?payload.bets:[];
+  let back=0,staked=0;
+  all.forEach(b=>{if(b.game!=='roulette'||Number(b.issue)!==rouletteIssue||b.status!=='PENDING')return;const key=b.type==='straight'?String(b.target):b.type==='column'?'c'+b.target:b.type==='dozen'?'d'+(Number(b.target)-1):b.type;const hit=spots[key]?.list.includes(n);const payout=hit?Number((Number(b.amount)*Number(b.odds)).toFixed(2)):0;staked+=Number(b.amount||0);back+=payout;b.status=hit?'WIN':'LOSS';b.payout=payout;b.settledAt=Date.now()});
+  if(user&&back>0){user.balance=Number((Number(user.balance||0)+back).toFixed(2));user.updatedAt=Date.now();balance=user.balance;commitPlatformPayload(payload)}
+  else if(payload)commitPlatformPayload(payload);
+  bets={};stack=[];last=null;spinning=false;$('msg').textContent=`开奖结果 ${n} 已结算${back>0?`，派彩 +${back.toFixed(2)}`:'，本局未中奖'}`;
+  spots[n].el.classList.add('win');const h=document.createElement('span');h.className=color(n);h.textContent=n;$('hist').prepend(h);if($('hist').children.length>12)$('hist').lastChild.remove();nextDrawAt=Date.now()+ROUND_MS;rouletteIssue=Math.floor(Date.now()/ROUND_MS);render();
+}
+refreshPlatformBalance();render();
+</script>
+</body>
+</html>
