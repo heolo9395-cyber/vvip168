@@ -96,8 +96,7 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .front-nav .fnav-item[data-nav="digit09"],
 .front-nav .fnav-item[data-nav="ca28"],
 .front-nav .fnav-item[data-nav="pk10"],
-.front-nav .fnav-item[onclick*="horse-racing"],
-.front-nav .fnav-item[onclick*="crazy-time"]{display:none}
+.front-nav .fnav-item[onclick*="horse-racing"]{display:none}
 
 
 .container{max-width:1240px;margin:16px auto;padding:0 14px;display:flex;flex-direction:column;gap:16px}
@@ -491,7 +490,6 @@ th{color:var(--muted);white-space:nowrap}
     <button type="button" class="fnav-item" data-nav="ca28" onclick="handleFrontNav('ca28')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M6 19h12"/></svg><span class="nav-label">加拿大28</span></button>
     <button type="button" class="fnav-item" data-nav="pk10" onclick="handleFrontNav('pk10')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h13l3-5h2l1 5v3h-2M6 19H4v-3l3-8h7l3 8M7 19h8"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg><span class="nav-label">PK10 赛车</span></button>
     <button type="button" class="fnav-item" onclick="window.location.href='./horse-racing.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 3-7 5 1 3-4 4 2 1 4-3 1-2 6M7 10l-2-3 4-2 3 3M8 19h3M16 19h3"/></svg><span class="nav-label">3D赛马</span></button>
-    <button type="button" class="fnav-item" onclick="window.location.href='./crazy-time/crazy-time.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg><span class="nav-label">疯狂时光</span></button>
     <button type="button" class="fnav-item" data-nav="wallet" onclick="handleFrontNav('wallet')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8h15a3 3 0 0 1 3 3v2h-6a2 2 0 0 1 0-4h6M16 11h.01"/><path d="M6 5V3h11"/></svg><span class="nav-label">绑定钱包</span></button>
     <button type="button" class="fnav-item" data-nav="tx" onclick="handleFrontNav('tx')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3"/><path d="M8 12h8"/></svg><span class="nav-label">充提中心</span></button>
     <button type="button" class="fnav-item" onclick="openSupportChat()"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span class="nav-label">客服消息</span></button>
@@ -611,13 +609,6 @@ th{color:var(--muted);white-space:nowrap}
       <div class="game-switch-footer">
         <div><strong>🐎 3D极速赛马</strong><small>8匹赛马 · 独赢 / 冠亚组合 / 前三名</small></div>
         <span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="game-info-badge" role="button" tabindex="0" onclick="event.stopPropagation();window.location.href='./horse-racing.html'">玩法说明</span><span class="game-badge">进入游戏</span></span>
-      </div>
-    </button>
-    <button type="button" class="game-switch-btn" onclick="window.location.href='./crazy-time/crazy-time.html'">
-      <div class="game-poster"><img class="game-art" src="./vvip168-brand-logo.jpg" alt="疯狂时光高级转盘游戏" loading="lazy"></div>
-      <div class="game-switch-footer">
-        <div><strong>◈ 疯狂时光</strong><small>黄金轮盘 · 数字区 / Coin Flip / Cash Hunt / Pachinko</small></div>
-        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="game-info-badge" role="button" tabindex="0" onclick="event.stopPropagation();window.location.href='./crazy-time/crazy-time.html'">玩法说明</span><span class="game-badge">进入游戏</span></span>
       </div>
     </button>
   </div>
