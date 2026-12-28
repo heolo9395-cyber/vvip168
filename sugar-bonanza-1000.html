@@ -739,33 +739,57 @@
     .hud-stats {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 7px;
       margin-left: auto;
+      padding: 5px;
+      border: 1px solid rgba(255, 225, 138, .28);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(70, 15, 78, .82), rgba(18, 10, 38, .9));
+      box-shadow: inset 0 1px rgba(255,255,255,.16), 0 8px 24px rgba(0,0,0,.28), 0 0 18px rgba(255, 83, 174, .12);
       font-size: clamp(13px, 2.2vw, 17px);
       font-weight: 900;
     }
     .stat-item {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 2px 7px;
+      min-height: 38px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 13px;
+      background: rgba(255,255,255,.07);
+    }
+    .stat-item:first-child {
+      min-width: 150px;
+      border-color: rgba(255, 215, 91, .38);
+      background: linear-gradient(135deg, rgba(255, 196, 71, .18), rgba(212, 34, 143, .18));
+      box-shadow: inset 0 1px rgba(255,255,255,.16), 0 0 14px rgba(255, 196, 71, .1);
     }
     .stat-label {
       color: #ffd45e;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
     }
     .stat-val {
-      color: #fff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      color: #fff8d5;
+      font-size: clamp(15px, 2.8vw, 19px);
+      line-height: 1.05;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 12px rgba(255, 216, 93, .25);
       font-variant-numeric: tabular-nums;
     }
     .account-tag {
+      grid-column: 1 / -1;
+      justify-self: end;
       font-size: 10px;
-      color: rgba(255, 232, 180, 0.72);
-      border: 1px solid rgba(255, 232, 180, 0.35);
-      border-radius: 6px;
-      padding: 1px 5px;
-      margin-left: 4px;
+      color: rgba(255, 244, 205, 0.78);
+      border: 1px solid rgba(255, 232, 180, 0.28);
+      border-radius: 999px;
+      padding: 2px 7px;
+      margin: 0;
+      background: rgba(0,0,0,.14);
     }
     .lobby-link {
       position: absolute;
