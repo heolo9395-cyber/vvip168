@@ -1072,6 +1072,7 @@
 
   <div class="toast" id="toast"></div>
   <audio id="freeGameAudio" preload="auto" src="./slot_machine.mp3"></audio>
+  <audio id="trumpetAudio" preload="auto" src="./trumpet.mp3"></audio>
 
   <script>
     (() => {
@@ -1112,6 +1113,7 @@
       };
       const symbolImages = {};
       const freeGameAudio = document.getElementById('freeGameAudio');
+      const trumpetAudio = document.getElementById('trumpetAudio');
       Object.keys(SYMBOL_SPRITE_URLS).forEach((k) => {
         const img = new Image();
         img.src = SYMBOL_SPRITE_URLS[k];
@@ -2441,6 +2443,16 @@
         } catch (_) {}
       }
 
+      function playTrumpetAudio() {
+        if (!trumpetAudio) return;
+        try {
+          trumpetAudio.pause();
+          trumpetAudio.currentTime = 0;
+          trumpetAudio.volume = 1;
+          trumpetAudio.play().catch(() => {});
+        } catch (_) {}
+      }
+
       function showCelebration(badge, sub, amountText, waitForClick = false, hintText = '点击任意处继续') {
         return new Promise((resolve) => {
           el.celBadge.textContent = badge;
@@ -2458,7 +2470,7 @@
             const suffix = amountMatch[3] || '';
             const start = performance.now();
             const duration = 1600;
-            audio.playBigWin();
+            playTrumpetAudio();
             const roll = (now) => {
               if (done) return;
               const p = Math.min(1, (now - start) / duration);
