@@ -1213,6 +1213,7 @@
       const SUPER_BOMB_VALUES = [20, 25, 50, 100, 250, 500, 1000];
       // 炸弹倍率采用强递减分布：倍率越高，出现概率越低。
       const BOMB_WEIGHT_EXPONENT = 20;
+      const PAYOUT_FACTOR = 3;
 
       // 9 种基础符号 + 2 种特殊符号定义（无 Emoji）
       const SYMBOLS = {
@@ -2693,7 +2694,7 @@
           if (count >= 8) {
             const p = SYMBOLS[type].pays;
             const mult = count >= 12 ? p.p12 : count >= 10 ? p.p10 : p.p8;
-            wins.push({ type, count, positions: positions[type], win: +(mult * getBet()).toFixed(2) });
+            wins.push({ type, count, positions: positions[type], win: +(mult * getBet() * PAYOUT_FACTOR).toFixed(2) });
           }
         });
         return wins;
@@ -3052,9 +3053,9 @@
               <img src="${ICON_DATA_URL[k]}" alt="${s.name}" />
               <div class="name">${s.name}</div>
               <div class="pay-lines">
-                <div class="pay-line"><span>12+</span><span>${fmt(s.pays.p12 * bet)}</span></div>
-                <div class="pay-line"><span>10-11</span><span>${fmt(s.pays.p10 * bet)}</span></div>
-                <div class="pay-line"><span>8-9</span><span>${fmt(s.pays.p8 * bet)}</span></div>
+                <div class="pay-line"><span>12+</span><span>${fmt(s.pays.p12 * bet * PAYOUT_FACTOR)}</span></div>
+                <div class="pay-line"><span>10-11</span><span>${fmt(s.pays.p10 * bet * PAYOUT_FACTOR)}</span></div>
+                <div class="pay-line"><span>8-9</span><span>${fmt(s.pays.p8 * bet * PAYOUT_FACTOR)}</span></div>
               </div>
             </div>
           `;
