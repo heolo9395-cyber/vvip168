@@ -1,0 +1,19 @@
+{
+  "name": "VVIP168 国际彩大厅",
+  "short_name": "VVIP168",
+  "description": "VVIP168 国际彩大厅与老虎机游戏",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07101d",
+  "theme_color": "#07101d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./vvip168-brand-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
