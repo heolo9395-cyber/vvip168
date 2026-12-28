@@ -914,18 +914,60 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle, rgba(168, 22, 128, 0.84) 0%, rgba(26, 4, 42, 0.9) 100%);
+      background: radial-gradient(circle at 50% 42%, rgba(255, 157, 52, 0.3) 0%, rgba(168, 22, 128, 0.88) 34%, rgba(18, 3, 36, 0.97) 100%);
+      backdrop-filter: blur(8px) saturate(1.25);
       cursor: pointer;
       overflow: hidden;
     }
     #bigwin-overlay.open { display: flex; }
+    #bigwin-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 7%;
+      border: 1px solid rgba(255, 227, 137, .28);
+      border-radius: 28px;
+      box-shadow: inset 0 0 80px rgba(255, 192, 68, .08), 0 0 80px rgba(255, 92, 190, .16);
+      pointer-events: none;
+    }
     .sunburst {
       position: absolute;
       width: 160vmax;
       height: 160vmax;
       background: repeating-conic-gradient(from 0deg, rgba(255, 220, 70, 0.22) 0deg 15deg, transparent 15deg 30deg);
-      animation: slowSpin 16s linear infinite;
+      opacity: .72;
+      animation: slowSpin 12s linear infinite;
       pointer-events: none;
+    }
+    .bigwin-card {
+      position: relative;
+      z-index: 2;
+      min-width: min(440px, 86vw);
+      padding: 30px 34px 24px;
+      text-align: center;
+      border: 1px solid rgba(255, 237, 177, .58);
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(91, 16, 101, .84), rgba(30, 8, 59, .9));
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .58), inset 0 1px rgba(255, 255, 255, .2), 0 0 34px rgba(255, 196, 73, .2);
+      animation: bigwinCardIn .5s cubic-bezier(.18,.9,.25,1.2) both;
+    }
+    .bigwin-card::before {
+      content: "✦  SUGAR BONANZA 1000  ✦";
+      display: block;
+      margin-bottom: 10px;
+      color: #ffe7a0;
+      font: 800 10px/1.2 ui-monospace, monospace;
+      letter-spacing: 2px;
+      opacity: .9;
+    }
+    .bigwin-card::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #fff5b5, transparent);
+      box-shadow: 0 0 14px #ffd96a;
     }
     .bigwin-tier {
       position: relative;
@@ -938,7 +980,8 @@
       -webkit-text-stroke: 3px #590042;
       paint-order: stroke fill;
       filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, 0.8));
-      animation: bounceWin 0.7s ease infinite alternate;
+      letter-spacing: 1px;
+      animation: bigwinTitleIn .75s .08s cubic-bezier(.2,.9,.2,1) both, titleShine 2.2s 1s linear infinite;
     }
     .bigwin-amount {
       position: relative;
@@ -946,9 +989,14 @@
       font-size: clamp(42px, 9vw, 84px);
       font-weight: 900;
       color: #fff;
-      text-shadow: 0 5px 0 #7a1800, 0 0 24px rgba(255, 214, 70, 0.9);
-      margin-top: 8px;
+      background: linear-gradient(180deg, #fff 0%, #fff4ae 38%, #ffc338 72%, #ff8a19 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #7a1800) drop-shadow(0 0 24px rgba(255, 214, 70, 0.9));
+      margin-top: 10px;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      animation: amountPop .8s .18s cubic-bezier(.2,1.4,.3,1) both;
     }
     .bigwin-hint {
       position: relative;
@@ -957,7 +1005,12 @@
       font-size: 14px;
       color: rgba(255, 240, 190, 0.85);
       font-weight: 800;
+      opacity: .82;
     }
+    @keyframes bigwinCardIn { from { opacity: 0; transform: translateY(22px) scale(.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes bigwinTitleIn { from { opacity: 0; transform: translateY(14px) scale(.76); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes amountPop { from { opacity: 0; transform: scale(.65); } 70% { transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+    @keyframes titleShine { 0%, 35% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, .8)); } 55% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 42px rgba(255, 246, 172, 1)); } 75%, 100% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, .8)); } }
     @keyframes bounceWin {
       from { transform: scale(1); }
       to { transform: scale(1.07); }
@@ -1099,9 +1152,11 @@
   <!-- 大赢庆祝全屏遮罩 -->
   <div id="bigwin-overlay">
     <div class="sunburst"></div>
-    <div id="bigwin-tier" class="bigwin-tier">大赢</div>
-    <div id="bigwin-amount" class="bigwin-amount">0.00</div>
-    <div class="bigwin-hint">点击任意处跳过滚动并收奖</div>
+    <div class="bigwin-card">
+      <div id="bigwin-tier" class="bigwin-tier">大赢</div>
+      <div id="bigwin-amount" class="bigwin-amount">0.00</div>
+      <div class="bigwin-hint">点击任意处立即收奖 · 自动展示即将结束</div>
+    </div>
   </div>
 
   <script>
@@ -2199,7 +2254,9 @@
         return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
       function sleep(ms) {
-        return new Promise((r) => setTimeout(r, Math.max(20, ms * SPEED_MULT[state.speedMode])));
+        // 免费游戏采用更慢的开奖节奏，让每列掉落、连消和爆奖更有仪式感。
+        const freeSpinFactor = state.inFreeSpins ? 1.55 : 1;
+        return new Promise((r) => setTimeout(r, Math.max(18, ms * SPEED_MULT[state.speedMode] * freeSpinFactor)));
       }
 
       // 权重随机基础图标
@@ -2728,7 +2785,7 @@
           Sound.bigWin();
 
           const start = performance.now();
-          const duration = 1800;
+          const duration = 1250;
           let done = false;
           const finish = () => {
             if (done) return;
@@ -2737,7 +2794,7 @@
             setTimeout(() => {
               el.bigwinOverlay.classList.remove("open");
               resolve();
-            }, 350);
+            }, 220);
           };
           el.bigwinOverlay.onclick = finish;
           const tick = (now) => {
