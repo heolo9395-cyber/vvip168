@@ -109,6 +109,10 @@ main.drawing #stage-wrap{height:min(68vh,680px)}
 main.drawing #stage{transform:none}
 #board button{z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #board button:active{transform:scale(.97);filter:brightness(1.28)}
+#corner-layer{position:absolute;z-index:5;left:calc(14px + (100% - 28px)/14);right:calc(14px + (100% - 28px)/14);top:52px;bottom:14px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+#corner-layer button{width:25px;height:25px;min-height:0;padding:0;justify-self:end;align-self:end;transform:translate(50%,50%);border:2px solid #f8d36a;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5b0,#d99b22 42%,#70420b 100%);box-shadow:0 2px 7px #000b,0 0 10px #f6c74c88;color:#241700;font:900 9px system-ui;pointer-events:auto;cursor:pointer}
+#corner-layer button:hover{filter:brightness(1.25);box-shadow:0 0 0 3px #ffe7a066,0 0 15px #ffd766}
+#corner-layer button b{right:50%;top:50%;transform:translate(50%,-50%);width:19px;height:19px;font-size:9px;border:0;background:#ffe17a}
 .chip{position:relative;isolation:isolate;width:62px;height:62px;border:5px dashed #fff;background:radial-gradient(circle at 34% 28%,#ffffff 0 5%,transparent 6%),radial-gradient(circle at 50% 45%,#f8fafc 0 43%,#cbd5e1 44% 48%,var(--cc) 49% 68%,#0b1220 69% 75%,var(--cc) 76% 100%);color:#0b1220;text-shadow:0 1px 0 #fff;font:950 15px ui-monospace,monospace;box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 7px #0008,0 0 0 2px var(--cc),0 8px 12px #000b;transition:transform .16s,filter .16s,box-shadow .16s}
 .chip:after{content:'';position:absolute;inset:7px;border:1px dashed #64748b99;border-radius:50%;pointer-events:none}.chip:hover{filter:brightness(1.12);transform:translateY(-3px)}.chip[aria-pressed="true"]{transform:translateY(-7px) scale(1.06);box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 7px #0008,0 0 0 3px #ffe59a,0 0 22px #f5c451aa,0 10px 16px #000b}
 .member-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:9px 11px;border:1px solid #e5b95755;border-radius:10px;background:linear-gradient(135deg,#111f2c,#071016);box-shadow:inset 0 1px #fff1,0 8px 18px #0005}.member-hud .member-name{color:#f8fafc;font-weight:850}.member-hud .member-name small{display:block;color:#67e8f9;font:800 9px ui-monospace,monospace;letter-spacing:1px}.member-hud .member-balance{color:#a7f3d0;font:900 15px ui-monospace,monospace;text-align:right}.member-hud .member-balance small{display:block;color:#8198a8;font:700 9px system-ui;text-align:right}
@@ -176,6 +180,11 @@ for(const k in spots){
   else if(k[0]==='d'){c=(2+4*k[1])+' / span 4';r=4}
   else{c=(2+2*['low','even','red','black','odd','high'].indexOf(k))+' / span 2';r=5}
   spots[k].el.style.setProperty('--c',c);spots[k].el.style.setProperty('--r',r);
+}
+const cornerLayer=document.createElement('div');cornerLayer.id='corner-layer';$('board').append(cornerLayer);
+for(let c=0;c<11;c++)for(let r=0;r<2;r++){
+  const a=1+c*3,key=`corner:${c}:${r}`,list=[a+r,a+r+1,a+3+r,a+4+r];
+  const b=document.createElement('button');b.type='button';b.title=`四角下注：${list.join('、')}`;b.setAttribute('aria-label',b.title);b.style.gridColumn=String(c+1);b.style.gridRow=String(r+1);b.onclick=()=>place(key,chip);cornerLayer.append(b);spots[key]={el:b,list,label:'四角'};
 }
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function render(){
@@ -356,6 +365,7 @@ function commitPlatformPayload(payload){
 }
 function rouletteBetMeta(k){
   if(/^\d+$/.test(k))return{type:'straight',typeName:'直注',target:k,odds:36};
+  if(k.startsWith('corner:'))return{type:'corner',typeName:'四角注',target:k,odds:8};
   if(k[0]==='c')return{type:'column',typeName:'列注',target:k.slice(1),odds:3};
   if(k[0]==='d')return{type:'dozen',typeName:'打注',target:String(Number(k.slice(1))+1),odds:3};
   const names={red:'红',black:'黑',odd:'单',even:'双',low:'小',high:'大'};return{type:k,typeName:names[k]||k,target:k,odds:2};
@@ -374,7 +384,7 @@ async function place(k,v){
 function settle(n){
   const username=platformUsername(),payload=readPlatformPayload(),user=payload?.users?.[username],all=Array.isArray(payload?.bets)?payload.bets:[];
   let back=0,staked=0;
-  all.forEach(b=>{if(b.game!=='roulette'||Number(b.issue)!==rouletteIssue||b.status!=='PENDING')return;const key=b.type==='straight'?String(b.target):b.type==='column'?'c'+b.target:b.type==='dozen'?'d'+(Number(b.target)-1):b.type;const hit=spots[key]?.list.includes(n);const payout=hit?Number((Number(b.amount)*Number(b.odds)).toFixed(2)):0;staked+=Number(b.amount||0);back+=payout;b.status=hit?'WIN':'LOSS';b.payout=payout;b.settledAt=Date.now()});
+  all.forEach(b=>{if(b.game!=='roulette'||Number(b.issue)!==rouletteIssue||b.status!=='PENDING')return;const key=b.type==='straight'?String(b.target):b.type==='column'?'c'+b.target:b.type==='dozen'?'d'+(Number(b.target)-1):b.type==='corner'?b.target:b.type;const hit=spots[key]?.list.includes(n);const payout=hit?Number((Number(b.amount)*Number(b.odds)).toFixed(2)):0;staked+=Number(b.amount||0);back+=payout;b.status=hit?'WIN':'LOSS';b.payout=payout;b.settledAt=Date.now()});
   if(user&&back>0){user.balance=Number((Number(user.balance||0)+back).toFixed(2));user.updatedAt=Date.now();balance=user.balance;commitPlatformPayload(payload)}
   else if(payload)commitPlatformPayload(payload);
   bets={};stack=[];last=null;spinning=false;$('msg').textContent=`开奖结果 ${n} 已结算${back>0?`，派彩 +${back.toFixed(2)}`:'，本局未中奖'}`;
