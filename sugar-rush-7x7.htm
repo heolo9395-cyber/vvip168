@@ -1170,12 +1170,17 @@
           this.bgmStep = 0;
         }
         ensure() {
-          if (!this.ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) this.ctx = new AC();
-          }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (e) {
+            // 音频权限或设备不可用时，游戏仍必须可以正常转动。
+            this.ctx = null;
           }
         }
         tone(freq, dur, type = 'sine', vol = 0.12, delay = 0, slideTo = null) {
@@ -1378,7 +1383,7 @@
           // 网络同步不能阻塞转动流程；大厅接口异常时保留本地余额并在后台尽快结束请求。
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 3500);
-          await fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
+          fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
             method: 'POST',
             headers: {
               apikey: PLATFORM_SUPABASE_KEY,
@@ -1388,11 +1393,8 @@
             },
             body: JSON.stringify([{ id: PLATFORM_STORAGE_KEY, payload, updated_at: new Date().toISOString() }]),
             signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-        } catch (e) {
-          clearTimeout(timeoutId);
-        }
+          }).finally(() => clearTimeout(timeoutId)).catch(() => {});
+        } catch (e) {}
         return true;
       }
 
