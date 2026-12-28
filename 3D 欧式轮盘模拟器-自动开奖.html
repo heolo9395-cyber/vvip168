@@ -67,6 +67,11 @@ main>section:first-child>h1{display:flex;align-items:center;gap:10px;margin:0 0 
 #undo,#clear,#again{display:none}.round-info{margin:12px 0 0;padding:10px 14px;border-top:1px solid #ffffff12;justify-content:space-between;color:#9eb4b8}.round-info strong{padding:5px 12px;border:1px solid #e5b95766;border-radius:999px;color:#ffe59a;background:#3a2a0c66;font:900 18px ui-monospace,monospace}.round-info .closed{color:#ff9c9c}
 #hist{justify-content:flex-start;min-height:34px;padding-top:10px}.round-info+#hist span{width:30px;height:30px;border:1px solid #ffffff55;box-shadow:0 3px 8px #0007;font-weight:800}
 #board{position:relative;display:grid;grid-template-columns:repeat(14,1fr);gap:0;align-self:stretch;min-height:360px;padding:52px 14px 14px;border:1px solid #e5b95777;border-radius:20px;background:radial-gradient(ellipse at 50% 20%,#12634b,#083b2e 48%,#05251e 100%);box-shadow:inset 0 0 0 5px #3a2414,inset 0 0 0 7px #d7ad4b55,0 24px 60px #0008;overflow:hidden}
+#board.image-table{aspect-ratio:1672/942;min-height:360px;background-color:#08702e;background-image:url('roulette-betting-table.png');background-position:center;background-repeat:no-repeat;background-size:100% 100%;box-shadow:0 18px 45px #000b;border-color:#f5f5f5aa}
+#board.image-table:before{display:none}
+#board.image-table>button:not(.corner-bet){background:transparent!important;border-color:transparent!important;color:transparent!important;box-shadow:none!important}
+#board.image-table>button:not(.corner-bet):hover:enabled{background:#ffffff18!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 14px #fff8!important}
+#board.image-table>button.win{outline:3px solid #ffd76a;box-shadow:0 0 18px #ffd76a!important}
 #board:before{content:'下注台  ·  BETTING TABLE';position:absolute;left:18px;right:18px;top:15px;padding-bottom:10px;border-bottom:1px solid #e5b95755;color:#ffe59a;font:800 13px ui-monospace,monospace;letter-spacing:2px;text-align:center}
 #board button{min-height:47px;border:1px solid #d9e9d544;background:linear-gradient(145deg,#153e36,#0a2b23);font:800 15px/1 Georgia,serif;transition:filter .16s,box-shadow .16s,transform .16s}#board button:hover:enabled{filter:brightness(1.35);box-shadow:inset 0 0 0 2px #ffe59a,0 0 14px #e5b95755;transform:translateY(-1px)}#board .r{background:linear-gradient(145deg,#c9343c,#68131b)}#board .k{background:linear-gradient(145deg,#303943,#0b0e12)}#board .g{background:linear-gradient(145deg,#1b9c75,#075039)}#board b{background:#f4c94f;color:#241700}
 @media(max-width:980px){main{grid-template-columns:1fr}main>section:first-child{padding:13px}#board{min-height:0}}
@@ -181,10 +186,10 @@ for(const k in spots){
   else{c=(2+2*['low','even','red','black','odd','high'].indexOf(k))+' / span 2';r=5}
   spots[k].el.style.setProperty('--c',c);spots[k].el.style.setProperty('--r',r);
 }
-const cornerLayer=document.createElement('div');cornerLayer.id='corner-layer';$('board').append(cornerLayer);
+const cornerLayer=document.createElement('div');cornerLayer.id='corner-layer';$('board').classList.add('image-table');$('board').append(cornerLayer);
 for(let c=0;c<11;c++)for(let r=0;r<2;r++){
   const a=1+c*3,key=`corner:${c}:${r}`,list=[a+r,a+r+1,a+3+r,a+4+r];
-  const b=document.createElement('button');b.type='button';b.title=`四角下注：${list.join('、')}`;b.setAttribute('aria-label',b.title);b.style.gridColumn=String(c+1);b.style.gridRow=String(r+1);b.onclick=()=>place(key,chip);cornerLayer.append(b);spots[key]={el:b,list,label:'四角'};
+  const b=document.createElement('button');b.type='button';b.className='corner-bet';b.title=`四角下注：${list.join('、')}`;b.setAttribute('aria-label',b.title);b.style.gridColumn=String(c+1);b.style.gridRow=String(r+1);b.onclick=()=>place(key,chip);cornerLayer.append(b);spots[key]={el:b,list,label:'四角'};
 }
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function render(){
