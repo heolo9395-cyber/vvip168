@@ -92,6 +92,23 @@ main.drawing #msg{text-align:center;background:#071116;border-color:#e5b95766}
 @keyframes betTableIn{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes wheelOpen{from{opacity:0;transform:scale(.94);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 @media(max-width:700px){main.betting>section:first-child{grid-template-columns:1fr}main.betting>section:first-child>h1,main.betting #msg,main.betting .row:has(#bal),main.betting #chips,main.betting .round-info,main.betting #hist{grid-column:1}.main.betting #board{margin-top:0}}
+/* final table polish */
+main.betting{grid-template-columns:minmax(330px,.72fr) minmax(520px,1.28fr);max-width:1380px}
+main.betting>section:first-child{display:block;padding:15px}
+main.betting>section:first-child>h1{margin-bottom:10px}
+main.betting #stage-wrap{display:block;height:245px;aspect-ratio:auto;margin-bottom:10px;border-radius:14px;box-shadow:inset 0 0 38px #0009,0 10px 28px #0008;transition:height .3s ease}
+main.betting #stage{transform:scale(.92);transform-origin:center center}
+main.betting #msg{min-height:32px;margin:8px 0;font-size:12px}
+main.betting #board{min-height:0;align-self:start}
+main.drawing #stage-wrap{height:min(68vh,680px)}
+main.drawing #stage{transform:none}
+#board button{z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board button:active{transform:scale(.97);filter:brightness(1.28)}
+.chip{position:relative;isolation:isolate;width:62px;height:62px;border:5px dashed #fff;background:radial-gradient(circle at 34% 28%,#ffffff 0 5%,transparent 6%),radial-gradient(circle at 50% 45%,#f8fafc 0 43%,#cbd5e1 44% 48%,var(--cc) 49% 68%,#0b1220 69% 75%,var(--cc) 76% 100%);color:#0b1220;text-shadow:0 1px 0 #fff;font:950 15px ui-monospace,monospace;box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 7px #0008,0 0 0 2px var(--cc),0 8px 12px #000b;transition:transform .16s,filter .16s,box-shadow .16s}
+.chip:after{content:'';position:absolute;inset:7px;border:1px dashed #64748b99;border-radius:50%;pointer-events:none}.chip:hover{filter:brightness(1.12);transform:translateY(-3px)}.chip[aria-pressed="true"]{transform:translateY(-7px) scale(1.06);box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 7px #0008,0 0 0 3px #ffe59a,0 0 22px #f5c451aa,0 10px 16px #000b}
+.member-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:9px 11px;border:1px solid #e5b95755;border-radius:10px;background:linear-gradient(135deg,#111f2c,#071016);box-shadow:inset 0 1px #fff1,0 8px 18px #0005}.member-hud .member-name{color:#f8fafc;font-weight:850}.member-hud .member-name small{display:block;color:#67e8f9;font:800 9px ui-monospace,monospace;letter-spacing:1px}.member-hud .member-balance{color:#a7f3d0;font:900 15px ui-monospace,monospace;text-align:right}.member-hud .member-balance small{display:block;color:#8198a8;font:700 9px system-ui;text-align:right}
+.round-info{border:1px solid #e5b95755!important;border-radius:10px;background:linear-gradient(135deg,#1a2a2e,#081116);padding:10px 13px!important}.round-info span{font-weight:850;color:#86efac}.round-info strong{font-size:22px!important;letter-spacing:1px;box-shadow:0 0 14px #e5b95733}
+@media(max-width:980px){main.betting{grid-template-columns:1fr;max-width:1040px}main.betting #stage-wrap{height:220px}}
 </style>
 </head>
 <body>
@@ -354,11 +371,14 @@ function settle(n){
   bets={};stack=[];last=null;spinning=false;$('msg').textContent=`开奖结果 ${n} 已结算${back>0?`，派彩 +${back.toFixed(2)}`:'，本局未中奖'}`;
   spots[n].el.classList.add('win');const h=document.createElement('span');h.className=color(n);h.textContent=n;$('hist').prepend(h);if($('hist').children.length>12)$('hist').lastChild.remove();nextDrawAt=Date.now()+ROUND_MS;rouletteIssue=Math.floor(Date.now()/ROUND_MS);render();
 }
+const rouletteStageWrap=document.getElementById('stage-wrap');
+if(rouletteStageWrap&&!document.getElementById('memberName')){const hud=document.createElement('div');hud.className='member-hud';hud.innerHTML='<div class="member-name"><small>VVIP168 MEMBER</small><span id="memberName">会员未登录</span></div><div class="member-balance"><small>可用余额</small><span id="memberBalance">-- USDT</span></div>';rouletteStageWrap.before(hud)}
+function syncMemberHud(){const name=document.getElementById('memberName'),bal=document.getElementById('memberBalance');if(!name||!bal)return;const u=platformUsername();name.textContent=u||'会员未登录';bal.textContent=`${Number(balance||0).toFixed(2)} USDT`}
 const rouletteMain=document.querySelector('main');
 let roulettePhase='';
 function setRoulettePhase(phase){if(!rouletteMain||phase===roulettePhase)return;roulettePhase=phase;rouletteMain.classList.toggle('drawing',phase==='drawing');rouletteMain.classList.toggle('betting',phase==='betting')}
 function syncRoulettePhase(){setRoulettePhase(spinning||nextDrawAt-Date.now()<=CLOSE_MS?'drawing':'betting')}
-syncRoulettePhase();setInterval(syncRoulettePhase,100);
+syncRoulettePhase();setInterval(syncRoulettePhase,100);setInterval(syncMemberHud,300);syncMemberHud();
 refreshPlatformBalance();render();
 </script>
 </body>
