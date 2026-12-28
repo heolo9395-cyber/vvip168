@@ -1375,6 +1375,9 @@
           return false;
         }
         try {
+          // 网络同步不能阻塞转动流程；大厅接口异常时保留本地余额并在后台尽快结束请求。
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3500);
           await fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
             method: 'POST',
             headers: {
@@ -1383,9 +1386,13 @@
               'Content-Type': 'application/json',
               Prefer: 'resolution=merge-duplicates,return=minimal'
             },
-            body: JSON.stringify([{ id: PLATFORM_STORAGE_KEY, payload, updated_at: new Date().toISOString() }])
+            body: JSON.stringify([{ id: PLATFORM_STORAGE_KEY, payload, updated_at: new Date().toISOString() }]),
+            signal: controller.signal
           });
-        } catch (e) {}
+          clearTimeout(timeoutId);
+        } catch (e) {
+          clearTimeout(timeoutId);
+        }
         return true;
       }
 
