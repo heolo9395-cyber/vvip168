@@ -1223,11 +1223,12 @@
           });
         }
         playFreeGameBell() {
-          // 清脆的水晶铃声，提示免费游戏已经解锁。
-          [783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
-            this.tone(f, 0.38, 'sine', 0.22, i * 0.12);
+          // 手机来电式“铃、铃、铃”三段响铃，提示免费游戏触发。
+          [0, 0.68, 1.36].forEach((delay) => {
+            this.tone(880, 0.2, 'sine', 0.34, delay);
+            this.tone(1320, 0.24, 'sine', 0.32, delay + 0.04);
+            this.tone(880, 0.2, 'sine', 0.30, delay + 0.24);
           });
-          this.tone(2637, 0.65, 'triangle', 0.16, 0.52);
         }
         playWinFinish() {
           [880, 1174.66, 1568].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.16, i * 0.08));
