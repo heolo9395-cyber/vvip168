@@ -1512,7 +1512,6 @@
           c.shadowOffsetY = size * 0.06;
           const drawSize = id === SCATTER_ID ? size * 1.35 : size * 0.90;
           c.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-          applyFrostedIconFinish(c, r, id);
           c.restore();
           return;
         }
@@ -1748,7 +1747,6 @@
           c.fillText('SCATTER', 0, r * 0.61);
         }
 
-        applyFrostedIconFinish(c, r, id);
         c.restore();
       }
 
