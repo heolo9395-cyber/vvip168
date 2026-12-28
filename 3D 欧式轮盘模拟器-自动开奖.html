@@ -51,7 +51,7 @@ main{grid-template-columns:minmax(0,1fr);max-width:1000px}
 #board b{right:50%;top:50%;transform:translate(50%,-50%);width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%;background:#f2c14e;border:4px dashed #fff;font:bold 10px system-ui;box-shadow:0 3px 6px #000a;pointer-events:none}
 .chip{width:56px;height:56px;border:6px dashed #fff;background:var(--cc);color:#fff;font-weight:700;box-shadow:0 0 0 3px var(--cc),0 6px 10px #0007;margin:0 4px}
 .chip[aria-pressed="true"]{background:var(--cc);color:#fff;border-style:dashed;transform:translateY(-6px);box-shadow:0 0 0 4px #ffd76a,0 10px 16px #0009}
-.chip:nth-child(1){--cc:#5b6b75}.chip:nth-child(2){--cc:#1e62b8}.chip:nth-child(3){--cc:#13795b}.chip:nth-child(4){--cc:#201c22}
+.chip:nth-child(1){--cc:#64748b}.chip:nth-child(2){--cc:#2563eb}.chip:nth-child(3){--cc:#dc2626}.chip:nth-child(4){--cc:#16a34a}.chip:nth-child(5){--cc:#9333ea}.chip:nth-child(6){--cc:#f59e0b}.chip:nth-child(7){--cc:#111827}
 @media(min-width:760px){#board{grid-template-columns:repeat(14,1fr)}#board button[style]{grid-column:var(--c);grid-row:var(--r)}}
 /* VVIP168 casino table refresh */
 :root{--bg:#050a10;--panel:#0b131d;--panel2:#101d28;--ink:#f5f7fa;--brass:#e5b957;--gold:#ffe59a;--green:#0b5a45;--green2:#083126;--line:#d7ad4b55}
@@ -197,7 +197,7 @@ function undo(){
   const x=stack.pop();if(!x)return;
   balance+=x[1];bets[x[0]]-=x[1];if(!bets[x[0]])delete bets[x[0]];
 }
-[1,10,50,100].forEach(v=>{
+[1,2,5,10,20,50,100].forEach(v=>{
   const b=document.createElement('button');
   b.className='chip';b.textContent=v;b.setAttribute('aria-pressed',v===chip);
   b.onclick=()=>{chip=v;[...$('chips').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};
