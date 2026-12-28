@@ -93,6 +93,7 @@ main.drawing #msg{text-align:center;background:#071116;border-color:#e5b95766}
 @keyframes wheelOpen{from{opacity:0;transform:scale(.94);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 @media(max-width:700px){main.betting>section:first-child{grid-template-columns:1fr}main.betting>section:first-child>h1,main.betting #msg,main.betting .row:has(#bal),main.betting #chips,main.betting .round-info,main.betting #hist{grid-column:1}.main.betting #board{margin-top:0}}
 /* final table polish */
+main>section:first-child>.row:has(#bal){display:none!important}
 main.betting{grid-template-columns:minmax(330px,.72fr) minmax(520px,1.28fr);max-width:1380px}
 main.betting>section:first-child{display:block;padding:15px}
 main.betting>section:first-child>h1{margin-bottom:10px}
