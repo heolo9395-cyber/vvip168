@@ -1211,6 +1211,8 @@
       const BET_STEPS = [0.2, 0.4, 0.6, 1, 1.6, 2, 4, 6, 10, 20, 50, 100];
       const BOMB_VALUES = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100, 250, 500, 1000];
       const SUPER_BOMB_VALUES = [20, 25, 50, 100, 250, 500, 1000];
+      // 炸弹倍率采用强递减分布：倍率越高，出现概率越低。
+      const BOMB_WEIGHT_EXPONENT = 20;
 
       // 9 种基础符号 + 2 种特殊符号定义（无 Emoji）
       const SYMBOLS = {
@@ -2296,7 +2298,7 @@
       }
       function sleep(ms) {
         // 免费游戏采用更慢的开奖节奏，让每列掉落、连消和爆奖更有仪式感。
-        const freeSpinFactor = state.inFreeSpins ? 2 : 1; // 免费游戏 0.5x 速度
+        const freeSpinFactor = state.inFreeSpins ? 3 : 1; // 免费游戏约 0.33x 速度，开奖更慢
         return new Promise((r) => setTimeout(r, Math.max(18, ms * SPEED_MULT[state.speedMode] * freeSpinFactor)));
       }
 
@@ -2331,7 +2333,7 @@
         if (Math.random() < scatterChance) return makeCell("scatter");
         if (allowBomb && state.inFreeSpins && Math.random() < 0.048) {
           const pool = state.isSuperFS ? SUPER_BOMB_VALUES : BOMB_VALUES;
-          const idx = Math.floor(Math.pow(Math.random(), 2.2) * pool.length);
+          const idx = Math.floor(Math.pow(Math.random(), BOMB_WEIGHT_EXPONENT) * pool.length);
           return makeCell("bomb", { mult: pool[idx] });
         }
         return makeCell(randomBaseKey());
