@@ -1246,6 +1246,30 @@
         return c;
       }
 
+      function applyCrystalFinish(canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        // 只覆盖原图不透明区域，保留原有轮廓和颜色。
+        ctx.globalCompositeOperation = "source-atop";
+        const glass = ctx.createLinearGradient(18, 12, 238, 244);
+        glass.addColorStop(0, "rgba(255,255,255,.34)");
+        glass.addColorStop(.22, "rgba(255,255,255,.08)");
+        glass.addColorStop(.56, "rgba(115,231,255,.12)");
+        glass.addColorStop(1, "rgba(255,255,255,.22)");
+        ctx.fillStyle = glass;
+        ctx.globalAlpha = .72;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+
+        const glow = ctx.createRadialGradient(72, 48, 4, 92, 70, 96);
+        glow.addColorStop(0, "rgba(255,255,255,.72)");
+        glow.addColorStop(.18, "rgba(255,255,255,.22)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow;
+        ctx.globalAlpha = .78;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+        ctx.restore();
+      }
+
       function drawRoundedRectPath(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -2134,6 +2158,7 @@
         Object.entries(map).forEach(([key, fn]) => {
           const c = createIconCanvas();
           fn(c.getContext("2d"));
+          applyCrystalFinish(c);
           ICON_CACHE[key] = c;
           ICON_DATA_URL[key] = c.toDataURL("image/png");
         });
@@ -2156,6 +2181,7 @@
           ctx.beginPath();
           ctx.arc(128, 128, 94, 0, Math.PI * 2);
           ctx.fill();
+          applyCrystalFinish(c);
           ICON_CACHE[key] = c;
           ICON_DATA_URL[key] = c.toDataURL("image/png");
         });
@@ -2597,7 +2623,7 @@
               boardCtx.save();
               boardCtx.translate(px, py);
               boardCtx.scale(cell.scaleX * breathe, cell.scaleY * breathe);
-              boardCtx.globalAlpha = cell.alpha;
+              boardCtx.globalAlpha = cell.alpha * (BASE_KEYS.includes(cell.type) ? 0.9 : 1);
               boardCtx.drawImage(img, -iconDim / 2, -iconDim / 2, iconDim, iconDim);
               boardCtx.restore();
             }
