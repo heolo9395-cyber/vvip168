@@ -70,6 +70,28 @@ main>section:first-child>h1{display:flex;align-items:center;gap:10px;margin:0 0 
 #board button{min-height:47px;border:1px solid #d9e9d544;background:linear-gradient(145deg,#153e36,#0a2b23);font:800 15px/1 Georgia,serif;transition:filter .16s,box-shadow .16s,transform .16s}#board button:hover:enabled{filter:brightness(1.35);box-shadow:inset 0 0 0 2px #ffe59a,0 0 14px #e5b95755;transform:translateY(-1px)}#board .r{background:linear-gradient(145deg,#c9343c,#68131b)}#board .k{background:linear-gradient(145deg,#303943,#0b0e12)}#board .g{background:linear-gradient(145deg,#1b9c75,#075039)}#board b{background:#f4c94f;color:#241700}
 @media(max-width:980px){main{grid-template-columns:1fr}main>section:first-child{padding:13px}#board{min-height:0}}
 @media(max-width:560px){main{width:min(100% - 18px,1440px);padding-top:9px;gap:10px}.chip{width:45px;height:45px}.row:has(#bal){font-size:12px}#board{padding-left:5px;padding-right:5px}#board button{min-height:39px;font-size:12px}}
+/* round phase presentation: betting table first, wheel only during draw */
+body{background:radial-gradient(circle at 50% -10%,#183b42 0,#071116 43%,#030609 82%)}
+main{transition:all .28s ease}
+main.betting{grid-template-columns:minmax(0,1fr);max-width:1040px}
+main.betting>section:first-child{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;padding:15px}
+main.betting>section:first-child>h1{grid-column:1/-1;margin-bottom:0}
+main.betting #stage-wrap{display:none}
+main.betting #msg{grid-column:1/-1;min-height:34px;margin:0;padding:8px 12px;font-size:13px}
+main.betting .row:has(#bal){grid-column:1/-1;margin:0}
+main.betting #chips{grid-column:1/-1;justify-content:center;padding:6px 0;margin:0}
+main.betting .round-info{grid-column:1/-1;margin:0;border-top:1px solid #ffffff12}
+main.betting #hist{grid-column:1/-1}
+main.betting #board{animation:betTableIn .35s ease both}
+main.drawing{grid-template-columns:minmax(0,1fr);max-width:1120px}
+main.drawing>section:first-child{display:block;padding:18px}
+main.drawing #board{display:none}
+main.drawing #stage-wrap{display:block;animation:wheelOpen .42s ease both}
+main.drawing #chips,main.drawing .round-info,main.drawing #hist,main.drawing .row:has(#bal){opacity:.25;pointer-events:none}
+main.drawing #msg{text-align:center;background:#071116;border-color:#e5b95766}
+@keyframes betTableIn{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes wheelOpen{from{opacity:0;transform:scale(.94);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@media(max-width:700px){main.betting>section:first-child{grid-template-columns:1fr}main.betting>section:first-child>h1,main.betting #msg,main.betting .row:has(#bal),main.betting #chips,main.betting .round-info,main.betting #hist{grid-column:1}.main.betting #board{margin-top:0}}
 </style>
 </head>
 <body>
@@ -332,6 +354,11 @@ function settle(n){
   bets={};stack=[];last=null;spinning=false;$('msg').textContent=`开奖结果 ${n} 已结算${back>0?`，派彩 +${back.toFixed(2)}`:'，本局未中奖'}`;
   spots[n].el.classList.add('win');const h=document.createElement('span');h.className=color(n);h.textContent=n;$('hist').prepend(h);if($('hist').children.length>12)$('hist').lastChild.remove();nextDrawAt=Date.now()+ROUND_MS;rouletteIssue=Math.floor(Date.now()/ROUND_MS);render();
 }
+const rouletteMain=document.querySelector('main');
+let roulettePhase='';
+function setRoulettePhase(phase){if(!rouletteMain||phase===roulettePhase)return;roulettePhase=phase;rouletteMain.classList.toggle('drawing',phase==='drawing');rouletteMain.classList.toggle('betting',phase==='betting')}
+function syncRoulettePhase(){setRoulettePhase(spinning||nextDrawAt-Date.now()<=CLOSE_MS?'drawing':'betting')}
+syncRoulettePhase();setInterval(syncRoulettePhase,100);
 refreshPlatformBalance();render();
 </script>
 </body>
