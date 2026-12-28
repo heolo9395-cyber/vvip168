@@ -844,6 +844,14 @@
       gap: 12px;
       margin-top: 14px;
     }
+    .fs-notice { text-align: center; padding: 8px 4px 2px; }
+    .fs-kicker { color: #ffe9a4; font: 800 10px/1.2 ui-monospace, monospace; letter-spacing: 2px; }
+    .fs-count { margin: 10px 0 2px; font-size: clamp(54px, 14vw, 82px); line-height: .95; font-weight: 1000; background: linear-gradient(180deg,#fffbd8,#ffd23d 48%,#ff7a16); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 5px 0 #711234) drop-shadow(0 0 22px rgba(255,210,61,.72)); }
+    .fs-subtitle { color: #fff4d2; font-size: 16px; font-weight: 900; }
+    .fs-copy { margin: 12px auto 0; max-width: 330px; color: rgba(255,247,224,.78); font-size: 12px; line-height: 1.7; }
+    .fs-total { margin: 16px auto 4px; padding: 14px 16px; border: 1px solid rgba(255,226,106,.42); border-radius: 14px; background: rgba(255,255,255,.08); }
+    .fs-total-label { color: rgba(255,247,224,.7); font-size: 12px; }
+    .fs-total-value { display: block; margin-top: 4px; color: #ffe26a; font-size: 32px; font-weight: 1000; text-shadow: 0 0 18px rgba(255,210,61,.65); }
     .candy-btn {
       padding: 9px 20px;
       border-radius: 999px;
@@ -2202,6 +2210,7 @@
         fsRemaining: 0,
         fsTotalWin: 0,
         fsTotalMult: 0,
+        awaitingFreeSpin: false,
         history: [],
         grid: Array.from({ length: COLS }, () => Array(ROWS).fill(null)),
         particles: [],
@@ -2255,7 +2264,7 @@
       }
       function sleep(ms) {
         // 免费游戏采用更慢的开奖节奏，让每列掉落、连消和爆奖更有仪式感。
-        const freeSpinFactor = state.inFreeSpins ? 1.55 : 1;
+        const freeSpinFactor = state.inFreeSpins ? 2 : 1; // 免费游戏 0.5x 速度
         return new Promise((r) => setTimeout(r, Math.max(18, ms * SPEED_MULT[state.speedMode] * freeSpinFactor)));
       }
 
@@ -2849,6 +2858,8 @@
         await animateSpinDrop(options.forceScatters || 0);
 
         let totalWin = await runTumbleLoop();
+        let freeSpinFinished = false;
+        let freeSpinGrand = 0;
 
         // Scatter 检测
         const scatters = countType("scatter");
@@ -2859,8 +2870,9 @@
           state.inFreeSpins = true;
           state.isSuperFS = Boolean(options.isSuper);
           state.fsRemaining = 10;
-          state.fsTotalWin = totalWin;
+          state.fsTotalWin = 0;
           state.fsTotalMult = 0;
+          state.awaitingFreeSpin = true;
           if (state.stopOnFS) state.autoRemaining = 0;
           Sound.bigWin();
           setBanner(`恭喜触发 10 次免费旋转！`, true);
@@ -2892,6 +2904,8 @@
         // 免费旋转结束
         if (isFree && state.fsRemaining <= 0) {
           const grand = state.fsTotalWin;
+          freeSpinFinished = true;
+          freeSpinGrand = grand;
           state.inFreeSpins = false;
           state.isSuperFS = false;
           state.fsTotalMult = 0;
@@ -2900,6 +2914,15 @@
 
         state.isBusy = false;
         updateUI();
+
+        if (state.awaitingFreeSpin) {
+          openFreeSpinIntro();
+          return;
+        }
+        if (freeSpinFinished) {
+          openFreeSpinSummary(freeSpinGrand);
+          return;
+        }
 
         // 自动旋转延续
         if ((state.inFreeSpins || state.autoRemaining > 0) && !el.modalBackdrop.classList.contains("open")) {
@@ -2920,6 +2943,40 @@
       }
       function closeModal() {
         el.modalBackdrop.classList.remove("open");
+      }
+      function openFreeSpinIntro() {
+        openModal("BONUS UNLOCKED", `
+          <div class="fs-notice">
+            <div class="fs-kicker">SUGAR BONANZA 1000 · BONUS FEATURE</div>
+            <div class="fs-count">10</div>
+            <div class="fs-subtitle">次免费旋转已解锁</div>
+            <p class="fs-copy">恭喜触发免费游戏。确认后将进入慢速沉浸开奖模式，所有连消奖励都会计入会员余额。</p>
+            <div class="modal-actions"><button class="candy-btn gold" id="enter-free-spin">进入免费游戏</button></div>
+          </div>
+        `);
+        document.getElementById("enter-free-spin").onclick = () => {
+          state.awaitingFreeSpin = false;
+          Sound.click();
+          closeModal();
+          setBanner(`免费旋转开始 · 剩余 ${state.fsRemaining} 次`, true);
+          updateUI();
+          doSpin();
+        };
+      }
+      function openFreeSpinSummary(total) {
+        openModal("免费游戏结算", `
+          <div class="fs-notice">
+            <div class="fs-kicker">BONUS FEATURE COMPLETE</div>
+            <div class="fs-subtitle" style="margin-top:10px;">免费游戏已结束</div>
+            <div class="fs-total"><span class="fs-total-label">本次免费游戏总中奖</span><strong class="fs-total-value">+${fmt(total)} USDT</strong></div>
+            <p class="fs-copy">中奖金额已计入会员余额，感谢游玩。</p>
+            <div class="modal-actions"><button class="candy-btn gold" id="close-free-summary">确认并返回游戏</button></div>
+          </div>
+        `);
+        document.getElementById("close-free-summary").onclick = () => {
+          Sound.click();
+          closeModal();
+        };
       }
       el.modalClose.onclick = () => { Sound.click(); closeModal(); };
       el.modalBackdrop.onclick = (e) => { if (e.target === el.modalBackdrop) closeModal(); };
