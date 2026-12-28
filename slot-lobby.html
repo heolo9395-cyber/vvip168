@@ -6,6 +6,7 @@
   <link rel="manifest" href="./site.webmanifest" />
   <meta name="theme-color" content="#07101d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="./pwa-icon.svg" />
   <title>老虎机大厅 | VVIP168</title>
   <style>
     :root{--bg:#07101d;--panel:#101d2d;--line:rgba(148,163,184,.18);--gold:#f5c451;--muted:#9fb0c3}
@@ -53,5 +54,6 @@
       window.addEventListener('storage', event => { if(event.key === stateKey || event.key === sessionKey) refresh(); });
     })();
   </script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
 </body>
 </html>

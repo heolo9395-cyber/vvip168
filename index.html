@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#07101d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./pwa-icon.svg">
 <title>新澳门极速彩票 · 台湾539 · 金钻零九 · VIP 国际专业版 (USDT)</title>
 <style>
 :root{
@@ -2397,6 +2398,7 @@ function toggleAmbientMusic(){const audio=document.getElementById('ambientAudio'
 document.getElementById('ambientAudio')?.addEventListener('ended',playRandomAmbientTrack);
 setTimeout(()=>{if(document.getElementById('appView')?.style.display==='block')document.getElementById('bonusModal')?.classList.add('show');},900);
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
 </body>
 <script>
 (() => {
