@@ -56,7 +56,7 @@ main{grid-template-columns:minmax(0,1fr);max-width:1000px}
 /* VVIP168 casino table refresh */
 :root{--bg:#050a10;--panel:#0b131d;--panel2:#101d28;--ink:#f5f7fa;--brass:#e5b957;--gold:#ffe59a;--green:#0b5a45;--green2:#083126;--line:#d7ad4b55}
 body{min-height:100vh;background:radial-gradient(circle at 50% -15%,#1b4a50 0,#09161b 42%,#03070b 80%);color:var(--ink);font-family:Inter,system-ui,"Microsoft YaHei",sans-serif}
-main{width:min(1540px,calc(100% - 34px));max-width:none;margin:0 auto;padding:18px 0 34px;display:grid;grid-template-columns:minmax(360px,.88fr) minmax(470px,1.25fr) 330px;gap:18px;align-items:start}
+main{width:min(1440px,calc(100% - 34px));max-width:none;margin:0 auto;padding:18px 0 34px;display:grid;grid-template-columns:minmax(0,1.16fr) minmax(400px,.84fr);gap:18px;align-items:start}
 main>section:first-child{min-width:0;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#10212aeb,#071016f2);box-shadow:0 24px 70px #0008}
 main>section:first-child>h1{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:#fff0b3;font:800 25px/1 Georgia,serif;letter-spacing:1px}main>section:first-child>h1:before{content:'♠';display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#ffeaa7,#ad7420);color:#261604;font-size:20px;box-shadow:0 5px 18px #d8aa4044}
 #stage-wrap{aspect-ratio:16/10;border:1px solid #e5b95755;border-radius:16px;background:radial-gradient(ellipse at 50% 45%,#197362,#0a3b32 45%,#031312 80%);box-shadow:inset 0 0 50px #0008,0 12px 35px #0007}
@@ -70,7 +70,6 @@ main>section:first-child>h1{display:flex;align-items:center;gap:10px;margin:0 0 
 #board button{min-height:47px;border:1px solid #d9e9d544;background:linear-gradient(145deg,#153e36,#0a2b23);font:800 15px/1 Georgia,serif;transition:filter .16s,box-shadow .16s,transform .16s}#board button:hover:enabled{filter:brightness(1.35);box-shadow:inset 0 0 0 2px #ffe59a,0 0 14px #e5b95755;transform:translateY(-1px)}#board .r{background:linear-gradient(145deg,#c9343c,#68131b)}#board .k{background:linear-gradient(145deg,#303943,#0b0e12)}#board .g{background:linear-gradient(145deg,#1b9c75,#075039)}#board b{background:#f4c94f;color:#241700}
 @media(max-width:980px){main{grid-template-columns:1fr}main>section:first-child{padding:13px}#board{min-height:0}}
 @media(max-width:560px){main{width:min(100% - 18px,1440px);padding-top:9px;gap:10px}.chip{width:45px;height:45px}.row:has(#bal){font-size:12px}#board{padding-left:5px;padding-right:5px}#board button{min-height:39px;font-size:12px}}
-#roulette-controls{padding:18px;border:1px solid #5cc6d744;border-radius:18px;background:linear-gradient(145deg,#102438f5,#08131feF);box-shadow:0 20px 50px #0007;min-width:0}.rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid #ffffff14}.rc-head small{color:#67e8f9;font:800 9px ui-monospace,monospace;letter-spacing:1.2px}.rc-head h2{margin:4px 0 0;color:#fff0b3;font-size:21px}.rc-head strong{padding:7px 9px;border:1px solid #34d39955;border-radius:8px;background:#10b98112;color:#a7f3d0;font:800 12px ui-monospace,monospace;white-space:nowrap}.rc-round{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding:10px 11px;border-radius:9px;background:#071522;border:1px solid #ffffff12;color:#9fb4c9}.rc-round span{color:#86efac;font-weight:800}.rc-round b{color:#fcd34d;font:800 12px ui-monospace,monospace}.rc-label{margin:13px 0 7px;color:#9fb4c9;font-size:11px;font-weight:800;letter-spacing:.5px}.rc-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.rc-mode{padding:9px 7px;border:1px solid #ffffff18;border-radius:8px;background:#11243a;color:#cbd5e1;text-align:center;cursor:pointer;font-size:12px}.rc-mode b{display:block;color:#fcd34d;font-size:11px;margin-top:3px}.rc-mode.active{border-color:#38bdf8aa;background:#0ea5e91c;color:#e0f2fe;box-shadow:0 0 0 1px #38bdf844 inset}.rc-selection{min-height:48px;display:flex;align-items:center;justify-content:center;padding:10px;border:1px dashed #f5c45155;border-radius:9px;background:#160f0799;color:#fcd34d;text-align:center;font-weight:800}.rc-amount label{display:block;margin:15px 0 6px;color:#9fb4c9;font-size:11px;font-weight:800}.rc-input{display:flex;align-items:center;border:1px solid #ffffff20;border-radius:9px;background:#071522;overflow:hidden}.rc-input:focus-within{border-color:#38bdf8}.rc-input input{width:100%;min-width:0;padding:11px;border:0;outline:0;background:transparent;color:#fff;font:800 16px ui-monospace,monospace}.rc-input span{padding:0 10px;color:#67e8f9;font-size:11px;font-weight:800}.rc-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:7px}.rc-quick button{padding:7px;border:1px solid #ffffff18;border-radius:7px;background:#11243a;color:#cbd5e1;font-size:12px;cursor:pointer}.rc-quick button:hover{border-color:#f5c45199;color:#ffe59a}.rc-submit{width:100%;margin-top:15px;padding:12px;border:0;border-radius:9px;background:linear-gradient(135deg,#f7d774,#b9781e);color:#241700;font-weight:950;cursor:pointer;box-shadow:0 8px 20px #a66e1c44}.rc-submit:hover{filter:brightness(1.1);transform:translateY(-1px)}.rc-note{display:grid;gap:8px;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff12}.rc-note div{display:flex;justify-content:space-between;gap:8px;font-size:11px}.rc-note span{color:#8198a8}.rc-note b{color:#dce8ed;text-align:right;font-weight:700}
 </style>
 </head>
 <body>
@@ -86,7 +85,6 @@ main>section:first-child>h1{display:flex;align-items:center;gap:10px;margin:0 0 
   <div id="hist" aria-label="最近开奖号码"></div>
 </section>
 <section id="board" aria-label="下注桌面"></section>
-<aside id="roulette-controls" aria-label="轮盘下注区"><div class="rc-head"><div><small>VVIP168 · ROULETTE</small><h2>下注区</h2></div><strong id="rc-balance">余额 --</strong></div><div class="rc-round"><span id="rc-status">下注中</span><b id="rc-issue">本期开放</b></div><div class="rc-label">选择玩法</div><div id="rc-modes" class="rc-modes"></div><div class="rc-label">选择下注位</div><div id="rc-selection" class="rc-selection">请在左侧下注台选择位置</div><div class="rc-amount"><label for="rc-stake">下注金额</label><div class="rc-input"><input id="rc-stake" type="number" min="0.01" step="0.01" value="10"><span>USDT</span></div></div><div class="rc-quick"><button type="button" data-quick="10">10</button><button type="button" data-quick="50">50</button><button type="button" data-quick="100">100</button><button type="button" data-quick="500">500</button></div><button id="rc-submit" class="rc-submit" type="button">确认下注</button><div class="rc-note"><div><span>封盘规则</span><b>开奖前 20 秒</b></div><div><span>欧式单零</span><b>0–36 · 庄家优势 2.70%</b></div><div><span>派彩方式</span><b>中奖后自动返还会员余额</b></div></div></aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -334,35 +332,6 @@ function settle(n){
   bets={};stack=[];last=null;spinning=false;$('msg').textContent=`开奖结果 ${n} 已结算${back>0?`，派彩 +${back.toFixed(2)}`:'，本局未中奖'}`;
   spots[n].el.classList.add('win');const h=document.createElement('span');h.className=color(n);h.textContent=n;$('hist').prepend(h);if($('hist').children.length>12)$('hist').lastChild.remove();nextDrawAt=Date.now()+ROUND_MS;rouletteIssue=Math.floor(Date.now()/ROUND_MS);render();
 }
-let rcMode='straight',rcSelectedKey='';
-const rcModes=[['straight','直注','35:1'],['redblack','红黑','1:1'],['oddeven','单双','1:1'],['lowhigh','大小','1:1'],['column','列注','2:1'],['dozen','打注','2:1']];
-const rcModeKeys={straight:['0',...Array.from({length:36},(_,i)=>String(i+1))],redblack:['red','black'],oddeven:['odd','even'],lowhigh:['low','high'],column:['c1','c2','c3'],dozen:['d0','d1','d2']};
-function renderRouletteControls(){
-  const modes=$('rc-modes');if(!modes)return;
-  modes.innerHTML=rcModes.map(([key,label,odd])=>`<button type="button" class="rc-mode ${key===rcMode?'active':''}" data-rc-mode="${key}">${label}<b>${odd}</b></button>`).join('');
-  modes.querySelectorAll('[data-rc-mode]').forEach(b=>b.onclick=()=>{rcMode=b.dataset.rcMode;rcSelectedKey='';render()});
-  const meta=rcSelectedKey?rouletteBetMeta(rcSelectedKey):null;$('rc-selection').textContent=meta?`${meta.typeName} · ${meta.target} · 赔率 ${meta.odds===36?'35:1':meta.odds===3?'2:1':'1:1'}`:'请在左侧下注台选择位置';
-  $('rc-balance').textContent=`余额 ${Number(balance||0).toFixed(2)}`;$('rc-status').textContent=spinning?'开奖中':isClosed()?'已封盘':'下注中';$('rc-issue').textContent=isClosed()?'本期停止下注':'本期开放';
-  const submit=$('rc-submit');submit.disabled=!rcSelectedKey||isClosed();submit.textContent=spinning?'开奖中':'确认下注';
-}
-function selectRouletteBet(k){if(isClosed()){$('msg').textContent='当前已封盘，请等待下一期';render();return}if(!platformUsername()){$('msg').textContent='请先登录 VVIP168 会员账号';render();return}if(!(rcModeKeys[rcMode]||[]).includes(k)){return}rcSelectedKey=k;$('msg').textContent='已选择下注位，请输入金额并确认下注';render()}
-function submitRouletteBet(){
-  if(!rcSelectedKey||isClosed())return;
-  if(!refreshPlatformBalance()){$('msg').textContent='请先登录 VVIP168 会员账号';render();return}
-  const amount=Number($('rc-stake').value),username=platformUsername(),payload=readPlatformPayload(),meta=rouletteBetMeta(rcSelectedKey);
-  if(!Number.isFinite(amount)||amount<.01){$('msg').textContent='请输入有效下注金额';return}
-  const user=payload?.users?.[username];if(!payload||!user||Number(user.balance||0)<amount){$('msg').textContent='余额不足';return}
-  const bet={id:crypto.randomUUID(),issue:rouletteIssue,game:'roulette',gameName:'欧式轮盘',user:username,type:meta.type,typeName:meta.typeName,target:meta.target,odds:meta.odds,amount:Number(amount.toFixed(2)),status:'PENDING',payout:0};
-  user.balance=Number((Number(user.balance)-amount).toFixed(2));user.updatedAt=Date.now();payload.bets=Array.isArray(payload.bets)?payload.bets:[];payload.bets.unshift(bet);
-  if(!commitPlatformPayload(payload)){$('msg').textContent='余额同步失败，请稍后重试';return}
-  balance=user.balance;bets[rcSelectedKey]=(bets[rcSelectedKey]||0)+amount;stack.push([rcSelectedKey,amount]);$('msg').textContent='下注已受理';rcSelectedKey='';render();
-}
-function place(k){selectRouletteBet(k)}
-const rouletteBaseRender=render;
-function render(){rouletteBaseRender();renderRouletteControls()}
-document.querySelectorAll('#board button').forEach((button,index)=>{button.onclick=()=>{const key=Object.keys(spots)[index];selectRouletteBet(key)}});
-document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{$('rc-stake').value=b.dataset.quick});
-$('rc-submit').onclick=submitRouletteBet;
 refreshPlatformBalance();render();
 </script>
 </body>
