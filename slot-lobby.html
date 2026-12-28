@@ -58,6 +58,8 @@
     .card .art.sugar { display: grid; width: 100%; height: auto; aspect-ratio: 16 / 9; background-size: cover; }
     .art.sugar { aspect-ratio: 1 / 1; background-size: cover; background-repeat: no-repeat; background-color: #b8e7ff; }
     .art.sugar span { display: none; }
+    .art.bonanza { background-image: linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.22)),url('./sugar-bonanza-cover.webp'); background-size: cover; background-position: center; }
+    .art.bonanza span { display: none; }
   </style>
 </head>
 <body>
@@ -69,6 +71,7 @@
     </header>
     <section class="hero"><h2>选择你的老虎机</h2><p>所有老虎机游戏集中在这里，点击卡片即可进入独立游戏。</p></section>
     <section class="grid" aria-label="老虎机游戏列表">
+      <article class="card"><div class="art bonanza" role="link" tabindex="0" aria-label="进入 Sugar Bonanza 1000" onclick="window.location.href='./sugar-bonanza-1000.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='./sugar-bonanza-1000.html'}"><span>SUGAR BONANZA</span></div><div class="body"><h3>Sugar Bonanza 1000</h3><p>6×5 集群消除 · 连续掉落 · 免费旋转</p></div></article>
       <article class="card"><div class="art sugar" role="link" tabindex="0" aria-label="进入糖果狂潮" onclick="window.location.href='./sugar-rush-7x7.htm'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='./sugar-rush-7x7.htm'}"><span>糖果狂潮</span></div><div class="body"><h3>糖果狂潮</h3><p>7×7 集群消除 · 连续掉落 · 免费旋转</p></div></article>
     </section>
     <p class="note">更多老虎机游戏将陆续加入大厅。</p>
