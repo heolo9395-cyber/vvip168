@@ -2079,7 +2079,7 @@
         const pays = getPayouts(symId);
         if (pays.length === 0 || count < 5) return 0;
         const idx = Math.min(count - 5, pays.length - 1);
-        return Number((bet * pays[idx] * 0.05).toFixed(2));
+        return Number((bet * pays[idx] * 0.15).toFixed(2));
       }
 
       function countScatters() {
@@ -2533,7 +2533,7 @@
             const pays = getPayouts(sym.id);
             for (let i = pays.length - 1; i >= 0; i--) {
               const cnt = i === pays.length - 1 ? '15+' : String(i + 5);
-              const val = fmtPayVal(pays[i] * bet * 0.05);
+              const val = fmtPayVal(pays[i] * bet * 0.15);
               const line = document.createElement('div');
               line.className = 'pay-ladder-line' + (i === pays.length - 1 ? ' top' : '');
               line.innerHTML = `<span class="cnt">${cnt}</span><span class="val">${val}</span>`;
