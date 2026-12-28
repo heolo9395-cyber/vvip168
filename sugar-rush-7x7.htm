@@ -849,6 +849,32 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
+  <style>
+    /* Narrow-phone layout: keep the 7x7 board at a usable size instead of compressing the cabinet. */
+    @media (max-width: 430px) {
+      .cabinet { max-width: none; padding: 2px 4px 4px; }
+      .top-bar { min-height: 76px; padding: 0; }
+      .logo-img { height: 76px; max-width: 86%; margin: -2px 0 -12px; }
+      .lobby-link { left: 4px; top: 5px; min-height: 29px; padding: 0 9px; font-size: 11px; }
+      .machine-frame { margin: 0 0 3px; }
+      .grid-shell { max-width: 100%; padding: 6px 5px 5px; border-radius: 14px; }
+      .console-panel { padding: 5px 7px 6px; border-radius: 14px; }
+      .status-ticker { font-size: 13px; line-height: 18px; min-height: 18px; margin-bottom: 4px; }
+      .console-mid { gap: 6px; margin-bottom: 4px; }
+      .bonus-plaque-inner, .tumble-box-inner { padding: 4px 6px; }
+      .bonus-plaque-label, .tumble-box-label { font-size: 9px; }
+      .bonus-plaque-value, .tumble-box-val { font-size: 15px; }
+      .spin-deck { gap: 12px; margin: 1px 0 5px; }
+      .bet-step-btn { width: 36px; height: 36px; font-size: 21px; }
+      .spin-btn { width: 66px; height: 66px; }
+      .tool-btn { height: 32px; min-width: 32px; padding: 0 8px; font-size: 11px; }
+      .speed-seg { height: 29px; padding: 0 8px; }
+      .toolbar { margin-bottom: 4px; }
+      .hud-bar { padding: 4px 7px 1px; font-size: 11px; }
+      .hud-item { gap: 3px; }
+      .footer-meta { font-size: 9px; }
+    }
+  </style>
 </head>
 <body>
   <div class="candy-bg">
