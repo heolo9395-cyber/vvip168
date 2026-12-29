@@ -46,7 +46,7 @@
     const iframe = frame.querySelector('iframe');
     if (!iframe?.contentWindow || iframe.contentDocument?.readyState !== 'complete') return;
     forcedStartedIssue = issue;
-    iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_START' }, '*');
+    iframe.src = `./race-3d.html?embedded=1&autostart=1&issue=${encodeURIComponent(issue)}`;
   }, 500);
 
   window.addEventListener('DOMContentLoaded', setup, { once: true });

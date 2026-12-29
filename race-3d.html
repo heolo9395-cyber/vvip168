@@ -1616,10 +1616,19 @@
 
     if (new URLSearchParams(location.search).get('embedded') === '1') {
       document.body.classList.add('embedded-mode');
+      let embeddedStarted = false;
+      const startEmbeddedRace = (order = null) => {
+        if (embeddedStarted) return;
+        embeddedStarted = true;
+        startRaceFlow(order);
+      };
       window.addEventListener('message', (event) => {
         if (event.data?.type !== 'VVIP68_RACE_START') return;
-        startRaceFlow(Array.isArray(event.data.order) ? event.data.order : null);
+        startEmbeddedRace(Array.isArray(event.data.order) ? event.data.order : null);
       });
+      if (new URLSearchParams(location.search).get('autostart') === '1') {
+        window.addEventListener('load', () => setTimeout(() => startEmbeddedRace(), 250), { once: true });
+      }
     }
 
     initScene();
