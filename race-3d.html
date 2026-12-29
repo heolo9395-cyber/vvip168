@@ -1467,7 +1467,7 @@
      * 13. 启动流程与事件监听
      * ============================================================
      */
-    function startRaceFlow(forcedOrder = null) {
+    function startRaceFlow(forcedOrder = null, skipCloseCountdown = false) {
       ensureAudio();
       resultModal.classList.add('hidden');
       positionHorsesAt(0, 0.016);
@@ -1483,9 +1483,9 @@
       confettiParticles.forEach((p) => { scene.remove(p); p.material.dispose(); });
       confettiParticles = [];
 
-      gameState = 'COUNTDOWN';
-      countdownTimer = BETTING_CLOSE_SECONDS;
-      lastCountdownNum = BETTING_CLOSE_SECONDS + 1;
+      gameState = skipCloseCountdown ? 'RACING' : 'COUNTDOWN';
+      countdownTimer = skipCloseCountdown ? 0 : BETTING_CLOSE_SECONDS;
+      lastCountdownNum = skipCloseCountdown ? 0 : BETTING_CLOSE_SECONDS + 1;
       raceElapsed = 0;
 
       statusBadge.textContent = '封盘倒计时';
@@ -1494,9 +1494,18 @@
       startBtn.disabled = true;
       startBtn.classList.add('opacity-60', 'cursor-not-allowed');
       championSelect.disabled = true;
-      countdownOverlay.classList.remove('hidden');
-      countdownText.textContent = String(BETTING_CLOSE_SECONDS);
-      setCommentary(`本局已进入封盘倒计时，<span class="text-amber-300 font-black">${BETTING_CLOSE_SECONDS}</span> 秒后封盘并开始开彩。`, true);
+      countdownOverlay.classList.toggle('hidden', skipCloseCountdown);
+      if (skipCloseCountdown) {
+        generateRacePlan(championSelect.value, forcedOrder);
+        positionHorsesAt(0, 0.016);
+        statusBadge.textContent = '激烈角逐中';
+        statusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30';
+        playGunshot();
+        setCommentary('<span class="text-amber-300 font-bold">已封盘</span>！8 匹赛马同时冲出起跑线，本局冲线排序将作为正式成绩。', true);
+      } else {
+        countdownText.textContent = String(BETTING_CLOSE_SECONDS);
+        setCommentary(`本局已进入封盘倒计时，<span class="text-amber-300 font-black">${BETTING_CLOSE_SECONDS}</span> 秒后封盘并开始开彩。`, true);
+      }
     }
 
     function bindEvents() {
@@ -1620,7 +1629,7 @@
       const startEmbeddedRace = (order = null) => {
         if (embeddedStarted) return;
         embeddedStarted = true;
-        startRaceFlow(order);
+        startRaceFlow(order, true);
       };
       window.addEventListener('message', (event) => {
         if (event.data?.type !== 'VVIP68_RACE_START') return;
