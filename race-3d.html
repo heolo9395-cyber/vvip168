@@ -1483,8 +1483,9 @@
       confettiParticles.forEach((p) => { scene.remove(p); p.material.dispose(); });
       confettiParticles = [];
 
-      gameState = 'COUNTDOWN';
       countdownTimer = skipCloseCountdown ? Math.max(0, Math.min(BETTING_CLOSE_SECONDS, Number(countdownSeconds))) : BETTING_CLOSE_SECONDS;
+      const showCountdown = !skipCloseCountdown || countdownTimer > 0;
+      gameState = showCountdown ? 'COUNTDOWN' : 'RACING';
       lastCountdownNum = Math.ceil(countdownTimer) + 1;
       raceElapsed = 0;
 
@@ -1494,9 +1495,17 @@
       startBtn.disabled = true;
       startBtn.classList.add('opacity-60', 'cursor-not-allowed');
       championSelect.disabled = true;
-      countdownOverlay.classList.remove('hidden');
-      countdownText.textContent = String(Math.ceil(countdownTimer));
-      setCommentary(`本局已封盘，<span class="text-amber-300 font-black">${Math.ceil(countdownTimer)}</span> 秒后开始开彩。`, true);
+      countdownOverlay.classList.toggle('hidden', !showCountdown);
+      if (showCountdown) {
+        countdownText.textContent = String(Math.ceil(countdownTimer));
+        setCommentary(`本局已封盘，<span class="text-amber-300 font-black">${Math.ceil(countdownTimer)}</span> 秒后开始开彩。`, true);
+      } else {
+        generateRacePlan(championSelect.value, forcedOrder);
+        statusBadge.textContent = '激烈角逐中';
+        statusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30';
+        playGunshot();
+        setCommentary('<span class="text-amber-300 font-bold">已封盘</span>！赛马开始冲线，本局冲线排序将作为正式成绩。', true);
+      }
     }
 
     function bindEvents() {
