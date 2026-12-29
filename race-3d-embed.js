@@ -32,7 +32,7 @@
     if (!/^00:(?:0\d|1\d|20)$/.test(countdown)) return;
 
     const iframe = frame.querySelector('iframe');
-    if (!iframe?.contentWindow) return;
+    if (!iframe?.contentWindow || iframe.contentDocument?.readyState !== 'complete') return;
     startedIssue = issue;
     iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_START' }, '*');
   }
