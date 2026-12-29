@@ -37,5 +37,17 @@
     iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_START' }, '*');
   }
 
+  let forcedStartedIssue = null;
+  window.setInterval(() => {
+    if (!frame) return;
+    const statusEl = document.getElementById('status');
+    const issue = document.getElementById('issue')?.textContent || '';
+    if (!statusEl?.classList.contains('closed') || !issue || issue === '-' || forcedStartedIssue === issue) return;
+    const iframe = frame.querySelector('iframe');
+    if (!iframe?.contentWindow) return;
+    forcedStartedIssue = issue;
+    iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_START' }, '*');
+  }, 500);
+
   window.addEventListener('DOMContentLoaded', setup, { once: true });
 })();
