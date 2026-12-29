@@ -17,22 +17,14 @@
     frame.innerHTML = '<iframe id="race3dFrame" src="./race-3d.html?embedded=1" title="VVIP68 3D赛马开奖直播"></iframe>';
     track.parentNode.insertBefore(frame, track);
     track.style.display = 'none';
-    window.setInterval(syncRace, 250);
-  }
-
-  function syncRace() {
-    if (!frame) return;
-    const statusEl = document.getElementById('status');
-    const issue = document.getElementById('issue')?.textContent || '';
-    const countdown = document.getElementById('countdown')?.textContent || '';
-    if (!statusEl?.classList.contains('closed') || !issue || issue === '-' || startedIssue === issue) return;
-    const match = countdown.match(/^(\d+):(\d{2})$/);
-    if (!match) return;
-    const countdownSeconds = Math.max(0, Math.min(20, Number(match[1]) * 60 + Number(match[2])));
-    const iframe = frame.querySelector('iframe');
-    if (!iframe?.contentWindow || iframe.contentDocument?.readyState !== 'complete') return;
-    startedIssue = issue;
-    iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_START', countdownSeconds }, '*');
+    window.startVvipRaceBroadcast = (issue, order) => {
+      if (!frame || !issue || !Array.isArray(order) || order.length !== 8 || startedIssue === String(issue)) return false;
+      const iframe = frame.querySelector('iframe');
+      if (!iframe?.contentWindow || iframe.contentDocument?.readyState !== 'complete') return false;
+      startedIssue = String(issue);
+      iframe.contentWindow.postMessage({ type: 'VVIP68_RACE_RESULT', issue: String(issue), order }, '*');
+      return true;
+    };
   }
 
   window.addEventListener('DOMContentLoaded', setup, { once: true });

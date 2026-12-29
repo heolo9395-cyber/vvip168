@@ -1500,7 +1500,7 @@
         countdownText.textContent = String(Math.ceil(countdownTimer));
         setCommentary(`本局已封盘，<span class="text-amber-300 font-black">${Math.ceil(countdownTimer)}</span> 秒后开始开彩。`, true);
       } else {
-        generateRacePlan(championSelect.value, forcedOrder);
+        generateRacePlan(forcedOrder ? 'random' : championSelect.value, forcedOrder);
         statusBadge.textContent = '激烈角逐中';
         statusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30';
         playGunshot();
@@ -1632,6 +1632,10 @@
         startRaceFlow(order, true, seconds);
       };
       window.addEventListener('message', (event) => {
+        if (event.data?.type === 'VVIP68_RACE_RESULT') {
+          startEmbeddedRace(Array.isArray(event.data.order) ? event.data.order : null, 0);
+          return;
+        }
         if (event.data?.type !== 'VVIP68_RACE_START') return;
         startEmbeddedRace(Array.isArray(event.data.order) ? event.data.order : null, Number(event.data.countdownSeconds ?? BETTING_CLOSE_SECONDS));
       });
