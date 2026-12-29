@@ -1626,15 +1626,14 @@
     if (new URLSearchParams(location.search).get('embedded') === '1') {
       document.body.classList.add('embedded-mode');
       let embeddedStarted = false;
-      const startEmbeddedRace = (order = null) => {
+      const startEmbeddedRace = (order = null, seconds = BETTING_CLOSE_SECONDS) => {
         if (embeddedStarted) return;
         embeddedStarted = true;
-        const seconds = Number(event.data?.countdownSeconds ?? BETTING_CLOSE_SECONDS);
         startRaceFlow(order, true, seconds);
       };
       window.addEventListener('message', (event) => {
         if (event.data?.type !== 'VVIP68_RACE_START') return;
-        startEmbeddedRace(Array.isArray(event.data.order) ? event.data.order : null);
+        startEmbeddedRace(Array.isArray(event.data.order) ? event.data.order : null, Number(event.data.countdownSeconds ?? BETTING_CLOSE_SECONDS));
       });
       if (new URLSearchParams(location.search).get('autostart') === '1') {
         window.addEventListener('load', () => setTimeout(() => startEmbeddedRace(), 250), { once: true });
