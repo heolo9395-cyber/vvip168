@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 极速赛车开彩动画</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060913;
+      font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      color: #f8fafc;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* 磨砂玻璃 HUD */
+    .glass-panel {
+      background: rgba(10, 15, 30, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* 赛车编号徽章 */
+    .car-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      border-radius: 6px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.25s ease, order 0.25s ease;
+    }
+
+    /* 倒计时大字动画 */
+    @keyframes popZoom {
+      0% { transform: scale(0.4); opacity: 0; filter: blur(6px); }
+      35% { transform: scale(1.12); opacity: 1; filter: blur(0); }
+      75% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .countdown-pop {
+      animation: popZoom 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- 3D 渲染容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 顶部 HUD：期号与实时排名条 -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <!-- 实时排名条 (1-10名) -->
+      <div class="glass-panel rounded-xl px-2.5 py-1.5 flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full pointer-events-auto">
+        <span class="text-[10px] text-slate-400 font-semibold mr-1 shrink-0">实时</span>
+        <div id="live-ranking-strip" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- 镜头视角切换器 -->
+      <div id="camera-switcher" class="glass-panel rounded-xl p-1 flex items-center gap-1 pointer-events-auto shrink-0">
+        <button data-cam="aerial" class="cam-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 cursor-pointer transition">
+          高空航拍
+        </button>
+        <button data-cam="top" class="cam-btn text-[11px] font-bold px-2.5 py-1 rounded-lg text-slate-300 hover:text-white border border-transparent cursor-pointer transition">
+          垂直俯视
+        </button>
+        <button data-cam="chase" class="cam-btn text-[11px] font-bold px-2.5 py-1 rounded-lg text-slate-300 hover:text-white border border-transparent cursor-pointer transition">
+          低空跟拍
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央倒计时 / 冲线慢动作提示 -->
+  <div id="center-overlay" class="fixed inset-0 z-30 flex flex-col items-center justify-center pointer-events-none">
+    <div id="countdown-text" class="hidden text-8xl sm:text-9xl font-black italic tracking-tighter drop-shadow-[0_0_30px_rgba(255,255,255,0.65)]"></div>
+    <div id="photo-finish-tag" class="hidden px-4 py-1.5 rounded-full bg-amber-500/90 text-slate-950 font-black text-sm sm:text-base tracking-widest uppercase shadow-[0_0_25px_rgba(245,158,11,0.8)]">
+      ★ 冲线瞬间 · 冠军诞生 ★
+    </div>
+  </div>
+
+  <!-- 进度条 (比赛中显示) -->
+  <div id="progress-wrapper" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[85vw] max-w-md pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="glass-panel rounded-full p-1.5">
+      <div class="flex items-center justify-between text-[10px] text-slate-300 px-2 mb-1 font-semibold">
+        <span>起点</span>
+        <span id="progress-percent" class="font-mono text-cyan-300">0%</span>
+        <span>终点线</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-amber-400 rounded-full transition-all duration-100"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**********************************************************************
+     * 1. 基础配置：经典 10 色赛车编号
+     **********************************************************************/
+    const CAR_CONFIGS = [
+      { id: 1,  name: '1号 极光黄', color: '#facc15', textColor: '#111827' },
+      { id: 2,  name: '2号 宝石蓝', color: '#2563eb', textColor: '#ffffff' },
+      { id: 3,  name: '3号 曜石黑', color: '#374151', textColor: '#ffffff' },
+      { id: 4,  name: '4号 烈焰橙', color: '#f97316', textColor: '#ffffff' },
+      { id: 5,  name: '5号 赛博青', color: '#06b6d4', textColor: '#082f49' },
+      { id: 6,  name: '6号 幻影紫', color: '#9333ea', textColor: '#ffffff' },
+      { id: 7,  name: '7号 液态银', color: '#cbd5e1', textColor: '#0f172a' },
+      { id: 8,  name: '8号 冠军红', color: '#ef4444', textColor: '#ffffff' },
+      { id: 9,  name: '9号 暗夜绯', color: '#881337', textColor: '#ffffff' },
+      { id: 10, name: '10号 翡翠绿', color: '#10b981', textColor: '#022c22' }
+    ];
+
+    // 赛道几何参数
+    const TRACK_LENGTH = 260;     // 起点 Z=0 到 终点 Z=-260
+    const TRACK_WIDTH = 22;       // 10条车道总宽
+    const LANE_WIDTH = TRACK_WIDTH / 10;
+    const RACE_DURATION = 11.5;   // 主比赛时长（秒）
+
+    // 全局状态
+    let gameState = 'IDLE'; // 'IDLE' | 'COUNTDOWN' | 'RACING' | 'SLOWMO' | 'FINISHED'
+    let targetOrder = [];
+    let currentOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let raceElapsed = 0;
+    let countdownTimer = 0;
+    let countdownStage = -1;
+    let slowMoTimer = 0;
+    let finishCelebrationTime = 0;
+    let currentIssue = '';
+
+    // 镜头模式 ('aerial' | 'top' | 'chase')，默认高空航拍
+    let cameraMode = 'aerial';
+
+    /**********************************************************************
+     * 2. Web Audio API 合成音效（零外部音频依赖）
+     **********************************************************************/
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      engineOsc: null,
+      engineGain: null,
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+      },
+
+      resume() {
+        if (!this.ctx) this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      playBeep(freq = 520, duration = 0.16, type = 'sine', volume = 0.18) {
+        if (this.muted) return;
+        this.resume();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+
+      startEngine() {
+        if (this.muted) return;
+        this.resume();
+        if (!this.ctx || this.engineOsc) return;
+        try {
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineGain = this.ctx.createGain();
+          this.engineOsc.type = 'sawtooth';
+          this.engineOsc.frequency.setValueAtTime(75, this.ctx.currentTime);
+
+          // 低通滤波让引擎声更浑厚
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(280, this.ctx.currentTime);
+
+          this.engineGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          this.engineGain.gain.linearRampToValueAtTime(0.055, this.ctx.currentTime + 0.4);
+
+          this.engineOsc.connect(filter);
+          filter.connect(this.engineGain);
+          this.engineGain.connect(this.ctx.destination);
+          this.engineOsc.start();
+        } catch (e) {}
+      },
+
+      updateEnginePitch(ratio) {
+        if (!this.engineOsc || !this.ctx) return;
+        const freq = 75 + Math.min(1, Math.max(0, ratio)) * 180;
+        this.engineOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.08);
+      },
+
+      stopEngine() {
+        if (this.engineOsc) {
+          try {
+            if (this.engineGain && this.ctx) {
+              this.engineGain.gain.setTargetAtTime(0.001, this.ctx.currentTime, 0.12);
+            }
+            const osc = this.engineOsc;
+            setTimeout(() => { try { osc.stop(); osc.disconnect(); } catch (e) {} }, 250);
+          } catch (e) {}
+          this.engineOsc = null;
+          this.engineGain = null;
+        }
+      },
+
+      playVictoryChime() {
+        if (this.muted) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playBeep(n, 0.35, 'triangle', 0.16), idx * 110);
+        });
+      }
+    };
+
+    // The same-origin PK10 page calls this directly from its sound button gesture
+    // so browsers can unlock Web Audio before the race starts.
+    window.resumeRaceAudio = function () {
+      SoundEngine.muted = false;
+      SoundEngine.resume();
+    };
+
+    /**********************************************************************
+     * 3. Three.js 场景初始化
+     **********************************************************************/
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060913);
+    scene.fog = new THREE.FogExp2(0x060913, 0.0068);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 600);
+    camera.position.set(16, 28, 26);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // 程序化体育场夜景环境反射贴图 (让金属清漆车身与头盔护目镜产生真实反光)
+    function setupEnvironmentMap() {
+      if (!THREE.PMREMGenerator) return;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0a1020);
+
+      // 模拟体育场顶部强光灯带
+      const stripGeo = new THREE.PlaneGeometry(40, 2.5);
+      const cyanStrip = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide }));
+      cyanStrip.position.set(-14, 18, 0);
+      cyanStrip.rotation.x = Math.PI / 2;
+      envScene.add(cyanStrip);
+
+      const warmStrip = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide }));
+      warmStrip.position.set(14, 18, 0);
+      warmStrip.rotation.x = Math.PI / 2;
+      envScene.add(warmStrip);
+
+      const topStrip = new THREE.Mesh(new THREE.PlaneGeometry(50, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+      topStrip.position.set(0, 22, -6);
+      topStrip.rotation.x = Math.PI / 2;
+      envScene.add(topStrip);
+
+      const redRim = new THREE.Mesh(new THREE.PlaneGeometry(36, 3), new THREE.MeshBasicMaterial({ color: 0xfb7185, side: THREE.DoubleSide }));
+      redRim.position.set(0, 4, -22);
+      envScene.add(redRim);
+
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      pmrem.dispose();
+    }
+    setupEnvironmentMap();
+
+    // 灯光系统
+    const ambientLight = new THREE.AmbientLight(0x88aaff, 0.55);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x60a5fa, 0x0f172a, 0.75);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    dirLight.position.set(18, 42, 22);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // 体育场轮廓轮廓逆光 (突出 F1 赛车空气动力学曲线)
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-22, 16, -28);
+    scene.add(rimLight);
+
+    // 霓虹点缀光
+    const neonLightStart = new THREE.PointLight(0x06b6d4, 2.8, 70);
+    neonLightStart.position.set(0, 10, 4);
+    scene.add(neonLightStart);
+
+    const neonLightFinish = new THREE.PointLight(0xf59e0b, 3.8, 80);
+    neonLightFinish.position.set(0, 12, -TRACK_LENGTH);
+    scene.add(neonLightFinish);
+
+    /**********************************************************************
+     * 4. 构建赛博夜景赛道、拱门与看台
+     **********************************************************************/
+    const gantryLights = [];
+
+    function createCheckeredTexture(rows = 2, cols = 16) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const cw = c.width / cols;
+      const ch = c.height / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? '#f8fafc' : '#0f172a';
+          ctx.fillRect(col * cw, r * ch, cw, ch);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function buildTrack() {
+      // 地面底座
+      const groundGeo = new THREE.PlaneGeometry(400, TRACK_LENGTH + 200);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x050811, roughness: 0.9, metalness: 0.1 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, -0.05, -TRACK_LENGTH / 2);
+      scene.add(ground);
+
+      // 赛道沥青
+      const trackGeo = new THREE.PlaneGeometry(TRACK_WIDTH + 2, TRACK_LENGTH + 60);
+      const trackMat = new THREE.MeshStandardMaterial({
+        color: 0x151b28,
+        roughness: 0.42,
+        metalness: 0.35
+      });
+      const track = new THREE.Mesh(trackGeo, trackMat);
+      track.rotation.x = -Math.PI / 2;
+      track.position.set(0, 0, -TRACK_LENGTH / 2);
+      track.receiveShadow = true;
+      scene.add(track);
+
+      // 车道虚线
+      const dashMat = new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55 });
+      for (let i = 1; i < 10; i++) {
+        const x = -TRACK_WIDTH / 2 + i * LANE_WIDTH;
+        for (let z = 6; z > -TRACK_LENGTH - 20; z -= 6) {
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 2.8), dashMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(x, 0.015, z);
+          scene.add(dash);
+        }
+      }
+
+      // 起点线与终点线
+      const checkerTex = createCheckeredTexture(2, 22);
+      const lineGeo = new THREE.PlaneGeometry(TRACK_WIDTH, 2.4);
+      const lineMat = new THREE.MeshBasicMaterial({ map: checkerTex });
+
+      const startLine = new THREE.Mesh(lineGeo, lineMat);
+      startLine.rotation.x = -Math.PI / 2;
+      startLine.position.set(0, 0.02, -1.5);
+      scene.add(startLine);
+
+      const finishLine = new THREE.Mesh(lineGeo, lineMat);
+      finishLine.rotation.x = -Math.PI / 2;
+      finishLine.position.set(0, 0.02, -TRACK_LENGTH);
+      scene.add(finishLine);
+
+      // 两侧霓虹护栏
+      const barrierGeo = new THREE.BoxGeometry(0.55, 0.9, TRACK_LENGTH + 60);
+      const barrierMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.6 });
+      const glowLeftMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
+      const glowRightMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+      const glowStripGeo = new THREE.BoxGeometry(0.18, 0.16, TRACK_LENGTH + 60);
+
+      [-1, 1].forEach((side) => {
+        const x = side * (TRACK_WIDTH / 2 + 1.1);
+        const barrier = new THREE.Mesh(barrierGeo, barrierMat);
+        barrier.position.set(x, 0.45, -TRACK_LENGTH / 2);
+        scene.add(barrier);
+
+        const strip = new THREE.Mesh(glowStripGeo, side < 0 ? glowLeftMat : glowRightMat);
+        strip.position.set(x - side * 0.3, 0.62, -TRACK_LENGTH / 2);
+        scene.add(strip);
+      });
+
+      // 赛道拱形灯架
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.7, roughness: 0.3 });
+      for (let z = 0; z >= -TRACK_LENGTH - 15; z -= 26) {
+        const isStart = z === 0;
+        const isFinish = z === -TRACK_LENGTH;
+        const lightColor = isFinish ? 0xf59e0b : (isStart ? 0x22d3ee : 0x38bdf8);
+
+        const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.5, 0.6), pillarMat);
+        leftP.position.set(-TRACK_WIDTH / 2 - 2.0, 4.25, z);
+        scene.add(leftP);
+
+        const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.5, 0.6), pillarMat);
+        rightP.position.set(TRACK_WIDTH / 2 + 2.0, 4.25, z);
+        scene.add(rightP);
+
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH + 4.6, 0.6, 0.8), pillarMat);
+        beam.position.set(0, 8.5, z);
+        scene.add(beam);
+
+        const neonBar = new THREE.Mesh(
+          new THREE.BoxGeometry(TRACK_WIDTH + 3.2, 0.18, 0.25),
+          new THREE.MeshBasicMaterial({ color: lightColor })
+        );
+        neonBar.position.set(0, 8.15, z);
+        scene.add(neonBar);
+      }
+
+      // 起点 F1 发车红绿灯组
+      const gantryPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(8.5, 1.8, 0.6),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.8 })
+      );
+      gantryPanel.position.set(0, 6.2, -3.5);
+      scene.add(gantryPanel);
+
+      for (let i = 0; i < 5; i++) {
+        const bulbMat = new THREE.MeshBasicMaterial({ color: 0x27272a });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), bulbMat);
+        bulb.position.set(-2.8 + i * 1.4, 6.2, -3.15);
+        scene.add(bulb);
+        gantryLights.push(bulb);
+      }
+
+      // 终点黑白方格横幅
+      const finishBanner = new THREE.Mesh(
+        new THREE.BoxGeometry(TRACK_WIDTH + 2, 1.5, 0.3),
+        new THREE.MeshBasicMaterial({ map: createCheckeredTexture(2, 18) })
+      );
+      finishBanner.position.set(0, 8.6, -TRACK_LENGTH);
+      scene.add(finishBanner);
+
+      // 远处看台剪影
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+      for (let z = -10; z > -TRACK_LENGTH; z -= 24) {
+        [-1, 1].forEach((side) => {
+          const h = 7 + Math.random() * 6;
+          const stand = new THREE.Mesh(new THREE.BoxGeometry(8, h, 18), standMat);
+          stand.position.set(side * (TRACK_WIDTH / 2 + 10), h / 2, z);
+          scene.add(stand);
+
+          // 看台点阵微光
+          const win = new THREE.Mesh(
+            new THREE.PlaneGeometry(14, 0.4),
+            new THREE.MeshBasicMaterial({ color: side < 0 ? 0x0ea5e9 : 0xf43f5e, transparent: true, opacity: 0.35 })
+          );
+          win.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+          win.position.set(side * (TRACK_WIDTH / 2 + 5.9), h - 1.2, z);
+          scene.add(win);
+        });
+      }
+    }
+    buildTrack();
+
+    /**********************************************************************
+     * 5. 程序化构建 10 辆写实 3D F1 方程式赛车
+     **********************************************************************/
+    const cars = [];
+
+    // 共享高精度碳纤维纹理
+    let cachedCarbonTexture = null;
+    function getCarbonTexture() {
+      if (cachedCarbonTexture) return cachedCarbonTexture;
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f1116';
+      ctx.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+          ctx.fillStyle = ((x + y) / 8) % 2 === 0 ? '#1f2430' : '#0b0d12';
+          ctx.fillRect(x, y, 6, 4);
+          ctx.fillStyle = ((x + y) / 8) % 2 === 0 ? '#2b3242' : '#141821';
+          ctx.fillRect(x + 2, y + 4, 6, 4);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      cachedCarbonTexture = tex;
+      return tex;
+    }
+
+    // 生成轮胎胎壁色环贴图 (倍耐力风格 软胎红/中性黄/硬胎白)
+    function createTireSidewallTexture(compoundColor) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#111318';
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.save();
+      ctx.translate(128, 128);
+      // 胎壁亮色圆环
+      ctx.strokeStyle = compoundColor;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(0, 0, 96, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 胎壁分段赛车字样装饰条
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 82, i * Math.PI / 2 + 0.15, i * Math.PI / 2 + 0.72);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    // 生成车身贴花 (鼻锥/尾翼/鲨鱼鳍编号)
+    function createDecalTexture(text, bgColor, textColor, isWide = false) {
+      const c = document.createElement('canvas');
+      c.width = isWide ? 256 : 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // 斜向赛车竞速条纹装饰
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(c.width * 0.28, 0);
+      ctx.lineTo(c.width * 0.12, c.height);
+      ctx.lineTo(0, c.height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = textColor;
+      ctx.font = '900 76px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(text), c.width / 2, c.height / 2 + 4);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createNumberSprite(num, bgColor, textColor) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+
+      ctx.beginPath();
+      ctx.arc(64, 64, 54, 0, Math.PI * 2);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = '900 62px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), 64, 68);
+
+      const tex = new THREE.CanvasTexture(c);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(1.65, 1.65, 1);
+      sprite.position.set(0, 2.55, 0.15);
+      return sprite;
+    }
+
+    // 创建单条写实 F1 热熔胎 + 轮毂 + 刹车盘
+    function createF1Wheel(radius, width, compoundTex, rimMat, brakeDiscMat, carbonMat) {
+      const pivot = new THREE.Group();
+
+      // 轮胎转动主体
+      const wheelGroup = new THREE.Group();
+      pivot.add(wheelGroup);
+
+      // LatheGeometry 生成带圆润胎肩的 F1 热熔胎剖面
+      const halfW = width / 2;
+      const innerR = radius * 0.6;
+      const profile = [
+        new THREE.Vector2(innerR, -halfW),
+        new THREE.Vector2(radius * 0.88, -halfW),
+        new THREE.Vector2(radius * 0.98, -halfW * 0.85),
+        new THREE.Vector2(radius, -halfW * 0.6),
+        new THREE.Vector2(radius, halfW * 0.6),
+        new THREE.Vector2(radius * 0.98, halfW * 0.85),
+        new THREE.Vector2(radius * 0.88, halfW),
+        new THREE.Vector2(innerR, halfW)
+      ];
+      const tireGeo = new THREE.LatheGeometry(profile, 24);
+      tireGeo.rotateZ(Math.PI / 2);
+      const tireMat = new THREE.MeshStandardMaterial({
+        color: 0x15171c,
+        roughness: 0.78,
+        metalness: 0.08
+      });
+      const tire = new THREE.Mesh(tireGeo, tireMat);
+      wheelGroup.add(tire);
+
+      // 两侧彩色胎壁圆环贴图
+      const wallGeo = new THREE.RingGeometry(radius * 0.56, radius * 0.92, 24);
+      const wallMat = new THREE.MeshStandardMaterial({
+        map: compoundTex,
+        roughness: 0.55,
+        metalness: 0.1,
+        side: THREE.DoubleSide
+      });
+      const outerWall = new THREE.Mesh(wallGeo, wallMat);
+      outerWall.rotation.y = Math.PI / 2;
+      outerWall.position.x = halfW * 0.97;
+      wheelGroup.add(outerWall);
+
+      const innerWall = new THREE.Mesh(wallGeo, wallMat);
+      innerWall.rotation.y = Math.PI / 2;
+      innerWall.position.x = -halfW * 0.97;
+      wheelGroup.add(innerWall);
+
+      // 合金轮毂筒体
+      const rimBarrelGeo = new THREE.CylinderGeometry(innerR * 0.96, innerR * 0.96, width * 0.86, 18);
+      rimBarrelGeo.rotateZ(Math.PI / 2);
+      const rimBarrel = new THREE.Mesh(rimBarrelGeo, carbonMat);
+      wheelGroup.add(rimBarrel);
+
+      // 10 辐金属合金轮辐
+      const spokeGeo = new THREE.BoxGeometry(0.035, innerR * 1.75, 0.045);
+      for (let i = 0; i < 5; i++) {
+        const spoke = new THREE.Mesh(spokeGeo, rimMat);
+        spoke.position.x = halfW * 0.65;
+        spoke.rotation.x = (i / 5) * Math.PI;
+        wheelGroup.add(spoke);
+      }
+
+      // 中心锁止螺母
+      const nutGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.08, 10);
+      nutGeo.rotateZ(Math.PI / 2);
+      const nut = new THREE.Mesh(nutGeo, rimMat);
+      nut.position.x = halfW * 0.78;
+      wheelGroup.add(nut);
+
+      // 内部碳陶发光刹车盘 (静止不随轮转动，位于内侧)
+      const discGeo = new THREE.CylinderGeometry(innerR * 0.76, innerR * 0.76, 0.05, 16);
+      discGeo.rotateZ(Math.PI / 2);
+      const disc = new THREE.Mesh(discGeo, brakeDiscMat);
+      disc.position.x = -halfW * 0.3;
+      pivot.add(disc);
+
+      return { pivot, wheelGroup };
+    }
+
+    function createCarMesh(cfg) {
+      const group = new THREE.Group();
+
+      // PBR 金属清漆车身材质
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(cfg.color),
+        metalness: 0.68,
+        roughness: 0.2,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08
+      });
+
+      const carbonTex = getCarbonTexture();
+      const carbonMat = new THREE.MeshStandardMaterial({
+        map: carbonTex,
+        color: 0xffffff,
+        roughness: 0.38,
+        metalness: 0.45
+      });
+
+      const titaniumMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.9,
+        roughness: 0.22
+      });
+
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: 0xd1d5db,
+        metalness: 0.92,
+        roughness: 0.18
+      });
+
+      const brakeDiscMat = new THREE.MeshStandardMaterial({
+        color: 0x2b2d35,
+        emissive: new THREE.Color(0xff4500),
+        emissiveIntensity: 0.08,
+        roughness: 0.5,
+        metalness: 0.6
+      });
+
+      const decalSideMat = new THREE.MeshStandardMaterial({
+        map: createDecalTexture(cfg.id, cfg.color, cfg.textColor, true),
+        roughness: 0.25,
+        metalness: 0.45
+      });
+
+      // 根据车号分配倍耐力胎壁颜色 (红软/黄中/白硬)
+      const compounds = ['#ef4444', '#facc15', '#f8fafc'];
+      const compoundTex = createTireSidewallTexture(compounds[cfg.id % compounds.length]);
+
+      // --- 1. 底部碳纤维底板 (Floor) 与导流翼片 ---
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 3.85), carbonMat);
+      floor.position.set(0, 0.12, 0.15);
+      group.add(floor);
+
+      // 两侧底板边缘翼片 (Bargeboards)
+      [-1, 1].forEach((s) => {
+        const barge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.72), carbonMat);
+        barge.position.set(s * 0.78, 0.24, -0.68);
+        barge.rotation.y = s * 0.18;
+        group.add(barge);
+      });
+
+      // --- 2. 尾部扩散器 (Diffuser) 与钛合金排气管 ---
+      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.22, 0.6), carbonMat);
+      diffuser.position.set(0, 0.2, 2.02);
+      diffuser.rotation.x = -0.22;
+      group.add(diffuser);
+
+      for (let i = -2; i <= 2; i++) {
+        const strake = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.52), carbonMat);
+        strake.position.set(i * 0.22, 0.19, 2.05);
+        group.add(strake);
+      }
+
+      const exhaustPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.5, 14), titaniumMat);
+      exhaustPipe.rotation.x = Math.PI / 2;
+      exhaustPipe.position.set(0, 0.44, 1.98);
+      group.add(exhaustPipe);
+
+      // --- 3. 空气动力学单体壳机身与流线型鼻锥 ---
+      const monocoqueShape = new THREE.Shape();
+      monocoqueShape.moveTo(-0.32, 0);
+      monocoqueShape.lineTo(0.32, 0);
+      monocoqueShape.lineTo(0.36, 0.42);
+      monocoqueShape.lineTo(0.24, 0.58);
+      monocoqueShape.lineTo(-0.24, 0.58);
+      monocoqueShape.lineTo(-0.36, 0.42);
+      monocoqueShape.closePath();
+
+      const tubGeo = new THREE.ExtrudeGeometry(monocoqueShape, {
+        depth: 2.35,
+        bevelEnabled: true,
+        bevelThickness: 0.08,
+        bevelSize: 0.04,
+        bevelSegments: 3
+      });
+      tubGeo.rotateX(Math.PI / 2);
+      const tub = new THREE.Mesh(tubGeo, bodyMat);
+      tub.position.set(0, 0.66, -1.05);
+      group.add(tub);
+
+      // 渐细鼻锥 (Nose Cone)
+      const noseGeo = new THREE.CylinderGeometry(0.16, 0.34, 1.85, 12);
+      noseGeo.scale(1.0, 1.0, 0.46);
+      noseGeo.rotateX(Math.PI / 2);
+      const nose = new THREE.Mesh(noseGeo, bodyMat);
+      nose.position.set(0, 0.34, -2.02);
+      nose.rotation.x = 0.08;
+      group.add(nose);
+
+      // 鼻锥编号贴花
+      const noseDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), decalSideMat);
+      noseDecal.rotation.x = -Math.PI / 2 + 0.1;
+      noseDecal.position.set(0, 0.47, -1.9);
+      group.add(noseDecal);
+
+      // --- 4. 下切式侧箱 (Sidepods) 与深色进气口 ---
+      [-1, 1].forEach((s) => {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 1.65), bodyMat);
+        pod.position.set(s * 0.56, 0.34, 0.25);
+        pod.rotation.y = s * -0.05;
+        group.add(pod);
+
+        const intakeFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.12), carbonMat);
+        intakeFrame.position.set(s * 0.54, 0.4, -0.58);
+        group.add(intakeFrame);
+
+        const intakeHole = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.32, 0.16),
+          new THREE.MeshBasicMaterial({ color: 0x050508 })
+        );
+        intakeHole.position.set(s * 0.54, 0.4, -0.645);
+        intakeHole.rotation.y = Math.PI;
+        group.add(intakeHole);
+
+        // 侧箱可乐瓶收窄尾段
+        const coke = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.9), bodyMat);
+        coke.position.set(s * 0.42, 0.32, 1.32);
+        coke.rotation.y = s * 0.16;
+        group.add(coke);
+
+        // 后视镜
+        const mirrorStalk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.04), carbonMat);
+        mirrorStalk.position.set(s * 0.44, 0.62, -0.45);
+        group.add(mirrorStalk);
+        const mirrorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.1), bodyMat);
+        mirrorHousing.position.set(s * 0.58, 0.66, -0.45);
+        group.add(mirrorHousing);
+      });
+
+      // --- 5. 发动机罩、进气箱与鲨鱼鳍 (Shark Fin) ---
+      const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 0.85), bodyMat);
+      airbox.position.set(0, 0.82, 0.42);
+      group.add(airbox);
+
+      const sharkFinShape = new THREE.Shape();
+      sharkFinShape.moveTo(0, 0);
+      sharkFinShape.lineTo(1.25, 0);
+      sharkFinShape.lineTo(1.18, 0.42);
+      sharkFinShape.lineTo(0.1, 0.34);
+      sharkFinShape.closePath();
+
+      const sharkFinGeo = new THREE.ExtrudeGeometry(sharkFinShape, { depth: 0.04, bevelEnabled: false });
+      sharkFinGeo.rotateY(-Math.PI / 2);
+      const sharkFin = new THREE.Mesh(sharkFinGeo, decalSideMat);
+      sharkFin.position.set(0.02, 0.64, 0.65);
+      group.add(sharkFin);
+
+      // --- 6. 凹陷驾驶舱、车手头盔与 Halo 钛合金安全架 ---
+      const cockpitRecess = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.16, 0.92),
+        new THREE.MeshBasicMaterial({ color: 0x090b10 })
+      );
+      cockpitRecess.position.set(0, 0.59, -0.18);
+      group.add(cockpitRecess);
+
+      // 发光 LED 方向盘
+      const steeringWheel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.04), carbonMat);
+      steeringWheel.position.set(0, 0.58, -0.48);
+      steeringWheel.rotation.x = -0.3;
+      group.add(steeringWheel);
+
+      const ledStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.022, 0.015),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+      );
+      ledStrip.position.set(0, 0.62, -0.455);
+      group.add(ledStrip);
+
+      // 车手头盔与亮面反光护目镜
+      const helmet = new THREE.Mesh(
+        new THREE.SphereGeometry(0.175, 16, 16),
+        new THREE.MeshPhysicalMaterial({
+          color: cfg.id % 2 === 0 ? 0xffffff : 0x0f172a,
+          metalness: 0.4,
+          roughness: 0.15,
+          clearcoat: 1.0
+        })
+      );
+      helmet.position.set(0, 0.72, -0.05);
+      group.add(helmet);
+
+      const visor = new THREE.Mesh(
+        new THREE.SphereGeometry(0.178, 12, 10, Math.PI * 0.68, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.24),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x38bdf8,
+          metalness: 0.95,
+          roughness: 0.05,
+          clearcoat: 1.0
+        })
+      );
+      visor.rotation.y = Math.PI;
+      visor.position.set(0, 0.72, -0.05);
+      group.add(visor);
+
+      // Halo 安全弧环 + 中央前支柱
+      const haloArc = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.036, 10, 20, Math.PI), titaniumMat);
+      haloArc.rotation.x = Math.PI / 2;
+      haloArc.rotation.z = Math.PI;
+      haloArc.position.set(0, 0.84, -0.25);
+      group.add(haloArc);
+
+      const haloPillar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.08), titaniumMat);
+      haloPillar.position.set(0, 0.72, -0.58);
+      haloPillar.rotation.x = -0.35;
+      group.add(haloPillar);
+
+      // --- 7. 多层空气动力学前翼 (Multi-Element Front Wing) ---
+      const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.045, 0.36), carbonMat);
+      fwMain.position.set(0, 0.14, -2.72);
+      group.add(fwMain);
+
+      const fwFlap1 = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.035, 0.24), bodyMat);
+      fwFlap1.position.set(0, 0.21, -2.56);
+      fwFlap1.rotation.x = 0.22;
+      group.add(fwFlap1);
+
+      [-1, 1].forEach((s) => {
+        const fwEndplate = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.48), bodyMat);
+        fwEndplate.position.set(s * 0.96, 0.22, -2.66);
+        group.add(fwEndplate);
+
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.22), carbonMat);
+        pylon.position.set(s * 0.14, 0.22, -2.66);
+        group.add(pylon);
+      });
+
+      // --- 8. 双层 DRS 尾翼、天鹅颈支架与 FIA 闪烁雨灯 ---
+      const swanNeck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.26), carbonMat);
+      swanNeck.position.set(0, 0.78, 1.84);
+      swanNeck.rotation.x = 0.12;
+      group.add(swanNeck);
+
+      const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.055, 0.36), bodyMat);
+      rwMain.position.set(0, 1.06, 1.98);
+      rwMain.rotation.x = 0.12;
+      group.add(rwMain);
+
+      const rwDRS = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.04, 0.22), carbonMat);
+      rwDRS.position.set(0, 1.2, 2.08);
+      rwDRS.rotation.x = 0.28;
+      group.add(rwDRS);
+
+      [-1, 1].forEach((s) => {
+        const rwEndplate = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.56, 0.54), decalSideMat);
+        rwEndplate.position.set(s * 0.78, 1.04, 2.0);
+        group.add(rwEndplate);
+      });
+
+      // 尾部 FIA 红色警示雨灯
+      const rainLightMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+      const rainLight = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.06), rainLightMat);
+      rainLight.position.set(0, 0.32, 2.28);
+      group.add(rainLight);
+
+      // --- 9. 四条写实热熔胎与外露双叉臂碳纤维悬挂 ---
+      const wheels = [];
+      const wheelSpecs = [
+        { x: -0.92, y: 0.34, z: -1.62, r: 0.34, w: 0.34, isLeft: true },
+        { x:  0.92, y: 0.34, z: -1.62, r: 0.34, w: 0.34, isLeft: false },
+        { x: -0.94, y: 0.36, z:  1.42, r: 0.36, w: 0.44, isLeft: true },
+        { x:  0.94, y: 0.36, z:  1.42, r: 0.36, w: 0.44, isLeft: false }
+      ];
+
+      wheelSpecs.forEach((ws) => {
+        const { pivot, wheelGroup } = createF1Wheel(ws.r, ws.w, compoundTex, rimMat, brakeDiscMat, carbonMat);
+        pivot.position.set(ws.x, ws.y, ws.z);
+        if (ws.isLeft) wheelGroup.rotation.y = Math.PI;
+        group.add(pivot);
+        wheels.push(wheelGroup);
+
+        // 双叉臂悬挂连杆 (上叉臂 + 下叉臂)
+        const dirSign = ws.isLeft ? -1 : 1;
+        const armLength = Math.abs(ws.x) - 0.24;
+        [0.12, -0.06].forEach((offsetY) => {
+          const armF = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, armLength, 6), carbonMat);
+          armF.rotation.z = Math.PI / 2;
+          armF.rotation.y = dirSign * 0.16;
+          armF.position.set(dirSign * (0.28 + armLength / 2), ws.y + offsetY, ws.z - 0.08);
+          group.add(armF);
+
+          const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, armLength, 6), carbonMat);
+          armR.rotation.z = Math.PI / 2;
+          armR.rotation.y = -dirSign * 0.16;
+          armR.position.set(dirSign * (0.28 + armLength / 2), ws.y + offsetY, ws.z + 0.08);
+          group.add(armR);
+        });
+      });
+
+      // --- 10. 尾焰喷射锥 ---
+      const flameMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.0
+      });
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.35, 10), flameMat);
+      flame.rotation.x = Math.PI / 2;
+      flame.position.set(0, 0.44, 2.75);
+      group.add(flame);
+
+      // 悬浮编号徽章
+      const badge = createNumberSprite(cfg.id, cfg.color, cfg.textColor);
+      group.add(badge);
+
+      return { group, wheels, flame, rainLightMat, brakeDiscMat };
+    }
+
+    function initCars() {
+      CAR_CONFIGS.forEach((cfg, idx) => {
+        const laneX = -TRACK_WIDTH / 2 + (idx + 0.5) * LANE_WIDTH;
+        const { group, wheels, flame, rainLightMat, brakeDiscMat } = createCarMesh(cfg);
+        group.position.set(laneX, 0, 2.2);
+        scene.add(group);
+
+        cars.push({
+          id: cfg.id,
+          cfg,
+          laneX,
+          mesh: group,
+          wheels,
+          flame,
+          rainLightMat,
+          brakeDiscMat,
+          progress: 0,      // 0 (起点) ~ 1 (终点)
+          currentZ: 2.2,
+          phase: Math.random() * Math.PI * 2,
+          wobbleAmp: 0.025 + Math.random() * 0.035,
+          finishRank: idx + 1
+        });
+      });
+    }
+    initCars();
+
+    /**********************************************************************
+     * 6. 终点彩带与烟花粒子系统
+     **********************************************************************/
+    let confettiParticles = null;
+    let confettiVel = [];
+
+    function createConfettiBurst(originZ = -TRACK_LENGTH) {
+      if (confettiParticles) {
+        scene.remove(confettiParticles);
+        confettiParticles.geometry.dispose();
+        confettiParticles.material.dispose();
+      }
+
+      const count = 420;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      confettiVel = [];
+
+      const palette = [0xfacc15, 0x38bdf8, 0xf43f5e, 0x10b981, 0xa855f7, 0xffffff];
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 16;
+        positions[i * 3 + 1] = 2.5 + Math.random() * 6;
+        positions[i * 3 + 2] = originZ + (Math.random() - 0.5) * 6;
+
+        const c = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+
+        confettiVel.push({
+          vx: (Math.random() - 0.5) * 12,
+          vy: 6 + Math.random() * 14,
+          vz: (Math.random() - 0.5) * 12
+        });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.45,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95
+      });
+
+      confettiParticles = new THREE.Points(geo, mat);
+      scene.add(confettiParticles);
+    }
+
+    function updateConfetti(dt) {
+      if (!confettiParticles) return;
+      const posAttr = confettiParticles.geometry.attributes.position;
+      for (let i = 0; i < confettiVel.length; i++) {
+        const v = confettiVel[i];
+        v.vy -= 14 * dt; // 重力
+        posAttr.array[i * 3] += v.vx * dt;
+        posAttr.array[i * 3 + 1] += v.vy * dt;
+        posAttr.array[i * 3 + 2] += v.vz * dt;
+        if (posAttr.array[i * 3 + 1] < 0.1) {
+          posAttr.array[i * 3 + 1] = 0.1;
+          v.vy *= -0.3;
+          v.vx *= 0.85;
+          v.vz *= 0.85;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    /**********************************************************************
+     * 7. UI 辅助函数与实时排名渲染
+     **********************************************************************/
+    const liveStripEl = document.getElementById('live-ranking-strip');
+    const countdownTextEl = document.getElementById('countdown-text');
+    const photoFinishTagEl = document.getElementById('photo-finish-tag');
+    const progressWrapperEl = document.getElementById('progress-wrapper');
+    const progressBarEl = document.getElementById('progress-bar');
+    const progressPercentEl = document.getElementById('progress-percent');
+
+    function renderLiveRanking(orderIds) {
+      liveStripEl.innerHTML = orderIds.map((id) => {
+        const cfg = CAR_CONFIGS.find(c => c.id === id);
+        return `<span class="car-badge w-5 h-5 sm:w-6 sm:h-6 text-[11px] sm:text-xs shrink-0"
+          style="background:${cfg.color};color:${cfg.textColor}">${cfg.id}</span>`;
+      }).join('');
+    }
+    renderLiveRanking(currentOrder);
+
+    function showCountdownStep(text, color) {
+      countdownTextEl.textContent = text;
+      countdownTextEl.style.color = color;
+      countdownTextEl.classList.remove('hidden', 'countdown-pop');
+      void countdownTextEl.offsetWidth; // 强制重绘触发动画
+      countdownTextEl.classList.add('countdown-pop');
+    }
+
+    function updateGantryLights(stage) {
+      // stage: 0=3(红灯亮2), 1=2(红灯亮3), 2=1(红灯亮5), 3=GO(全绿)
+      gantryLights.forEach((bulb, idx) => {
+        if (stage === -1) {
+          bulb.material.color.setHex(0x27272a);
+        } else if (stage === 0) {
+          bulb.material.color.setHex(idx < 2 ? 0xef4444 : 0x27272a);
+        } else if (stage === 1) {
+          bulb.material.color.setHex(idx < 4 ? 0xef4444 : 0x27272a);
+        } else if (stage === 2) {
+          bulb.material.color.setHex(0xef4444);
+        } else if (stage === 3) {
+          bulb.material.color.setHex(0x22c55e);
+        }
+      });
+    }
+
+    function showFinalResults() {
+
+      // 向父页面 iframe 发送完赛回调
+      window.parent.postMessage({
+        type: 'onDrawComplete',
+        issue: currentIssue,
+        result: [...targetOrder]
+      }, '*');
+    }
+
+    /**********************************************************************
+     * 8. 核心开彩控制与平台对接 API
+     **********************************************************************/
+    function parseOrderArray(input) {
+      if (Array.isArray(input)) {
+        const nums = input.map(Number);
+        const valid = nums.length === 10 && new Set(nums).size === 10 && nums.every(n => n >= 1 && n <= 10);
+        return valid ? nums : null;
+      }
+      return null;
+    }
+
+    function resetRace() {
+      gameState = 'IDLE';
+      raceElapsed = 0;
+      countdownTimer = 0;
+      countdownStage = -1;
+      slowMoTimer = 0;
+      finishCelebrationTime = 0;
+
+      SoundEngine.stopEngine();
+      updateGantryLights(-1);
+
+      countdownTextEl.classList.add('hidden');
+      photoFinishTagEl.classList.add('hidden');
+      progressWrapperEl.style.opacity = '0';
+      progressBarEl.style.width = '0%';
+      progressPercentEl.textContent = '0%';
+
+      if (confettiParticles) {
+        scene.remove(confettiParticles);
+        confettiParticles = null;
+      }
+
+      cars.forEach((car) => {
+        car.progress = 0;
+        car.currentZ = 2.2;
+        car.mesh.position.set(car.laneX, 0, 2.2);
+        car.flame.material.opacity = 0;
+      });
+      currentOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      renderLiveRanking(currentOrder);
+    }
+
+    /**
+     * 公开 API：开始赛车开彩动画
+     * @param {number[]} resultOrder - 1-10号车名次数组，例如 [8,3,1,10,5,2,7,4,9,6]
+     * @param {string} [issue] - 可选期号
+     */
+    window.startRaceDraw = function (resultOrder, issue) {
+      const validOrder = parseOrderArray(resultOrder);
+      if (!validOrder) return null;
+      targetOrder = validOrder;
+      currentIssue = String(issue || '');
+
+      // 绑定每辆车的预设目标名次 (1-10)
+      cars.forEach((car) => {
+        const rankIdx = targetOrder.indexOf(car.id);
+        car.finishRank = rankIdx === -1 ? 10 : rankIdx + 1;
+      });
+
+      resetRace();
+      gameState = 'COUNTDOWN';
+      countdownTimer = 0;
+      countdownStage = -1;
+      return [...targetOrder];
+    };
+
+    window.resetRaceDraw = resetRace;
+
+    // 切换镜头模式并同步 UI 按钮高亮
+    function setCameraMode(mode) {
+      if (!['aerial', 'top', 'chase'].includes(mode)) return;
+      cameraMode = mode;
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        const isActive = btn.dataset.cam === mode;
+        btn.classList.toggle('bg-cyan-500/30', isActive);
+        btn.classList.toggle('text-cyan-200', isActive);
+        btn.classList.toggle('border-cyan-400/50', isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+      });
+    }
+    window.setCameraMode = setCameraMode;
+    setCameraMode(cameraMode);
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraMode(btn.dataset.cam));
+    });
+
+    // 监听父页面 iframe 的 postMessage 指令
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (event.source !== window.parent) return;
+      if (data.type === 'startRaceDraw') {
+        window.startRaceDraw(data.resultOrder, data.issue);
+      } else if (data.type === 'resetRaceDraw') {
+        resetRace();
+      } else if (data.type === 'setMuted') {
+        SoundEngine.muted = Boolean(data.muted);
+        if (SoundEngine.muted) SoundEngine.stopEngine();
+        else {
+          SoundEngine.resume();
+          if (gameState === 'RACING' || gameState === 'SLOWMO') SoundEngine.startEngine();
+        }
+      } else if (data.type === 'setCamera') {
+        setCameraMode(String(data.mode || '').toLowerCase());
+      }
+    });
+
+    /**********************************************************************
+     * 9. 主动画循环 (平滑控速曲线确保 100% 精准按预设名次冲线)
+     **********************************************************************/
+    const clock = new THREE.Clock();
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const dt = gameState === 'SLOWMO' ? rawDt * 0.25 : rawDt;
+      const now = performance.now() * 0.001;
+
+      if (gameState === 'IDLE') {
+        // 待发车镜头展示
+        if (cameraMode === 'top') {
+          camera.position.lerp(new THREE.Vector3(0, 42, -6 + Math.sin(now * 0.25) * 4), rawDt * 3.5);
+          camera.lookAt(0, 0, -6.1);
+        } else if (cameraMode === 'chase') {
+          camera.position.set(Math.sin(now * 0.35) * 9.5, 6.2 + Math.sin(now * 0.6) * 0.6, 13.5 + Math.cos(now * 0.35) * 2.5);
+          camera.lookAt(0, 1.0, -8);
+        } else {
+          // 高空航拍直升机盘旋俯瞰起跑格
+          camera.position.x = Math.sin(now * 0.22) * 24;
+          camera.position.y = 26 + Math.sin(now * 0.45) * 2;
+          camera.position.z = 16 + Math.cos(now * 0.22) * 10;
+          camera.lookAt(0, 0.5, -14);
+        }
+
+      } else if (gameState === 'COUNTDOWN') {
+        countdownTimer += rawDt;
+        const step = Math.floor(countdownTimer);
+        if (step !== countdownStage && step <= 3) {
+          countdownStage = step;
+          updateGantryLights(step);
+          if (step === 0) {
+            showCountdownStep('3', '#ef4444');
+            SoundEngine.playBeep(440, 0.2, 'sine', 0.2);
+          } else if (step === 1) {
+            showCountdownStep('2', '#f97316');
+            SoundEngine.playBeep(440, 0.2, 'sine', 0.2);
+          } else if (step === 2) {
+            showCountdownStep('1', '#facc15');
+            SoundEngine.playBeep(440, 0.2, 'sine', 0.2);
+          } else if (step === 3) {
+            showCountdownStep('GO!', '#22c55e');
+            SoundEngine.playBeep(880, 0.38, 'triangle', 0.24);
+            SoundEngine.startEngine();
+            gameState = 'RACING';
+            raceElapsed = 0;
+            progressWrapperEl.style.opacity = '1';
+          }
+        }
+        // 发车前推进镜头
+        if (cameraMode === 'top') {
+          camera.position.lerp(new THREE.Vector3(0, 38, -2), rawDt * 3);
+          camera.lookAt(0, 0, -14);
+        } else if (cameraMode === 'chase') {
+          camera.position.lerp(new THREE.Vector3(0, 6.8, 12.5), rawDt * 3);
+          camera.lookAt(0, 1.2, -22);
+        } else {
+          camera.position.lerp(new THREE.Vector3(14, 24, 20), rawDt * 3);
+          camera.lookAt(0, 0.8, -18);
+        }
+
+      } else if (gameState === 'RACING' || gameState === 'SLOWMO') {
+        raceElapsed += dt;
+        const t = Math.min(1, raceElapsed / RACE_DURATION);
+
+        // 更新引擎音调
+        SoundEngine.updateEnginePitch(t);
+
+        let maxZProgress = 0;
+        let leaderCar = cars[0];
+
+        cars.forEach((car) => {
+          // 预设冲线时的落后距离差（第1名=1.0，第10名=0.895）
+          const targetEndProgress = 1.0 - (car.finishRank - 1) * 0.0115;
+
+          // 基础加速曲线
+          const baseEase = 1 - Math.pow(1 - t, 1.75);
+
+          // 前 70% 赛程中加入剧烈的随机波动与超车悬念
+          const chaosWeight = 1 - smoothstep(0.55, 0.90, t);
+          const wave = (
+            Math.sin(t * 14 + car.phase) * car.wobbleAmp +
+            Math.cos(t * 7.5 + car.phase * 1.6) * (car.wobbleAmp * 0.7)
+          ) * chaosWeight;
+
+          // 后 30% 平滑锁定至目标名次
+          const finalLock = smoothstep(0.62, 0.96, t);
+          const blendedTarget = (1 - finalLock) * 0.94 + finalLock * targetEndProgress;
+
+          const p = Math.max(0, baseEase * blendedTarget + wave);
+          car.progress = p;
+          car.currentZ = 2.2 - p * (TRACK_LENGTH + 2.2);
+
+          // 轻微左右变道摆动增加动感
+          const swayX = Math.sin(t * 10 + car.phase) * 0.14 * (1 - finalLock * 0.7);
+          car.mesh.position.set(car.laneX + swayX, 0, car.currentZ);
+
+          // 车轮旋转与尾焰闪烁
+          car.wheels.forEach((w) => { w.rotation.x -= dt * 32; });
+          car.flame.material.opacity = 0.35 + Math.random() * 0.45;
+          car.flame.scale.y = 0.8 + Math.random() * 0.7;
+
+          // FIA 雨灯闪烁与刹车盘热glow动态变化
+          const blink = Math.sin(now * 14 + car.phase) > 0;
+          car.rainLightMat.color.setHex(blink ? 0xff1111 : 0x550000);
+          car.brakeDiscMat.emissiveIntensity = 0.15 + Math.abs(Math.sin(t * 10 + car.phase)) * 0.85;
+        });
+
+        // 实时更新 HUD 排名
+        const sorted = [...cars].sort((a, b) => b.progress - a.progress).map(c => c.id);
+        renderLiveRanking(sorted);
+
+        const pct = Math.min(100, Math.round(t * 100));
+        progressBarEl.style.width = `${pct}%`;
+        progressPercentEl.textContent = `${pct}%`;
+
+        // 计算车群中心与前后跨度，用于高空航拍自动缩放跟拍
+        let minZ = Infinity;
+        let maxZ = -Infinity;
+        cars.forEach((c) => {
+          if (c.currentZ < minZ) { minZ = c.currentZ; leaderCar = c; }
+          if (c.currentZ > maxZ) maxZ = c.currentZ;
+        });
+        const packCenterZ = (minZ + maxZ) * 0.5;
+        const packSpread = Math.max(0, maxZ - minZ);
+
+        // 动态跟拍镜头
+        if (gameState === 'RACING') {
+          if (cameraMode === 'top') {
+            const topY = 30 + Math.min(28, packSpread * 0.85);
+            camera.position.lerp(new THREE.Vector3(0, topY, packCenterZ + 1.5), rawDt * 4.5);
+            camera.lookAt(0, 0, packCenterZ - 1.5);
+          } else if (cameraMode === 'chase') {
+            const camX = Math.sin(t * 3.5) * 6.5;
+            const camY = 5.5 + (1 - t) * 4.5;
+            const camZ = leaderCar.currentZ + 14.5 - t * 4.5;
+            camera.position.lerp(new THREE.Vector3(camX, camY, camZ), rawDt * 4.5);
+            camera.lookAt(leaderCar.mesh.position.x * 0.35, 0.8, leaderCar.currentZ - 6);
+          } else {
+            // 默认：高空无人机转播航拍（俯瞰整组 10 辆 F1 车队与赛道）
+            const droneX = Math.sin(t * 2.2) * 14;
+            const droneY = 21 + Math.min(18, packSpread * 0.6);
+            const droneZ = packCenterZ + 22 + Math.min(10, packSpread * 0.25);
+            camera.position.lerp(new THREE.Vector3(droneX, droneY, droneZ), rawDt * 4.0);
+            camera.lookAt(0, 0.5, packCenterZ - 12);
+          }
+        }
+
+        // 触发冲线慢动作
+        if (gameState === 'RACING' && t >= 0.96) {
+          gameState = 'SLOWMO';
+          slowMoTimer = 0;
+          photoFinishTagEl.classList.remove('hidden');
+          createConfettiBurst(-TRACK_LENGTH);
+          SoundEngine.playVictoryChime();
+        }
+
+        if (gameState === 'SLOWMO') {
+          slowMoTimer += rawDt;
+          // 慢动作终点冲线特写
+          if (cameraMode === 'top') {
+            camera.position.lerp(new THREE.Vector3(0, 26, -TRACK_LENGTH + 1), rawDt * 5);
+            camera.lookAt(0, 0, -TRACK_LENGTH - 1);
+          } else if (cameraMode === 'chase') {
+            camera.position.lerp(new THREE.Vector3(leaderCar.laneX + 7.5, 3.2, -TRACK_LENGTH + 6), rawDt * 5);
+            camera.lookAt(leaderCar.mesh.position.x, 0.9, leaderCar.currentZ);
+          } else {
+            camera.position.lerp(new THREE.Vector3(16, 18, -TRACK_LENGTH + 18), rawDt * 4.5);
+            camera.lookAt(leaderCar.mesh.position.x * 0.4, 1.0, -TRACK_LENGTH);
+          }
+
+          if (slowMoTimer >= 1.8) {
+            gameState = 'FINISHED';
+            finishCelebrationTime = 0;
+            photoFinishTagEl.classList.add('hidden');
+            progressWrapperEl.style.opacity = '0';
+            SoundEngine.stopEngine();
+            showFinalResults();
+          }
+        }
+
+      } else if (gameState === 'FINISHED') {
+        finishCelebrationTime += rawDt;
+        const champion = cars.find(c => c.id === targetOrder[0]) || cars[0];
+        // 冠军车庆祝镜头
+        const angle = finishCelebrationTime * 0.45;
+        if (cameraMode === 'top') {
+          camera.position.lerp(new THREE.Vector3(champion.laneX, 24, champion.currentZ + 0.5), rawDt * 3);
+          camera.lookAt(champion.laneX, 0, champion.currentZ);
+        } else if (cameraMode === 'chase') {
+          camera.position.set(
+            champion.laneX + Math.sin(angle) * 8.5,
+            3.4,
+            champion.currentZ + Math.cos(angle) * 8.5
+          );
+          camera.lookAt(champion.laneX, 1.0, champion.currentZ);
+        } else {
+          // 高空航拍缓慢环绕冠军车
+          camera.position.set(
+            champion.laneX + Math.sin(angle) * 18,
+            15 + Math.sin(angle * 1.5) * 1.5,
+            champion.currentZ + Math.cos(angle) * 18
+          );
+          camera.lookAt(champion.laneX, 0.8, champion.currentZ);
+        }
+        champion.flame.material.opacity = 0;
+      }
+
+      updateConfetti(rawDt);
+      renderer.render(scene, camera);
+    }
+
+    // 响应式窗口大小调整
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      animate();
+      window.parent.postMessage({ type: 'raceReady' }, '*');
+    };
+  </script>
+</body>
+</html>
