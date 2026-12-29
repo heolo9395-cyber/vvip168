@@ -234,6 +234,10 @@
 
     /* 小螢幕摺疊面板支援 */
     @media (max-width: 767px) {
+      #draw-popup {
+        top: 6.5rem;
+        max-width: calc(100vw - 1rem);
+      }
       #result-board {
         max-height: 46vh;
         width: calc(100vw - 1.5rem);
@@ -2085,6 +2089,7 @@
 
         // 手機版號碼板摺疊
         const board = document.getElementById('result-board');
+        if (window.innerWidth < 768) board.classList.add('collapsed');
         document.getElementById('btn-toggle-board').addEventListener('click', () => {
           board.classList.toggle('collapsed');
         });
