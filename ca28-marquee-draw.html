@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>加拿大28 · 黑金殿堂三格双波跑马灯开奖台</title>
+
+  <!-- Google Fonts: Cinzel, Noto Serif SC & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js v0.170.0 ES Module ImportMap -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    /* =========================================================================
+     * 1. OBSIDIAN-GOLD LUXURY THEME TOKENS (黑金殿堂)
+     * ========================================================================= */
+    :root {
+      --bg-stage: #060608;
+      --glass-bg: rgba(12, 13, 17, 0.58);
+      --glass-bg-strong: rgba(9, 10, 14, 0.88);
+      --glass-border: rgba(214, 178, 124, 0.30);
+      --glass-border-subtle: rgba(255, 248, 236, 0.11);
+      --accent: #d6b27c;
+      --accent-bright: #f4dfb4;
+      --accent-glow: rgba(214, 178, 124, 0.28);
+      --text-main: #fff8ec;
+      --text-muted: rgba(255, 248, 236, 0.62);
+      --cta-grad: linear-gradient(135deg, #f6e3ba 0%, #d6b27c 54%, #a8824c 100%);
+      --cta-text: #141009;
+      --status-locked: #34d399;
+      --status-spin: #f59e0b;
+      --status-wait: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    /* Strictly locked 3D broadcast viewport — zero panning, zooming, or dragging */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: default;
+    }
+
+    /* Clean / Minimal HUD Visibility Modes */
+    body[data-hud="clean"] .top-right-tools,
+    body[data-hud="clean"] .drawer {
+      display: none !important;
+    }
+    body[data-hud="minimal"] .top-bar,
+    body[data-hud="minimal"] .drawer,
+    body[data-hud="minimal"] .toast {
+      display: none !important;
+    }
+
+    /* =========================================================================
+     * 2. MINIMAL BLACK-GOLD PRELOADER CURTAIN
+     * ========================================================================= */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: radial-gradient(circle at 50% 48%, #151419 0%, #050507 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+    }
+    #preloader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(214, 178, 124, 0.16);
+      border-top-color: #d6b27c;
+      border-right-color: rgba(244, 223, 180, 0.65);
+      animation: spinSlow 1.25s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+      position: relative;
+      box-shadow: 0 0 28px rgba(214, 178, 124, 0.14);
+    }
+    .loader-ring::after {
+      content: "28";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Cinzel", "Noto Serif SC", serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f4dfb4;
+      letter-spacing: 0.06em;
+      animation: spinReverse 1.25s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    .loader-title {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.34em;
+      color: rgba(244, 223, 180, 0.86);
+      padding-left: 0.34em;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* =========================================================================
+     * 3. TOP-ONLY BROADCAST HEADER (ZERO BOTTOM UI)
+     * ========================================================================= */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-capsule {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 15px 6px 8px;
+      border-radius: 999px;
+      max-width: calc(100vw - 165px);
+    }
+    .monogram {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--cta-grad);
+      color: var(--cta-text);
+      font-family: "Cinzel", serif;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px var(--accent-glow);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 14px;
+      background: var(--glass-border-subtle);
+      flex-shrink: 0;
+    }
+    .issue-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-bright);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-locked);
+      box-shadow: 0 0 9px var(--status-locked);
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .status-dot.spinning {
+      background: var(--status-spin);
+      box-shadow: 0 0 12px var(--status-spin);
+      animation: pulseDot 0.55s ease-in-out infinite alternate;
+    }
+    .status-dot.waiting {
+      background: var(--status-wait);
+      box-shadow: 0 0 9px var(--status-wait);
+      animation: pulseDot 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes pulseDot {
+      from { opacity: 0.45; transform: scale(0.85); }
+      to   { opacity: 1.00; transform: scale(1.24); }
+    }
+    .draw-time-txt {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .top-right-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+    }
+    .tool-pill {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .tool-pill:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+    .tool-pill.active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--glass-border);
+      color: var(--accent-bright);
+    }
+    .tool-pill svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+     * 4. RIGHT SLIDE-OVER DRAWERS (历史 & 设置)
+     * ========================================================================= */
+    .drawer {
+      position: fixed;
+      top: 66px;
+      right: 18px;
+      bottom: 22px;
+      width: 348px;
+      max-width: calc(100vw - 24px);
+      border-radius: 18px;
+      z-index: 35;
+      background: var(--glass-bg-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--glass-border-subtle);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-bright);
+    }
+    .drawer-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drawer-close:hover { background: rgba(255, 255, 255, 0.14); }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: pan-y;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .seg-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.08); }
+    .seg-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch.on { background: var(--accent); }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .switch.on::after { transform: translateX(18px); }
+
+    /* Sleek Champagne-Gold Volume Range Slider */
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    input[type="range"].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(214, 178, 124, 0.26);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cta-grad);
+      border: 1px solid rgba(255, 248, 236, 0.8);
+      box-shadow: 0 0 10px var(--accent-glow);
+      cursor: pointer;
+    }
+    .vol-val {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .verify-badge {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      background: rgba(16, 185, 129, 0.09);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #a7f3d0;
+    }
+    .verify-badge.warn {
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+    }
+
+    /* Discreet Collapsible Test Box inside Settings ONLY */
+    details.test-box {
+      border-radius: 12px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.025);
+      overflow: hidden;
+    }
+    details.test-box summary {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-bright);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.test-box summary::-webkit-details-marker { display: none; }
+    details.test-box summary::after { content: "展开"; font-size: 10px; color: var(--text-muted); }
+    details.test-box[open] summary::after { content: "收起"; }
+    .test-inner {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--glass-border-subtle);
+    }
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .manual-select, .text-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--glass-border);
+      color: var(--accent-bright);
+      font-family: "Cinzel", "Noto Sans SC", serif;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+    .text-input {
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .test-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-primary-mini {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: none;
+      background: var(--cta-grad);
+      color: var(--cta-text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary-mini {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--accent-bright);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary-mini:hover {
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    /* History Table */
+    .hist-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    .hist-table th {
+      text-align: left;
+      padding: 6px 4px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--glass-border-subtle);
+      white-space: nowrap;
+    }
+    .hist-table td {
+      padding: 9px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .mini-balls {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .mini-ball {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--cta-grad);
+      color: var(--cta-text);
+      font-family: "Cinzel", serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hist-sum {
+      font-family: "Cinzel", serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--accent-bright);
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--text-main);
+      margin-right: 3px;
+    }
+    .tag-pill.special {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .api-doc {
+      font-size: 10px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--glass-border-subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-bright);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .draw-time-txt, .time-divider { display: none; }
+      .brand-capsule { padding: 5px 11px 5px 7px; gap: 8px; }
+      .brand-title { font-size: 12px; }
+      .issue-pill { font-size: 11px; gap: 6px; }
+      .tool-pill { padding: 0 9px; font-size: 11.5px; }
+      .tool-pill span { display: none; }
+    }
+  </style>
+</head>
+<body data-hud="full">
+  <!-- Minimal Black-Gold Preloader Curtain -->
+  <div id="preloader">
+    <div class="loader-ring"></div>
+    <div class="loader-title">正在校准精密光影...</div>
+  </div>
+
+  <!-- Strictly Locked 3D Broadcast Viewport -->
+  <div id="canvas-container"></div>
+  <div id="toast" class="toast glass"></div>
+
+  <!-- Clean Top-Only Broadcast Header (ZERO Bottom UI) -->
+  <header class="top-bar">
+    <div class="brand-capsule glass">
+      <div class="monogram">28</div>
+      <div class="brand-title">加拿大28</div>
+      <div class="brand-divider"></div>
+      <div class="issue-pill">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="header-issue">第 3215880 期</span>
+        <span id="header-status">已开奖</span>
+      </div>
+      <div class="brand-divider time-divider"></div>
+      <div id="header-time" class="draw-time-txt">23:54:00</div>
+    </div>
+
+    <div class="top-right-tools glass">
+      <button id="btn-history" class="tool-pill" title="开奖历史">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span>历史</span>
+      </button>
+      <button id="btn-settings" class="tool-pill" title="展示设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Right Slide-Over Drawer: History -->
+  <aside id="history-drawer" class="drawer glass" aria-label="开奖历史">
+    <div class="drawer-head">
+      <span>近期开奖成绩</span>
+      <button id="close-history" class="drawer-close" title="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <table class="hist-table">
+        <thead>
+          <tr>
+            <th>期号</th>
+            <th>号码球</th>
+            <th>和</th>
+            <th>形态</th>
+            <th>时间</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </aside>
+
+  <!-- Right Slide-Over Drawer: Settings (Curated for Obsidian-Gold Dual-Wave Edition) -->
+  <aside id="settings-drawer" class="drawer glass" aria-label="展示设置">
+    <div class="drawer-head">
+      <span>展示设置</span>
+      <button id="close-settings" class="drawer-close" title="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="ctrl-group">
+        <div class="ctrl-label">播报音效</div>
+        <div class="toggle-row">
+          <span>音效总开关</span>
+          <div id="switch-sound" class="switch on"></div>
+        </div>
+        <div class="vol-row">
+          <span style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;">音量增益</span>
+          <input id="slider-volume" class="gold-slider" type="range" min="0" max="100" step="1" value="85" />
+          <span id="vol-val" class="vol-val">85%</span>
+        </div>
+        <button id="btn-test-audio" class="btn-secondary-mini" style="width:100%;">试听开奖音效</button>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">顶部界面显示</div>
+        <div class="seg-grid">
+          <button class="seg-btn active" data-hud-set="full">完整顶栏</button>
+          <button class="seg-btn" data-hud-set="clean">纯净播报</button>
+          <button class="seg-btn" data-hud-set="minimal">纯3D屏</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">3D 实景核验 (verifyScene)</div>
+        <div id="verify-badge" class="verify-badge">正在校验三维方格状态...</div>
+      </div>
+
+      <!-- Discreet Collapsible Test Box Inside Settings ONLY -->
+      <details class="test-box">
+        <summary>数据测试 / 预览演示</summary>
+        <div class="test-inner">
+          <div class="ctrl-label">测试期号</div>
+          <input id="test-issue" class="text-input" type="text" value="3215881" placeholder="例如 3215881" />
+          <div class="ctrl-label">指定开奖号码 (0–9)</div>
+          <div class="manual-grid">
+            <select id="test-d0" class="manual-select"></select>
+            <select id="test-d1" class="manual-select"></select>
+            <select id="test-d2" class="manual-select"></select>
+          </div>
+          <div class="test-actions">
+            <button id="btn-test-play" class="btn-primary-mini">演示开奖</button>
+            <button id="btn-test-lock" class="btn-secondary-mini">立即更新成绩</button>
+          </div>
+          <button id="btn-test-wait" class="seg-btn" style="width:100%;">切换为等待开奖状态</button>
+        </div>
+      </details>
+
+      <div class="api-doc">
+        window.Canada28Marquee<br />
+        .setResult(a,b,c,{issue,time})<br />
+        .playResult(a,b,c,{issue,time})<br />
+        .setWaiting(issue) / .verifyScene()<br />
+        .setSound(en) / .setVolume(v)<br />
+        postMessage: c28:playResult / c28:setResult
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+   * MAIN THREE.JS v0.170.0 APPLICATION
+   * ========================================================================= -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    /* =========================================================================
+     * 1. LOCKED OBSIDIAN-GOLD THEME, STATE & CANADA 28 CALCULATION ENGINE
+     * ========================================================================= */
+    const THEME = {
+      stageTop: '#19161b',
+      stageMid: '#0b0a0d',
+      stageBot: '#040406',
+      finColor: '#d6b27c',
+      frameHex: 0x1a1b1f,
+      goldHex: 0xd6b27c,
+      goldBright: '#f4dfb4',
+      waveA: 0xffd175,
+      waveB: 0xfffaf0,
+      waveAlt: 0xff9e3d,
+      screenBgA: '#1d1b20',
+      screenBgB: '#0a0a0d',
+      digitIdle: '#f2e4c7',
+      digitMuted: 'rgba(214, 178, 124, 0.34)',
+      lockBgA: '#fff8eb',
+      lockBgB: '#d6b27c',
+      lockText: '#141009',
+      marbleBase: '#0b0b0e',
+      marbleVein: 'rgba(214, 178, 124, 0.14)',
+      keyHex: 0xfff5e4,
+      rimHex: 0xe8c78e,
+      fillHex: 0x9aa8c4,
+    };
+
+    const STATUS = {
+      RESULT_LOCKED: 'RESULT_LOCKED',
+      SPINNING: 'SPINNING',
+      LOCKING: 'LOCKING',
+      WAITING: 'WAITING',
+    };
+
+    function calcCanada28(a, b, c) {
+      const da = Math.max(0, Math.min(9, Math.floor(Number(a) || 0)));
+      const db = Math.max(0, Math.min(9, Math.floor(Number(b) || 0)));
+      const dc = Math.max(0, Math.min(9, Math.floor(Number(c) || 0)));
+      const sum = da + db + dc;
+      const size = sum >= 14 ? '大' : '小';
+      const parity = sum % 2 === 0 ? '双' : '单';
+      const combo = `${size}${parity}`;
+      const extreme = sum >= 22 ? '极大' : sum <= 5 ? '极小' : null;
+      const s = [da, db, dc].sort((x, y) => x - y);
+      const isStraight =
+        (s[0] + 1 === s[1] && s[1] + 1 === s[2]) ||
+        (s[0] === 0 && s[1] === 1 && s[2] === 9) ||
+        (s[0] === 0 && s[1] === 8 && s[2] === 9);
+
+      let pattern = null;
+      if (da === db && db === dc) pattern = '豹子';
+      else if (isStraight) pattern = '顺子';
+      else if (da === db || db === dc || da === dc) pattern = '对子';
+
+      const tags = [combo];
+      if (extreme) tags.push(extreme);
+      if (pattern) tags.push(pattern);
+      return { nums: [da, db, dc], sum, size, parity, combo, extreme, pattern, tags };
+    }
+
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    }
+    function cleanIssueStr(iss) {
+      return String(iss ?? '').replace(/^第\s*|\s*期$/g, '').trim() || '3215880';
+    }
+    function formatIssueLabel(iss) {
+      return `第 ${cleanIssueStr(iss)} 期`;
+    }
+
+    function makeDefaultHistory() {
+      const raw = [
+        { issue: '3215880', nums: [6, 8, 4], time: '23:54:00' },
+        { issue: '3215879', nums: [9, 7, 8], time: '23:50:30' },
+        { issue: '3215878', nums: [2, 2, 7], time: '23:47:00' },
+        { issue: '3215877', nums: [0, 1, 9], time: '23:43:30' },
+        { issue: '3215876', nums: [5, 5, 5], time: '23:40:00' },
+        { issue: '3215875', nums: [1, 0, 3], time: '23:36:30' },
+        { issue: '3215874', nums: [8, 3, 6], time: '23:33:00' },
+        { issue: '3215873', nums: [4, 7, 2], time: '23:29:30' },
+      ];
+      return raw.map(r => ({ issue: r.issue, time: r.time, ...calcCanada28(...r.nums) }));
+    }
+
+    const state = {
+      hudMode: 'full',
+      soundEnabled: true,
+      volume: 0.85,
+      status: STATUS.RESULT_LOCKED,
+      issue: '3215880',
+      drawTime: '23:54:00',
+      digits: [6, 8, 4],
+      targetDigits: [6, 8, 4],
+      locked: [true, true, true],
+      history: makeDefaultHistory(),
+      dualWavePhase: 0,
+      celebrateBoost: 0,
+      monolithScan: -1,
+      effects: [],
+      conduitPulses: [],
+    };
+
+    /* =========================================================================
+     * 2. ENHANCED STEREO WEB AUDIO BROADCAST ENGINE (ON BY DEFAULT)
+     * ========================================================================= */
+    const PAN_POS = [-0.55, 0, 0.55];
+
+    const AUDIO = {
+      ctx: null,
+      masterGain: null,
+      lowShelf: null,
+      compressor: null,
+      reverbNode: null,
+      reverbSend: null,
+      noiseBuf: null,
+      tensionNodes: null,
+      lastTickTime: [0, 0, 0],
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          try {
+            this.ctx = new AC();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = state.soundEnabled ? state.volume : 0;
+
+            // Studio warm low-shelf EQ (+3dB at 110Hz)
+            this.lowShelf = this.ctx.createBiquadFilter();
+            this.lowShelf.type = 'lowshelf';
+            this.lowShelf.frequency.value = 110;
+            this.lowShelf.gain.value = 3.0;
+
+            // Broadcast Dynamics Compressor
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -16;
+            this.compressor.knee.value = 14;
+            this.compressor.ratio.value = 4;
+            this.compressor.attack.value = 0.005;
+            this.compressor.release.value = 0.14;
+
+            this.masterGain.connect(this.lowShelf);
+            this.lowShelf.connect(this.compressor);
+            this.compressor.connect(this.ctx.destination);
+
+            // Procedural Stereo Hall Reverb (~1.6s decaying impulse response)
+            const irLen = Math.floor(this.ctx.sampleRate * 1.6);
+            const irBuf = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+              const data = irBuf.getChannelData(ch);
+              let last = 0;
+              for (let i = 0; i < irLen; i++) {
+                const decay = Math.pow(1 - i / irLen, 2.65);
+                const white = Math.random() * 2 - 1;
+                last = last * 0.52 + white * 0.48; // smooth filter
+                data[i] = last * decay * 0.85;
+              }
+            }
+            this.reverbNode = this.ctx.createConvolver();
+            this.reverbNode.buffer = irBuf;
+            this.reverbSend = this.ctx.createGain();
+            this.reverbSend.gain.value = 0.24;
+            this.reverbSend.connect(this.reverbNode);
+            this.reverbNode.connect(this.masterGain);
+
+            // Short transient click noise buffer
+            const nLen = Math.floor(this.ctx.sampleRate * 0.045);
+            this.noiseBuf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+            const nd = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < nLen; i++) {
+              nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.22));
+            }
+          } catch {
+            this.ctx = null;
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      syncGain() {
+        if (!this.masterGain || !this.ctx) return;
+        const target = state.soundEnabled ? state.volume : 0;
+        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.03);
+      },
+
+      createPanner(slotIdx) {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = PAN_POS[slotIdx] ?? 0;
+        pan.connect(this.masterGain);
+        return pan;
+      },
+
+      playStart() {
+        this.init();
+        if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+
+        // 1) Deep sub-bass punch (90Hz -> 38Hz)
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(92, now);
+        sub.frequency.exponentialRampToValueAtTime(38, now + 0.34);
+        subG.gain.setValueAtTime(0.32, now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        sub.connect(subG);
+        subG.connect(this.masterGain);
+        sub.start(now);
+        sub.stop(now + 0.44);
+
+        // 2) Mechanical relay snap
+        if (this.noiseBuf) {
+          const snap = this.ctx.createBufferSource();
+          snap.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1650;
+          bp.Q.value = 1.8;
+          const sg = this.ctx.createGain();
+          sg.gain.setValueAtTime(0.18, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          snap.connect(bp);
+          bp.connect(sg);
+          sg.connect(this.masterGain);
+          snap.start(now);
+        }
+
+        // 3) Rising filtered whoosh sweep
+        const wLen = Math.floor(this.ctx.sampleRate * 0.42);
+        const wBuf = this.ctx.createBuffer(1, wLen, this.ctx.sampleRate);
+        const wd = wBuf.getChannelData(0);
+        for (let i = 0; i < wLen; i++) wd[i] = Math.random() * 2 - 1;
+        const wSrc = this.ctx.createBufferSource();
+        wSrc.buffer = wBuf;
+        const wf = this.ctx.createBiquadFilter();
+        wf.type = 'bandpass';
+        wf.frequency.setValueAtTime(240, now);
+        wf.frequency.exponentialRampToValueAtTime(1600, now + 0.38);
+        wf.Q.value = 2.4;
+        const wg = this.ctx.createGain();
+        wg.gain.setValueAtTime(0.001, now);
+        wg.gain.linearRampToValueAtTime(0.11, now + 0.18);
+        wg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        wSrc.connect(wf);
+        wf.connect(wg);
+        wg.connect(this.reverbSend);
+        wg.connect(this.masterGain);
+        wSrc.start(now);
+      },
+
+      tick(slotIdx = 1, intensity = 0) {
+        if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        // Smart rate limiting so ultra-fast ticks sound silky without clipping
+        if (now - this.lastTickTime[slotIdx] < 0.038) return;
+        this.lastTickTime[slotIdx] = now;
+
+        const out = this.createPanner(slotIdx);
+
+        // High-passed woody/brass detent noise click
+        if (this.noiseBuf) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1800 + intensity * 1200;
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.068, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+          src.connect(hp);
+          hp.connect(ng);
+          ng.connect(out);
+          src.start(now);
+        }
+
+        // Tuned metallic transient ping (pitch rises gently as reel decelerates)
+        const ping = this.ctx.createOscillator();
+        const pg = this.ctx.createGain();
+        ping.type = 'triangle';
+        const baseF = 760 + slotIdx * 75 + intensity * 420;
+        ping.frequency.setValueAtTime(baseF, now);
+        ping.frequency.exponentialRampToValueAtTime(baseF * 0.56, now + 0.032);
+        pg.gain.setValueAtTime(0.048, now);
+        pg.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+        ping.connect(pg);
+        pg.connect(out);
+        ping.start(now);
+        ping.stop(now + 0.04);
+
+        // Light low-mid body thump
+        const thump = this.ctx.createOscillator();
+        const tg = this.ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(210 + intensity * 50, now);
+        thump.frequency.exponentialRampToValueAtTime(95, now + 0.028);
+        tg.gain.setValueAtTime(0.038, now);
+        tg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        thump.connect(tg);
+        tg.connect(out);
+        thump.start(now);
+        thump.stop(now + 0.035);
+      },
+
+      playTension() {
+        this.stopTension();
+        if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+
+        const out = this.ctx.createGain();
+        out.gain.setValueAtTime(0.001, now);
+        out.gain.linearRampToValueAtTime(0.11, now + 0.45);
+        out.connect(this.masterGain);
+        out.connect(this.reverbSend);
+
+        // Detuned dual sawtooth drone through swept resonant lowpass filter
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.Q.value = 4.2;
+        lp.frequency.setValueAtTime(260, now);
+        lp.frequency.exponentialRampToValueAtTime(1450, now + 1.35);
+        lp.connect(out);
+
+        const o1 = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        o1.type = 'sawtooth'; o2.type = 'sawtooth';
+        o1.frequency.setValueAtTime(130.81, now);
+        o2.frequency.setValueAtTime(131.65, now);
+        o1.frequency.exponentialRampToValueAtTime(196.0, now + 1.35);
+        o2.frequency.exponentialRampToValueAtTime(197.1, now + 1.35);
+        o1.connect(lp); o2.connect(lp);
+        o1.start(now); o2.start(now);
+
+        // Rising subtle sub-bass heartbeat pulse (~135 BPM)
+        const beatTimer = setInterval(() => {
+          if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+          const t = this.ctx.currentTime;
+          const hb = this.ctx.createOscillator();
+          const hbg = this.ctx.createGain();
+          hb.type = 'sine';
+          hb.frequency.setValueAtTime(84, t);
+          hb.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+          hbg.gain.setValueAtTime(0.16, t);
+          hbg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          hb.connect(hbg); hbg.connect(this.masterGain);
+          hb.start(t); hb.stop(t + 0.2);
+        }, 444);
+
+        this.tensionNodes = { o1, o2, out, beatTimer };
+      },
+
+      stopTension() {
+        if (!this.tensionNodes) return;
+        const { o1, o2, out, beatTimer } = this.tensionNodes;
+        clearInterval(beatTimer);
+        if (this.ctx) {
+          const now = this.ctx.currentTime;
+          out.gain.cancelScheduledValues(now);
+          out.gain.setTargetAtTime(0.0001, now, 0.05);
+          setTimeout(() => {
+            try { o1.stop(); o2.stop(); } catch {}
+          }, 220);
+        }
+        this.tensionNodes = null;
+      },
+
+      lockChime(slotIdx) {
+        if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const pan = this.createPanner(slotIdx);
+
+        // 1) Heavy machined brass lock clunk (sub drop + bandpass click)
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(140, now);
+        sub.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+        sg.gain.setValueAtTime(0.24, now);
+        sg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        sub.connect(sg); sg.connect(pan);
+        sub.start(now); sub.stop(now + 0.24);
+
+        if (this.noiseBuf) {
+          const c = this.ctx.createBufferSource();
+          c.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2.0;
+          const cg = this.ctx.createGain();
+          cg.gain.setValueAtTime(0.14, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          c.connect(bp); bp.connect(cg); cg.connect(pan);
+          c.start(now);
+        }
+
+        // 2) Ascending sparkling harmonic bell chimes (C5 -> E5 -> G5)
+        const notes = [523.25, 659.25, 783.99];
+        const baseF = notes[slotIdx] || 523.25;
+        const partials = [
+          { m: 1.0, amp: 0.17, dur: 1.35, type: 'sine' },
+          { m: 2.002, amp: 0.055, dur: 0.72, type: 'triangle' },
+          { m: 3.01, amp: 0.025, dur: 0.42, type: 'sine' },
+        ];
+        partials.forEach(p => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = p.type;
+          osc.frequency.setValueAtTime(baseF * p.m, now);
+          g.gain.setValueAtTime(p.amp, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
+          osc.connect(g);
+          g.connect(pan);
+          g.connect(this.reverbSend);
+          osc.start(now);
+          osc.stop(now + p.dur + 0.04);
+        });
+      },
+
+      playReveal(calc) {
+        if (!state.soundEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+
+        // 1) Deep cinematic sub-boom
+        const boom = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        boom.type = 'sine';
+        boom.frequency.setValueAtTime(110, now);
+        boom.frequency.exponentialRampToValueAtTime(34, now + 0.78);
+        bg.gain.setValueAtTime(0.28, now);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+        boom.connect(bg); bg.connect(this.masterGain);
+        boom.start(now); boom.stop(now + 0.96);
+
+        // 2) Full lush major-9th broadcast brass/bell chord (C3-G3-C4-E4-G4-B4-D5)
+        const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33];
+        chord.forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const t0 = now + i * 0.032;
+          o.type = i < 2 ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(f, t0);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(i < 2 ? 0.065 : 0.055, t0 + 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 2.05);
+          o.connect(g);
+          g.connect(this.masterGain);
+          g.connect(this.reverbSend);
+          o.start(t0); o.stop(t0 + 2.15);
+        });
+
+        // 3) Extra sparkling golden arpeggio for special patterns (豹子 / 顺子 / 极大 / 极小)
+        if (calc && (calc.pattern === '豹子' || calc.pattern === '顺子' || calc.extreme)) {
+          const sparkle = [1046.5, 1318.5, 1568.0, 1975.5, 2093.0, 2637.0];
+          sparkle.forEach((f, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            const t0 = now + 0.14 + i * 0.06;
+            o.type = 'sine';
+            o.frequency.setValueAtTime(f, t0);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.048, t0 + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.95);
+            o.connect(g); g.connect(this.reverbSend); g.connect(this.masterGain);
+            o.start(t0); o.stop(t0 + 1.0);
+          });
+        }
+      },
+
+      playPreview() {
+        this.init();
+        if (!state.soundEnabled) {
+          state.soundEnabled = true;
+          document.getElementById('switch-sound').classList.add('on');
+          this.syncGain();
+        }
+        this.tick(0, 0.3);
+        setTimeout(() => this.lockChime(0), 140);
+        setTimeout(() => this.lockChime(1), 320);
+        setTimeout(() => {
+          this.lockChime(2);
+          this.playReveal({ pattern: '顺子', extreme: null });
+        }, 520);
+      },
+    };
+
+    // Auto-unlock AudioContext on first user gesture
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+      window.addEventListener(evt, () => AUDIO.init(), { once: true, passive: true });
+    });
+
+    /* =========================================================================
+     * 3. THREE.JS RENDERER & STRICTLY LOCKED BROADCAST CAMERA
+     * ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    ['wheel', 'touchmove', 'contextmenu'].forEach(evt => {
+      container.addEventListener(evt, e => e.preventDefault(), { passive: false });
+    });
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 160);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    renderer.domElement.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      showToast('图形上下文暂停，正在恢复...');
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      applyLockedFraming();
+      showToast('画面已恢复');
+    });
+
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // 5-Softbox Studio Environment via PMREMGenerator
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    function buildStudioSoftboxEnv() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 0, 512);
+      bg.addColorStop(0, '#22242c');
+      bg.addColorStop(0.5, '#0c0d12');
+      bg.addColorStop(1, '#040406');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 1024, 512);
+
+      const boxes = [
+        { x: 80,  y: 38,  w: 380, h: 64, col: 'rgba(255,249,238,0.96)' },
+        { x: 560, y: 52,  w: 330, h: 58, col: 'rgba(244,223,180,0.88)' },
+        { x: 35,  y: 184, w: 200, h: 50, col: 'rgba(186,220,255,0.74)' },
+        { x: 770, y: 180, w: 215, h: 52, col: 'rgba(255,232,196,0.76)' },
+        { x: 250, y: 268, w: 520, h: 24, col: 'rgba(255,255,255,0.58)' },
+      ];
+      boxes.forEach(b => {
+        const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.5, b.col);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const rt = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      return rt.texture;
+    }
+    scene.environment = buildStudioSoftboxEnv();
+    scene.environmentIntensity = 0.94;
+
+    // Selective Restrained Bloom Post-Processing
+    let composer = null;
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.26, 0.36, 0.86));
+      composer.addPass(new OutputPass());
+    } catch {
+      composer = null;
+    }
+
+    function applyLockedFraming() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      if (composer) composer.setSize(w, h);
+
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      const extW = 11.4;
+      const extH = 7.15;
+      const dV = (extH / 2) / Math.tan(fovRad / 2);
+      const dH = (extW / 2) / (Math.tan(fovRad / 2) * camera.aspect);
+      const dist = THREE.MathUtils.clamp(Math.max(dV, dH) * 1.18, 12.2, 34.0);
+      camera.position.set(0, 0.72, dist);
+      camera.lookAt(0, -0.34, 0);
+      camera.updateMatrixWorld();
+    }
+
+    // Studio Lighting Rig
+    const keyLight = new THREE.DirectionalLight(THEME.keyHex, 2.3);
+    keyLight.position.set(5, 13, 12);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(THEME.rimHex, 1.45);
+    rimLight.position.set(-8, 6, -7);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.HemisphereLight(THEME.fillHex, 0x070709, 0.50);
+    scene.add(fillLight);
+
+    const accentPoint = new THREE.PointLight(THEME.goldHex, 2.8, 14);
+    accentPoint.position.set(0, 0.5, 4.4);
+    scene.add(accentPoint);
+
+    /* =========================================================================
+     * 4. PROCEDURAL PBR MAPS & DUAL-WAVE COLLIDE MARQUEE SHADER + LED SYSTEM
+     * ========================================================================= */
+    function makeBrushedMetalMap() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 1600; i++) {
+        const y = Math.random() * 512;
+        const v = 104 + Math.floor(Math.random() * 52);
+        ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(0, y, 512, 1.2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeKnurledBumpMap() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#606060'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#d8d8d8'; ctx.lineWidth = 2;
+      for (let i = -256; i < 512; i += 10) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i + 256, 0); ctx.lineTo(i, 256); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 1);
+      return tex;
+    }
+
+    function makeMarbleFloorMap() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = THEME.marbleBase; ctx.fillRect(0, 0, 1024, 1024);
+      const rg = ctx.createRadialGradient(512, 512, 24, 512, 512, 512);
+      rg.addColorStop(0, 'rgba(255,255,255,0.065)'); rg.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, 1024, 1024);
+      ctx.strokeStyle = THEME.marbleVein;
+      for (let i = 0; i < 28; i++) {
+        ctx.lineWidth = 0.8 + Math.random() * 2.2;
+        ctx.beginPath();
+        let x = Math.random() * 1024, y = Math.random() * 1024;
+        ctx.moveTo(x, y);
+        for (let s = 0; s < 8; s++) {
+          x += (Math.random() - 0.5) * 185; y += (Math.random() - 0.5) * 185;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    const brushedMap = makeBrushedMetalMap();
+    const knurledMap = makeKnurledBumpMap();
+
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: THEME.frameHex, metalness: 0.90, roughness: 0.28,
+      roughnessMap: brushedMap, bumpMap: brushedMap, bumpScale: 0.008,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: THEME.goldHex, metalness: 0.94, roughness: 0.22,
+      roughnessMap: brushedMap, bumpMap: brushedMap, bumpScale: 0.005,
+    });
+    const knurledGoldMat = new THREE.MeshStandardMaterial({
+      color: THEME.goldHex, metalness: 0.94, roughness: 0.28,
+      bumpMap: knurledMap, bumpScale: 0.022,
+    });
+    const sapphireMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.14,
+      roughness: 0.04, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.03,
+      depthWrite: false,
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: makeMarbleFloorMap(), metalness: 0.66, roughness: 0.24,
+      bumpMap: brushedMap, bumpScale: 0.004,
+    });
+
+    // Exact equidistant perimeter sampler around a rounded rectangle (clockwise from top-center)
+    function sampleRoundedRectPerimeter(w, h, r, count) {
+      const rr = Math.min(r, w * 0.5, h * 0.5);
+      const sw = w - 2 * rr;
+      const sh = h - 2 * rr;
+      const qArc = 0.5 * Math.PI * rr;
+      const segs = [
+        { len: sw / 2, type: 'line', x0: 0, y0: h / 2, x1: sw / 2, y1: h / 2 },
+        { len: qArc, type: 'arc', cx: sw / 2, cy: sh / 2, a0: Math.PI / 2, a1: 0, r: rr },
+        { len: sh, type: 'line', x0: w / 2, y0: sh / 2, x1: w / 2, y1: -sh / 2 },
+        { len: qArc, type: 'arc', cx: sw / 2, cy: -sh / 2, a0: 0, a1: -Math.PI / 2, r: rr },
+        { len: sw, type: 'line', x0: sw / 2, y0: -h / 2, x1: -sw / 2, y1: -h / 2 },
+        { len: qArc, type: 'arc', cx: -sw / 2, cy: -sh / 2, a0: -Math.PI / 2, a1: -Math.PI, r: rr },
+        { len: sh, type: 'line', x0: -w / 2, y0: -sh / 2, x1: -w / 2, y1: sh / 2 },
+        { len: qArc, type: 'arc', cx: -sw / 2, cy: sh / 2, a0: Math.PI, a1: Math.PI / 2, r: rr },
+        { len: sw / 2, type: 'line', x0: -sw / 2, y0: h / 2, x1: 0, y1: h / 2 },
+      ];
+      const total = segs.reduce((acc, s) => acc + s.len, 0);
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        let d = (i / count) * total;
+        for (const sg of segs) {
+          if (d <= sg.len + 1e-6) {
+            const t = sg.len > 0 ? Math.min(1, d / sg.len) : 0;
+            if (sg.type === 'line') {
+              pts.push({ x: sg.x0 + (sg.x1 - sg.x0) * t, y: sg.y0 + (sg.y1 - sg.y0) * t, s: i / count });
+            } else {
+              const ang = sg.a0 + (sg.a1 - sg.a0) * t;
+              pts.push({ x: sg.cx + Math.cos(ang) * sg.r, y: sg.cy + Math.sin(ang) * sg.r, s: i / count });
+            }
+            break;
+          }
+          d -= sg.len;
+        }
+      }
+      return pts;
+    }
+
+    // GLSL Dual-Wave Collide Laser Ribbon Shader (双波对撞)
+    function createDualWaveLaserMat(w, h, r, thickness = 0.056) {
+      return new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uHalfSize: { value: new THREE.Vector2(w / 2, h / 2) },
+          uRadius: { value: r },
+          uThick: { value: thickness },
+          uPhase: { value: 0 },
+          uBoost: { value: 0 },
+          uLockGlow: { value: 0 },
+          uColorA: { value: new THREE.Color(THEME.waveA) },
+          uColorB: { value: new THREE.Color(THEME.waveB) },
+          uColorAlt: { value: new THREE.Color(THEME.waveAlt) },
+        },
+        vertexShader: `
+          varying vec2 vPos;
+          void main() {
+            vPos = position.xy;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec2 uHalfSize;
+          uniform float uRadius, uThick, uPhase, uBoost, uLockGlow;
+          uniform vec3 uColorA, uColorB, uColorAlt;
+          varying vec2 vPos;
+
+          float sdRoundedBox(vec2 p, vec2 b, float r) {
+            vec2 q = abs(p) - b + r;
+            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+          }
+
+          float perimeterCoord(vec2 p, vec2 b, float r) {
+            float sw = (b.x - r) * 2.0;
+            float sh = (b.y - r) * 2.0;
+            float qA = 1.5707963 * r;
+            float total = sw * 2.0 + sh * 2.0 + qA * 4.0;
+            float d = 0.0;
+            if (p.y >= b.y - r && abs(p.x) <= b.x - r) {
+              d = (p.x >= 0.0) ? p.x : (total + p.x);
+            } else if (p.x > b.x - r && p.y > b.y - r) {
+              float a = atan(p.y - (b.y - r), p.x - (b.x - r));
+              d = sw * 0.5 + (1.5707963 - a) * r;
+            } else if (p.x >= b.x - r && abs(p.y) <= b.y - r) {
+              d = sw * 0.5 + qA + ((b.y - r) - p.y);
+            } else if (p.x > b.x - r && p.y < -(b.y - r)) {
+              float a = atan(p.y + (b.y - r), p.x - (b.x - r));
+              d = sw * 0.5 + qA + sh + (-a) * r;
+            } else if (p.y <= -(b.y - r) && abs(p.x) <= b.x - r) {
+              d = sw * 0.5 + qA * 2.0 + sh + ((b.x - r) - p.x);
+            } else if (p.x < -(b.x - r) && p.y < -(b.y - r)) {
+              float a = atan(p.y + (b.y - r), p.x + (b.x - r));
+              d = sw * 1.5 + qA * 2.0 + sh + (-1.5707963 - a) * r;
+            } else if (p.x <= -(b.x - r) && abs(p.y) <= b.y - r) {
+              d = sw * 1.5 + qA * 3.0 + sh + (p.y + (b.y - r));
+            } else {
+              float a = atan(p.y - (b.y - r), p.x + (b.x - r));
+              d = sw * 1.5 + qA * 3.0 + sh * 2.0 + (3.1415926 - a) * r;
+            }
+            return fract(d / max(total, 0.001));
+          }
+
+          void main() {
+            float dist = abs(sdRoundedBox(vPos, uHalfSize, uRadius));
+            if (dist > uThick * 2.6) discard;
+            float core = smoothstep(uThick * 0.44, 0.0, dist);
+            float halo = smoothstep(uThick * 2.4, 0.0, dist) * 0.56;
+            float s = perimeterCoord(vPos, uHalfSize, uRadius);
+
+            // Symmetrical dual-wave collide: two waves race from mid-sides toward top (0.0) & bottom (0.5)
+            float dMid = min(s, 1.0 - s);
+            float head1 = fract(uPhase);
+            float head2 = fract(1.0 - uPhase);
+            float w1 = pow(1.0 - abs(fract(dMid * 2.0 - head1)), 3.8);
+            float w2 = pow(1.0 - abs(fract(dMid * 2.0 - head2)), 3.8);
+            // Explosive incandescent flash flare burst at collision midpoints (top=0.0, bottom=0.5)
+            float collidePulse = pow(max(0.0, cos(uPhase * 6.2831853)), 8.0);
+            float flareMask = smoothstep(0.16, 0.0, dMid) + smoothstep(0.16, 0.0, abs(s - 0.5));
+            float flare = collidePulse * flareMask * 1.35;
+
+            float wave = 0.16 + max(w1, w2) * 1.05 + flare;
+            vec3 col = mix(uColorAlt, uColorA, clamp(max(w1, w2), 0.0, 1.0));
+            col = mix(col, uColorB, clamp(flare * 0.9 + core * 0.45 + uLockGlow * 0.55, 0.0, 1.0));
+
+            float alpha = clamp((core * 0.96 + halo) * (wave + uBoost * 0.55 + uLockGlow * 0.9), 0.0, 1.0);
+            gl_FragColor = vec4(col * (0.9 + core * 0.65), alpha);
+          }
+        `,
+      });
+    }
+
+    // Discrete 3D LED Bulb Array in Knurled Brass Collars
+    const ledBulbs = [];
+    const bulbGeo = new THREE.SphereGeometry(0.056, 12, 10);
+    const collarGeo = new THREE.TorusGeometry(0.068, 0.015, 8, 16);
+
+    function attachLedPerimeter(parent, w, h, r, count, z, groupIdx) {
+      const pts = sampleRoundedRectPerimeter(w, h, r, count);
+      pts.forEach(p => {
+        const collar = new THREE.Mesh(collarGeo, knurledGoldMat);
+        collar.position.set(p.x, p.y, z - 0.012);
+        parent.add(collar);
+
+        const mat = new THREE.MeshBasicMaterial({ color: THEME.waveA });
+        const bulb = new THREE.Mesh(bulbGeo, mat);
+        bulb.position.set(p.x, p.y, z + 0.008);
+        parent.add(bulb);
+        ledBulbs.push({ mat, s: p.s, groupIdx });
+      });
+    }
+
+    const _cA = new THREE.Color(THEME.waveA);
+    const _cB = new THREE.Color(THEME.waveB);
+    const _cAlt = new THREE.Color(THEME.waveAlt);
+    const _cOut = new THREE.Color();
+
+    function evalDualWaveColor(s, phase, boost, outColor) {
+      const dMid = Math.min(s, 1 - s);
+      const h1 = ((phase % 1) + 1) % 1;
+      const h2 = ((1 - phase) % 1 + 1) % 1;
+      const w1 = Math.pow(1 - (((dMid * 2 - h1) % 1) + 1) % 1, 3.8);
+      const w2 = Math.pow(1 - (((dMid * 2 - h2) % 1) + 1) % 1, 3.8);
+      const collide = Math.pow(Math.max(0, Math.cos(phase * Math.PI * 2)), 8.0);
+      const flare = collide * (dMid < 0.14 || Math.abs(s - 0.5) < 0.14 ? 1.25 : 0);
+      const peak = Math.min(1.55, 0.20 + Math.max(w1, w2) * 1.15 + flare + boost * 0.55);
+      outColor.copy(_cAlt).lerp(_cA, Math.min(1, Math.max(w1, w2))).lerp(_cB, Math.min(1, flare * 0.9 + Math.max(w1, w2) * 0.35));
+      outColor.multiplyScalar(peak);
+    }
+
+    /* =========================================================================
+     * 5. STUDIO STAGE: GLSL CYCLORAMA, MARBLE PODIUM, 48 FIBERS & LIGHT SHAFTS
+     * ========================================================================= */
+    const cycloUniforms = {
+      uTop: { value: new THREE.Color(THEME.stageTop) },
+      uMid: { value: new THREE.Color(THEME.stageMid) },
+      uBot: { value: new THREE.Color(THEME.stageBot) },
+      uFin: { value: new THREE.Color(THEME.finColor) },
+      uTime: { value: 0 },
+    };
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(62, 32, 22),
+      new THREE.ShaderMaterial({
+        uniforms: cycloUniforms, side: THREE.BackSide, depthWrite: false,
+        vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform vec3 uTop, uMid, uBot, uFin; uniform float uTime; varying vec3 vPos;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          void main() {
+            vec3 d = normalize(vPos);
+            float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 col = mix(uBot, uMid, smoothstep(0.16, 0.50, h));
+            col = mix(col, uTop, smoothstep(0.48, 0.94, h));
+            float fin = smoothstep(0.76, 1.0, sin(d.x * 16.0 + d.y * 6.0 + uTime * 0.08) * 0.5 + 0.5);
+            col += uFin * fin * (1.0 - abs(d.y) * 1.45) * smoothstep(-0.2, 0.65, -d.z) * 0.055;
+            float vig = 1.0 - smoothstep(0.32, 0.98, length(d.xy));
+            col *= mix(0.68, 1.12, vig);
+            col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.008;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      })
+    ));
+
+    // Tiered Obsidian Marble Floor Podium (y = -3.48) + 48 Fiber-Optic Capsules
+    const podiumGroup = new THREE.Group();
+    podiumGroup.position.y = -3.48;
+    const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(11.0, 11.6, 0.36, 96), floorMat);
+    const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.9, 0.24, 96), frameMat);
+    tier2.position.y = 0.24;
+    podiumGroup.add(tier1, tier2);
+
+    const ringGlowMat = new THREE.MeshBasicMaterial({ color: THEME.goldHex, transparent: true, opacity: 0.58 });
+    [5.8, 7.45, 8.85, 10.82].forEach((r, idx) => {
+      const rg = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.045, 96), ringGlowMat);
+      rg.rotation.x = -Math.PI / 2;
+      rg.position.y = idx < 2 ? 0.365 : 0.185;
+      podiumGroup.add(rg);
+    });
+    scene.add(podiumGroup);
+
+    const floorFibers = [];
+    const fCapGeo = new RoundedBoxGeometry(0.18, 0.055, 0.075, 2, 0.02);
+    const fColGeo = new RoundedBoxGeometry(0.24, 0.07, 0.09, 2, 0.02);
+    for (let i = 0; i < 48; i++) {
+      const ang = (i / 48) * Math.PI * 2;
+      const r = 8.68;
+      const px = Math.sin(ang) * r, pz = Math.cos(ang) * r;
+      const col = new THREE.Mesh(fColGeo, knurledGoldMat);
+      col.position.set(px, -3.17, pz); col.rotation.y = ang; scene.add(col);
+      const fm = new THREE.MeshBasicMaterial({ color: THEME.waveA, transparent: true, opacity: 0.52 });
+      const cap = new THREE.Mesh(fCapGeo, fm);
+      cap.position.set(px, -3.14, pz); cap.rotation.y = ang; scene.add(cap);
+      floorFibers.push({ mat: fm, s: i / 48 });
+    }
+
+    // 3 Additive Volumetric Golden Overhead Spotlight Cones
+    const shaftMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uColor: { value: new THREE.Color(THEME.goldHex) } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform vec3 uColor; varying vec2 vUv;
+        void main() {
+          float v = smoothstep(0.0, 0.85, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+          gl_FragColor = vec4(uColor, v * 0.044);
+        }
+      `,
+    });
+    [-3.18, 0, 3.18].forEach(sx => {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 2.05, 13.5, 24, 1, true), shaftMat);
+      cone.position.set(sx, 3.4, -1.35);
+      scene.add(cone);
+    });
+
+    // 110 Gentle Rising Golden Ambient Dust Motes
+    const MOTE_COUNT = 110;
+    const motePos = new Float32Array(MOTE_COUNT * 3);
+    for (let i = 0; i < MOTE_COUNT; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 19;
+      motePos[i * 3 + 1] = Math.random() * 10 - 3.2;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      color: THEME.goldHex, size: 0.042,
+      transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    scene.add(new THREE.Points(moteGeo, moteMat));
+
+    /* =========================================================================
+     * 6. GRAND OUTER CONSOLE FRAME, '+' BRIDGES & VERTICAL CONDUIT TUBES
+     * ========================================================================= */
+    const consoleGroup = new THREE.Group();
+    scene.add(consoleGroup);
+
+    const outerFrameGroup = new THREE.Group();
+    outerFrameGroup.position.set(0, 0.62, -0.18);
+    const outerChassis = new THREE.Mesh(new RoundedBoxGeometry(10.22, 3.74, 0.34, 4, 0.36), frameMat);
+    const outerTrim = new THREE.Mesh(new RoundedBoxGeometry(10.34, 3.86, 0.16, 4, 0.38), goldMat);
+    outerTrim.position.z = -0.06;
+    const outerLaserMat = createDualWaveLaserMat(10.04, 3.56, 0.34, 0.062);
+    const outerLaser = new THREE.Mesh(new THREE.PlaneGeometry(10.60, 4.14), outerLaserMat);
+    outerLaser.position.z = 0.175;
+    outerFrameGroup.add(outerTrim, outerChassis, outerLaser);
+    attachLedPerimeter(outerFrameGroup, 9.98, 3.50, 0.32, 64, 0.18, 10);
+    consoleGroup.add(outerFrameGroup);
+
+    // '+' Glowing Connector Bridges between Box 1-2 and Box 2-3
+    [-1.59, 1.59].forEach(px => {
+      const plusG = new THREE.Group();
+      plusG.position.set(px, 0.62, 0.24);
+      const hBar = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.082, 0.08, 2, 0.025), goldMat);
+      const vBar = new THREE.Mesh(new RoundedBoxGeometry(0.082, 0.32, 0.08, 2, 0.025), goldMat);
+      const dRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.28, 4), ringGlowMat);
+      dRing.position.z = -0.02;
+      plusG.add(dRing, hBar, vBar);
+      consoleGroup.add(plusG);
+    });
+
+    // 3 Vertical Downward Energy Conduit Tubes channeling pulses to Sum Monolith
+    const BOX_X = [-3.18, 0, 3.18];
+    BOX_X.forEach(cx => {
+      const rail = new THREE.Mesh(new RoundedBoxGeometry(0.14, 1.05, 0.12, 2, 0.04), frameMat);
+      rail.position.set(cx, -1.24, 0.42);
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.055, 0.96),
+        new THREE.MeshBasicMaterial({ color: THEME.waveA, transparent: true, opacity: 0.45 })
+      );
+      strip.position.set(cx, -1.24, 0.49);
+      consoleGroup.add(rail, strip);
+    });
+
+    /* =========================================================================
+     * 7. THREE MACHINED 3D SQUARE BOXES (SINGLE MODE: VERTICAL REEL SCROLL)
+     * ========================================================================= */
+    function makeCrestLabelTex(txt) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(12,12,16,0.86)';
+      ctx.beginPath(); ctx.roundRect(10, 14, 492, 100, 50); ctx.fill();
+      ctx.strokeStyle = THEME.goldBright; ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.fillStyle = THEME.goldBright;
+      ctx.font = '700 46px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 256, 66);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const boxNames = ['第一球', '第二球', '第三球'];
+    const boxes = [];
+
+    for (let i = 0; i < 3; i++) {
+      const grp = new THREE.Group();
+      grp.position.set(BOX_X[i], 0.62, 0.06);
+
+      // Machined Obsidian-Titanium Chassis & Chamfered Champagne-Gold Bezel
+      const chassis = new THREE.Mesh(new RoundedBoxGeometry(2.70, 2.70, 0.44, 4, 0.22), frameMat);
+      const innerBezel = new THREE.Mesh(new RoundedBoxGeometry(2.34, 2.34, 0.14, 3, 0.14), goldMat);
+      innerBezel.position.z = 0.16;
+
+      // High-DPI 1024×1024 Recessed Vertical Reel Screen Canvas
+      const cv = document.createElement('canvas');
+      cv.width = 1024; cv.height = 1024;
+      const ctx = cv.getContext('2d');
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+
+      const screenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.10, 2.10),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      screenMesh.position.z = 0.236;
+
+      // Clearcoat Sapphire Glass Pane slightly in front of screen
+      const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(2.10, 2.10), sapphireMat);
+      glassPane.position.z = 0.244;
+
+      // Continuous Dual-Wave SDF Laser Ribbon Border
+      const laserMat = createDualWaveLaserMat(2.60, 2.60, 0.21, 0.056);
+      const laserPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.04, 3.04), laserMat);
+      laserPlane.position.z = 0.250;
+
+      // Engraved Brass Crest Nameplate (第一球 / 第二球 / 第三球)
+      const crest = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.16, 0.29),
+        new THREE.MeshBasicMaterial({ map: makeCrestLabelTex(boxNames[i]), transparent: true })
+      );
+      crest.position.set(0, 1.54, 0.18);
+
+      // Bottom Status Jewel Indicator
+      const jewelMat = new THREE.MeshBasicMaterial({ color: THEME.waveA });
+      const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), jewelMat);
+      jewel.position.set(0, -1.52, 0.18);
+
+      grp.add(chassis, innerBezel, screenMesh, glassPane, laserPlane, crest, jewel);
+
+      // 32 Discrete 3D LED Marquee Bulbs seated in brass socket collars around each square box
+      attachLedPerimeter(grp, 2.46, 2.46, 0.19, 32, 0.240, i);
+
+      consoleGroup.add(grp);
+
+      boxes.push({
+        index: i, grp, cv, ctx, tex, laserMat, jewelMat,
+        digit: [6, 8, 4][i],
+        targetDigit: [6, 8, 4][i],
+        locked: true,
+        spinning: false,
+        lockGlow: 0,
+        popScale: 1,
+        scanPhase: -1,
+        reelPos: [6, 8, 4][i],
+        reelStart: 0,
+        reelTarget: 0,
+        elapsed: 0,
+        duration: 2.2 + i * 1.25,
+        lastTick: [6, 8, 4][i],
+      });
+    }
+
+    function drawBoxCanvas(box, speedNorm = 0) {
+      const ctx = box.ctx;
+      const S = 1024;
+      ctx.clearRect(0, 0, S, S);
+
+      // Background: Velvet-Obsidian while spinning/waiting, Luminous Champagne-Gold plaque when locked
+      const isLockedView = box.locked && state.status !== STATUS.WAITING;
+      const bg = ctx.createRadialGradient(S / 2, S * 0.42, 36, S / 2, S / 2, S * 0.70);
+      if (isLockedView) {
+        bg.addColorStop(0, THEME.lockBgA);
+        bg.addColorStop(1, THEME.lockBgB);
+      } else {
+        bg.addColorStop(0, THEME.screenBgA);
+        bg.addColorStop(1, THEME.screenBgB);
+      }
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(0, 0, S, S, 56); ctx.fill();
+
+      // Sunburst guilloché engraving
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      ctx.strokeStyle = isLockedView ? 'rgba(20,16,10,0.065)' : 'rgba(255,248,236,0.032)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 64; i++) {
+        ctx.rotate((Math.PI * 2) / 64);
+        ctx.beginPath(); ctx.moveTo(88, 0); ctx.lineTo(S * 0.54, 0); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Double hairline gold inner frame with N/E/S/W micro-ticks
+      ctx.strokeStyle = isLockedView ? THEME.lockText : THEME.goldBright;
+      ctx.globalAlpha = isLockedView ? 0.72 : 0.34;
+      ctx.lineWidth = isLockedView ? 6 : 4;
+      ctx.beginPath(); ctx.roundRect(24, 24, S - 48, S - 48, 42); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = isLockedView ? 0.38 : 0.20;
+      ctx.beginPath(); ctx.roundRect(42, 42, S - 84, S - 84, 30); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = isLockedView ? THEME.lockText : THEME.goldBright;
+      ctx.globalAlpha = isLockedView ? 0.75 : 0.42;
+      ctx.fillRect(S / 2 - 4, 46, 8, 22);
+      ctx.fillRect(S / 2 - 4, S - 68, 8, 22);
+      ctx.fillRect(46, S / 2 - 4, 22, 8);
+      ctx.fillRect(S - 68, S / 2 - 4, 22, 8);
+      ctx.globalAlpha = 1;
+
+      if (state.status === STATUS.WAITING) {
+        // Soft glowing gold '?' medallion with subtle breathing border pulse
+        const breath = 0.6 + 0.4 * Math.sin(performance.now() * 0.004 + box.index);
+        ctx.save();
+        ctx.font = '700 440px "Cinzel", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = THEME.goldBright;
+        ctx.globalAlpha = 0.35 + breath * 0.35;
+        ctx.fillText('?', S / 2, S / 2 + 12);
+        ctx.restore();
+        box.tex.needsUpdate = true;
+        return;
+      }
+
+      // Vertical Rolling Digit Reel (smooth wrap-around modulo 10)
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(30, 30, S - 60, S - 60, 36); ctx.clip();
+
+      const spacing = 460;
+      const pos = ((box.reelPos % 10) + 10) % 10;
+      const base = Math.floor(pos);
+      const frac = pos - base;
+
+      // Multi-pass vertical motion-blur speed streaks proportional to velocity
+      if (speedNorm > 0.14) {
+        ctx.fillStyle = THEME.goldBright;
+        ctx.globalAlpha = speedNorm * 0.16;
+        for (let s = 0; s < 6; s++) {
+          const lx = s < 3 ? 66 + s * 16 : S - 82 - (s - 3) * 16;
+          ctx.fillRect(lx, 60 + ((state.dualWavePhase * 2100 + s * 185) % 660), 5, 220);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      for (let k = -2; k <= 2; k++) {
+        const d = (base + k + 100) % 10;
+        const dy = (k - frac) * spacing;
+        const y = S / 2 + dy;
+        const distNorm = Math.min(1, Math.abs(dy) / 560);
+        const alpha = Math.max(0, 1 - distNorm * 1.15);
+        if (alpha <= 0.01) continue;
+
+        ctx.save();
+        ctx.font = `700 ${Math.round(560 - distNorm * 120)}px "Cinzel", "Noto Serif SC", serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const isCenter = Math.abs(dy) < 120;
+
+        if (speedNorm > 0.22) {
+          ctx.globalAlpha = alpha * 0.28 * speedNorm;
+          ctx.fillStyle = THEME.goldBright;
+          ctx.fillText(String(d), S / 2, y - 54 * speedNorm);
+          ctx.fillText(String(d), S / 2, y + 54 * speedNorm);
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = (isLockedView && isCenter) ? THEME.lockText : isCenter ? THEME.digitIdle : THEME.digitMuted;
+        const str = String(d);
+        const m = ctx.measureText(str);
+        const asc = m.actualBoundingBoxAscent || 200;
+        const desc = m.actualBoundingBoxDescent || 0;
+        const drawY = y + (asc - desc) / 2;
+        ctx.fillText(str, S / 2, drawY);
+        ctx.restore();
+      }
+
+      // Soft top/bottom cylindrical depth fade shadows simulating curved slot reel
+      if (!isLockedView) {
+        const vTop = ctx.createLinearGradient(0, 0, 0, 260);
+        vTop.addColorStop(0, 'rgba(0,0,0,0.88)'); vTop.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = vTop; ctx.fillRect(0, 0, S, 260);
+        const vBot = ctx.createLinearGradient(0, S - 260, 0, S);
+        vBot.addColorStop(0, 'rgba(0,0,0,0)'); vBot.addColorStop(1, 'rgba(0,0,0,0.88)');
+        ctx.fillStyle = vBot; ctx.fillRect(0, S - 260, S, 260);
+      }
+
+      ctx.restore();
+
+      // Reveal specular light sweep when locked
+      if (box.scanPhase >= 0 && box.scanPhase <= 1) {
+        const sx = -260 + box.scanPhase * (S + 520);
+        const sg = ctx.createLinearGradient(sx - 180, 0, sx + 180, 0);
+        sg.addColorStop(0, 'rgba(255,255,255,0)');
+        sg.addColorStop(0.5, 'rgba(255,252,240,0.44)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg; ctx.fillRect(0, 0, S, S);
+      }
+
+      box.tex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+     * 8. BOTTOM 3D SUM MONOLITH (2048×448) WITH DUAL-WAVE MARQUEE BORDER
+     * ========================================================================= */
+    const monolithCanvas = document.createElement('canvas');
+    monolithCanvas.width = 2048; monolithCanvas.height = 448;
+    const monolithCtx = monolithCanvas.getContext('2d');
+    const monolithTex = new THREE.CanvasTexture(monolithCanvas);
+    monolithTex.colorSpace = THREE.SRGBColorSpace;
+    monolithTex.anisotropy = maxAniso;
+
+    const monolithGroup = new THREE.Group();
+    monolithGroup.position.set(0, -2.38, 1.95);
+    monolithGroup.rotation.x = -0.26;
+    const monolithBody = new THREE.Mesh(new RoundedBoxGeometry(7.25, 1.56, 0.26, 4, 0.22), frameMat);
+    const monolithRim = new THREE.Mesh(new RoundedBoxGeometry(7.38, 1.68, 0.16, 4, 0.24), goldMat);
+    monoRimPos();
+    function monoRimPos() { monolithRim.position.z = -0.04; }
+    const monolithScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.88, 1.28),
+      new THREE.MeshBasicMaterial({ map: monolithTex })
+    );
+    monolithScreen.position.z = 0.136;
+    const monolithLaserMat = createDualWaveLaserMat(7.16, 1.48, 0.21, 0.056);
+    const monolithLaser = new THREE.Mesh(new THREE.PlaneGeometry(7.62, 1.94), monolithLaserMat);
+    monolithLaser.position.z = 0.144;
+    monolithGroup.add(monolithRim, monolithBody, monolithScreen, monolithLaser);
+    attachLedPerimeter(monolithGroup, 7.04, 1.36, 0.19, 44, 0.142, 20);
+    scene.add(monolithGroup);
+
+    function renderMonolith(scanPhase = -1) {
+      const W = 2048, H = 448;
+      const ctx = monolithCtx;
+      ctx.clearRect(0, 0, W, H);
+
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#14151a'); bg.addColorStop(1, '#08080b');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 38); ctx.fill();
+
+      ctx.strokeStyle = THEME.goldBright; ctx.lineWidth = 4; ctx.globalAlpha = 0.62;
+      ctx.beginPath(); ctx.roundRect(14, 14, W - 28, H - 28, 30); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.globalAlpha = 0.30;
+      ctx.beginPath(); ctx.roundRect(26, 26, W - 52, H - 52, 22); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const statusLabel =
+        state.status === STATUS.SPINNING || state.status === STATUS.LOCKING ? '正在开奖...' :
+        state.status === STATUS.WAITING ? '等待开奖' : '已开奖';
+      ctx.font = '600 42px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = THEME.goldBright; ctx.globalAlpha = 0.88;
+      ctx.fillText(`${formatIssueLabel(state.issue)}  ·  ${statusLabel}    ${state.drawTime}`, W / 2, 74);
+      ctx.globalAlpha = 1;
+
+      const allLocked = state.locked[0] && state.locked[1] && state.locked[2];
+      const vals = [0, 1, 2].map(i => state.locked[i] ? String(state.digits[i]) : '?');
+      const sumStr = allLocked ? String(state.digits[0] + state.digits[1] + state.digits[2]) : '?';
+
+      const eqY = 216;
+      const cx = W / 2;
+      ctx.font = '700 156px "Cinzel", "Noto Serif SC", serif';
+      const xs = [cx - 640, cx - 350, cx - 60];
+      vals.forEach((v, i) => {
+        ctx.fillStyle = state.locked[i] ? '#fff8ec' : 'rgba(255,248,236,0.34)';
+        ctx.fillText(v, xs[i], eqY);
+      });
+
+      ctx.font = '600 100px "Cinzel", serif';
+      ctx.fillStyle = THEME.goldBright; ctx.globalAlpha = 0.72;
+      ctx.fillText('+', cx - 495, eqY - 4);
+      ctx.fillText('+', cx - 205, eqY - 4);
+      ctx.fillText('=', cx + 115, eqY - 4);
+      ctx.globalAlpha = 1;
+
+      // Double-ring champagne-gold crest circle around SUM
+      const sumX = cx + 410;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sumX, eqY - 6, 108, 0, Math.PI * 2);
+      ctx.fillStyle = allLocked ? 'rgba(214,178,124,0.16)' : 'rgba(255,255,255,0.03)';
+      ctx.fill();
+      ctx.lineWidth = allLocked ? 6 : 3; ctx.strokeStyle = THEME.goldBright;
+      ctx.globalAlpha = allLocked ? 0.92 : 0.35; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sumX, eqY - 6, 94, 0, Math.PI * 2);
+      ctx.lineWidth = 2; ctx.globalAlpha = allLocked ? 0.45 : 0.2; ctx.stroke();
+      ctx.restore();
+
+      ctx.font = '700 132px "Cinzel", "Noto Serif SC", serif';
+      ctx.fillStyle = allLocked ? THEME.goldBright : 'rgba(255,248,236,0.35)';
+      ctx.fillText(sumStr, sumX, eqY);
+
+      if (allLocked) {
+        const calc = calcCanada28(...state.digits);
+        ctx.font = '600 44px "Noto Sans SC", sans-serif';
+        const pillW = 158, pillH = 62, gap = 22;
+        const totalW = calc.tags.length * pillW + (calc.tags.length - 1) * gap;
+        let px = (W - totalW) / 2;
+        const py = 368;
+        calc.tags.forEach((tg, i) => {
+          ctx.fillStyle = i === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(214,178,124,0.18)';
+          ctx.strokeStyle = THEME.goldBright; ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.roundRect(px, py - pillH / 2, pillW, pillH, 16); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = THEME.goldBright;
+          ctx.fillText(tg, px + pillW / 2, py + 2);
+          px += pillW + gap;
+        });
+      }
+
+      if (scanPhase >= 0 && scanPhase <= 1) {
+        const sx = -260 + scanPhase * (W + 520);
+        const sg = ctx.createLinearGradient(sx - 200, 0, sx + 200, 0);
+        sg.addColorStop(0, 'rgba(255,255,255,0)');
+        sg.addColorStop(0.5, 'rgba(255,248,236,0.30)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+      }
+
+      monolithTex.needsUpdate = true;
+    }
+
+    /* =========================================================================
+     * 9. LOCK BURST FX (SHOCKWAVE RING, 20 GOLD SPARKS & CONDUIT PULSE)
+     * ========================================================================= */
+    function spawnLockBurst(boxIdx) {
+      const box = boxes[boxIdx];
+      const pos = box.grp.position;
+
+      const rMat = new THREE.MeshBasicMaterial({
+        color: THEME.waveA, transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.14, 1.28, 64), rMat);
+      ring.position.set(pos.x, pos.y, pos.z + 0.28);
+      scene.add(ring);
+      state.effects.push({ type: 'ring', mesh: ring, mat: rMat, age: 0, max: 0.66 });
+
+      const fGeo = new THREE.PlaneGeometry(0.08, 0.048);
+      for (let i = 0; i < 20; i++) {
+        const fMat = new THREE.MeshBasicMaterial({ color: THEME.goldHex, transparent: true, opacity: 1, side: THREE.DoubleSide });
+        const fm = new THREE.Mesh(fGeo, fMat);
+        fm.position.set(pos.x, pos.y, pos.z + 0.28);
+        const a = Math.random() * Math.PI * 2;
+        const spd = 1.4 + Math.random() * 2.8;
+        scene.add(fm);
+        state.effects.push({
+          type: 'flake', mesh: fm, mat: fMat,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd + 0.8, vz: (Math.random() - 0.1) * 1.4,
+          rx: Math.random() * 8, ry: Math.random() * 8, age: 0, max: 0.82 + Math.random() * 0.35,
+        });
+      }
+
+      const pMat = new THREE.MeshBasicMaterial({ color: THEME.waveB, transparent: true, opacity: 1, blending: THREE.AdditiveBlending });
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), pMat);
+      pulse.position.set(BOX_X[boxIdx], -0.78, 0.52);
+      scene.add(pulse);
+      state.conduitPulses.push({ mesh: pulse, mat: pMat, age: 0, max: 0.48 });
+    }
+
+    /* =========================================================================
+     * 10. STATE ACTIONS, VERIFICATION & HISTORY
+     * ========================================================================= */
+    function verifyScene() {
+      const displayed = boxes.map(b => Math.round(((b.reelPos % 10) + 10) % 10) % 10);
+      const matched =
+        state.status === STATUS.WAITING ||
+        displayed.every((v, i) => v === state.targetDigits[i]);
+      return { status: state.status, target: state.targetDigits.slice(), displayed, matched };
+    }
+
+    function updateVerifyBadge() {
+      const el = document.getElementById('verify-badge');
+      const v = verifyScene();
+      if (state.status === STATUS.WAITING) {
+        el.className = 'verify-badge';
+        el.textContent = '当前为等待开奖状态，三维灯阵已就绪。';
+        return;
+      }
+      el.className = v.matched ? 'verify-badge' : 'verify-badge warn';
+      el.innerHTML =
+        `目标: <strong>${v.target.join('-')}</strong> | 实景读数: <strong>${v.displayed.join('-')}</strong><br />` +
+        (v.matched ? '✓ 三格显示与成绩单 100% 匹配' : '⚠ 正在校准中');
+    }
+
+    function updateHeaderUI() {
+      document.getElementById('header-issue').textContent = formatIssueLabel(state.issue);
+      document.getElementById('header-time').textContent = state.drawTime;
+      const dot = document.getElementById('status-dot');
+      const txt = document.getElementById('header-status');
+      if (state.status === STATUS.SPINNING || state.status === STATUS.LOCKING) {
+        dot.className = 'status-dot spinning'; txt.textContent = '开奖中';
+      } else if (state.status === STATUS.WAITING) {
+        dot.className = 'status-dot waiting'; txt.textContent = '待开奖';
+      } else {
+        dot.className = 'status-dot'; txt.textContent = '已开奖';
+      }
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('history-tbody');
+      tbody.innerHTML = state.history.map(item => `
+        <tr>
+          <td style="color:var(--text-muted);">${cleanIssueStr(item.issue)}</td>
+          <td><div class="mini-balls">${item.nums.map(n => `<span class="mini-ball">${n}</span>`).join('')}</div></td>
+          <td><span class="hist-sum">${item.sum}</span></td>
+          <td>${item.tags.map((tg, i) => `<span class="tag-pill ${i > 0 ? 'special' : ''}">${tg}</span>`).join('')}</td>
+          <td style="color:var(--text-muted);font-size:10.5px;">${item.time || '--:--:--'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function pushHistoryRecord(issue, nums, timeStr) {
+      const clean = cleanIssueStr(issue);
+      const calc = calcCanada28(...nums);
+      const rec = { issue: clean, time: timeStr || nowTimeStr(), ...calc };
+      state.history = state.history.filter(h => cleanIssueStr(h.issue) !== clean);
+      state.history.unshift(rec);
+      if (state.history.length > 30) state.history.pop();
+      renderHistoryTable();
+      return rec;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function emitParentMessage(type, payload = {}) {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type, payload }, '*'); } catch {}
+    }
+
+    let playResolver = null;
+
+    function setResult(a, b, c, options = {}) {
+      AUDIO.stopTension();
+      if (options.issue !== undefined) state.issue = cleanIssueStr(options.issue);
+      state.drawTime = options.time || nowTimeStr();
+      const calc = calcCanada28(a, b, c);
+      state.targetDigits = calc.nums.slice();
+      state.digits = calc.nums.slice();
+      state.locked = [true, true, true];
+      state.status = STATUS.RESULT_LOCKED;
+      state.celebrateBoost = 0.85;
+      state.monolithScan = 0;
+
+      boxes.forEach((bx, i) => {
+        bx.digit = bx.targetDigit = bx.reelPos = calc.nums[i];
+        bx.locked = true; bx.spinning = false; bx.lockGlow = 0.9; bx.scanPhase = 0;
+        bx.jewelMat.color.setHex(THEME.waveA);
+        drawBoxCanvas(bx, 0);
+      });
+      renderMonolith(0);
+      updateHeaderUI();
+      updateVerifyBadge();
+      if (options.recordHistory !== false) pushHistoryRecord(state.issue, state.digits, state.drawTime);
+
+      const payload = { issue: state.issue, time: state.drawTime, ...calc, verification: verifyScene() };
+      emitParentMessage('c28:locked', payload);
+      return payload;
+    }
+
+    function setWaiting(issue) {
+      AUDIO.stopTension();
+      if (issue !== undefined) state.issue = cleanIssueStr(issue);
+      state.drawTime = nowTimeStr();
+      state.status = STATUS.WAITING;
+      state.locked = [false, false, false];
+      boxes.forEach(bx => {
+        bx.locked = false; bx.spinning = false; bx.lockGlow = 0; bx.scanPhase = -1;
+        bx.jewelMat.color.setHex(0x475569);
+        drawBoxCanvas(bx, 0);
+      });
+      renderMonolith();
+      updateHeaderUI();
+      updateVerifyBadge();
+    }
+
+    function playResult(a, b, c, options = {}) {
+      AUDIO.playStart();
+      AUDIO.stopTension();
+      if (options.issue !== undefined) state.issue = cleanIssueStr(options.issue);
+      state.drawTime = options.time || nowTimeStr();
+      const calc = calcCanada28(a, b, c);
+      state.targetDigits = calc.nums.slice();
+      state.locked = [false, false, false];
+      state.status = STATUS.SPINNING;
+
+      updateHeaderUI();
+      renderMonolith();
+
+      const durCfg = [2.2, 3.4, 4.7];
+      const turnsCfg = [5, 8, 12];
+
+      boxes.forEach((bx, i) => {
+        bx.targetDigit = calc.nums[i];
+        bx.locked = false; bx.spinning = true; bx.lockGlow = 0; bx.scanPhase = -1;
+        bx.elapsed = 0; bx.duration = durCfg[i];
+        bx.reelStart = bx.reelPos;
+        const curMod = ((bx.reelPos % 10) + 10) % 10;
+        let diff = bx.targetDigit - curMod;
+        if (diff <= 0) diff += 10;
+        bx.reelTarget = bx.reelPos + diff + turnsCfg[i] * 10;
+        bx.lastTick = Math.floor(bx.reelPos);
+        bx.jewelMat.color.setHex(0xf59e0b);
+      });
+
+      return new Promise(res => {
+        playResolver = { resolve: res, recordHistory: options.recordHistory !== false };
+      });
+    }
+
+    function onBoxLock(i) {
+      const bx = boxes[i];
+      bx.spinning = false;
+      bx.locked = true;
+      bx.digit = bx.targetDigit;
+      bx.reelPos = bx.targetDigit;
+      bx.lockGlow = 1.0;
+      bx.popScale = 1.08;
+      bx.scanPhase = 0;
+      bx.jewelMat.color.setHex(THEME.waveB);
+      state.digits[i] = bx.targetDigit;
+      state.locked[i] = true;
+      state.status = STATUS.LOCKING;
+
+      drawBoxCanvas(bx, 0);
+      renderMonolith();
+      AUDIO.lockChime(i);
+      spawnLockBurst(i);
+
+      if (i === 1 && !state.locked[2]) {
+        AUDIO.playTension();
+      }
+
+      if (state.locked[0] && state.locked[1] && state.locked[2]) {
+        AUDIO.stopTension();
+        state.status = STATUS.RESULT_LOCKED;
+        state.celebrateBoost = 1.0;
+        state.monolithScan = 0;
+        renderMonolith(0);
+        updateHeaderUI();
+        updateVerifyBadge();
+
+        const calc = calcCanada28(...state.digits);
+        AUDIO.playReveal(calc);
+        const shouldRec = playResolver ? playResolver.recordHistory : true;
+        if (shouldRec) pushHistoryRecord(state.issue, state.digits, state.drawTime);
+
+        const payload = { issue: state.issue, time: state.drawTime, ...calc, verification: verifyScene() };
+        emitParentMessage('c28:locked', payload);
+        if (playResolver) {
+          const fn = playResolver.resolve;
+          playResolver = null;
+          fn(payload);
+        }
+      }
+    }
+
+    function setSound(en) {
+      state.soundEnabled = Boolean(en);
+      if (state.soundEnabled) AUDIO.init();
+      AUDIO.syncGain();
+      document.getElementById('switch-sound').classList.toggle('on', state.soundEnabled);
+      if (!state.soundEnabled) AUDIO.stopTension();
+    }
+
+    function setVolume(v) {
+      const clamped = Math.max(0, Math.min(1, Number(v)));
+      if (!Number.isFinite(clamped)) return;
+      state.volume = clamped;
+      AUDIO.syncGain();
+      const pct = Math.round(clamped * 100);
+      document.getElementById('slider-volume').value = String(pct);
+      document.getElementById('vol-val').textContent = `${pct}%`;
+    }
+
+    function setHudMode(h) {
+      if (!['full', 'clean', 'minimal'].includes(h)) return;
+      state.hudMode = h;
+      document.body.dataset.hud = h;
+      document.querySelectorAll('[data-hud-set]').forEach(el => {
+        el.classList.toggle('active', el.dataset.hudSet === h);
+      });
+    }
+
+    /* =========================================================================
+     * 11. UI LISTENERS & POSTMESSAGE BRIDGE
+     * ========================================================================= */
+    ['test-d0', 'test-d1', 'test-d2'].forEach((id, idx) => {
+      const sel = document.getElementById(id);
+      for (let d = 0; d <= 9; d++) {
+        const o = document.createElement('option'); o.value = d; o.textContent = d;
+        if (d === [6, 8, 4][idx]) o.selected = true;
+        sel.appendChild(o);
+      }
+    });
+
+    const histDrawer = document.getElementById('history-drawer');
+    const setDrawer = document.getElementById('settings-drawer');
+    const btnHist = document.getElementById('btn-history');
+    const btnSet = document.getElementById('btn-settings');
+
+    btnHist.addEventListener('click', () => {
+      const open = histDrawer.classList.toggle('open');
+      btnHist.classList.toggle('active', open);
+      if (open) { setDrawer.classList.remove('open'); btnSet.classList.remove('active'); }
+    });
+    document.getElementById('close-history').addEventListener('click', () => {
+      histDrawer.classList.remove('open'); btnHist.classList.remove('active');
+    });
+    btnSet.addEventListener('click', () => {
+      const open = setDrawer.classList.toggle('open');
+      btnSet.classList.toggle('active', open);
+      if (open) { histDrawer.classList.remove('open'); btnHist.classList.remove('active'); updateVerifyBadge(); }
+    });
+    document.getElementById('close-settings').addEventListener('click', () => {
+      setDrawer.classList.remove('open'); btnSet.classList.remove('active');
+    });
+
+    document.getElementById('switch-sound').addEventListener('click', () => setSound(!state.soundEnabled));
+    document.getElementById('slider-volume').addEventListener('input', e => setVolume(e.target.value / 100));
+    document.getElementById('btn-test-audio').addEventListener('click', () => AUDIO.playPreview());
+    document.querySelectorAll('[data-hud-set]').forEach(el => el.addEventListener('click', () => setHudMode(el.dataset.hudSet)));
+
+    document.getElementById('btn-test-play').addEventListener('click', () => {
+      const iss = document.getElementById('test-issue').value.trim() || state.issue;
+      const a = +document.getElementById('test-d0').value;
+      const b = +document.getElementById('test-d1').value;
+      const c = +document.getElementById('test-d2').value;
+      setDrawer.classList.remove('open'); btnSet.classList.remove('active');
+      playResult(a, b, c, { issue: iss, time: nowTimeStr() });
+    });
+    document.getElementById('btn-test-lock').addEventListener('click', () => {
+      const iss = document.getElementById('test-issue').value.trim() || state.issue;
+      const a = +document.getElementById('test-d0').value;
+      const b = +document.getElementById('test-d1').value;
+      const c = +document.getElementById('test-d2').value;
+      setResult(a, b, c, { issue: iss, time: nowTimeStr() });
+      showToast(`已更新成绩：${a} + ${b} + ${c} = ${a + b + c}`);
+    });
+    document.getElementById('btn-test-wait').addEventListener('click', () => {
+      setWaiting(document.getElementById('test-issue').value.trim() || state.issue);
+      showToast('已切换为等待开奖状态');
+    });
+
+    window.addEventListener('message', e => {
+      const data = e.data;
+      if (!data || typeof data !== 'object' || !data.type) return;
+      const p = data.payload || {};
+      if (data.type === 'c28:playResult' && Array.isArray(p.nums)) playResult(p.nums[0], p.nums[1], p.nums[2], p);
+      else if (data.type === 'c28:setResult' && Array.isArray(p.nums)) setResult(p.nums[0], p.nums[1], p.nums[2], p);
+      else if (data.type === 'c28:setWaiting') setWaiting(p.issue);
+      else if (data.type === 'c28:setIssue') {
+        state.issue = cleanIssueStr(p.issue ?? state.issue);
+        if (p.time) state.drawTime = p.time;
+        updateHeaderUI(); renderMonolith();
+      } else if (data.type === 'c28:setHistory' && Array.isArray(p.records)) {
+        state.history = p.records.map(r => ({
+          issue: cleanIssueStr(r.issue), time: r.time || nowTimeStr(), ...calcCanada28(...r.nums),
+        }));
+        renderHistoryTable();
+      } else if (data.type === 'c28:config') {
+        if (typeof p.sound === 'boolean') setSound(p.sound);
+        if (typeof p.volume === 'number') setVolume(p.volume);
+        if (p.hud) setHudMode(p.hud);
+      }
+    });
+
+    /* =========================================================================
+     * 12. MAIN 60FPS ANIMATION LOOP
+     * ========================================================================= */
+    let lastT = performance.now();
+    let totalT = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      totalT += dt;
+      cycloUniforms.uTime.value = totalT;
+
+      const isSpin = state.status === STATUS.SPINNING || state.status === STATUS.LOCKING;
+      const suspense = isSpin && state.locked[0] && state.locked[1] && !state.locked[2];
+
+      // Dual-Wave Collide rhythm accelerates cleanly during spin & suspense
+      const waveSpeed = suspense ? 2.15 : isSpin ? 1.45 : state.status === STATUS.WAITING ? 0.52 : 0.34;
+      state.dualWavePhase += dt * waveSpeed;
+      state.celebrateBoost = Math.max(0, state.celebrateBoost - dt * 0.72);
+
+      outerLaserMat.uniforms.uPhase.value = state.dualWavePhase;
+      outerLaserMat.uniforms.uBoost.value = state.celebrateBoost + (isSpin ? 0.45 : 0);
+      monolithLaserMat.uniforms.uPhase.value = state.dualWavePhase * 1.05;
+      monolithLaserMat.uniforms.uBoost.value = state.celebrateBoost + (suspense ? 0.38 : 0);
+
+      boxes.forEach((bx, i) => {
+        bx.lockGlow = Math.max(0, bx.lockGlow - dt * 0.85);
+        bx.laserMat.uniforms.uPhase.value = state.dualWavePhase + i * 0.25;
+        bx.laserMat.uniforms.uBoost.value = (bx.spinning ? 0.55 : 0) + state.celebrateBoost;
+        bx.laserMat.uniforms.uLockGlow.value = bx.lockGlow;
+
+        bx.popScale = THREE.MathUtils.lerp(bx.popScale, 1.0, 0.16);
+        bx.grp.scale.setScalar(bx.popScale);
+
+        if (bx.scanPhase >= 0) {
+          bx.scanPhase += dt * 1.65;
+          drawBoxCanvas(bx, 0);
+          if (bx.scanPhase > 1.05) bx.scanPhase = -1;
+        } else if (state.status === STATUS.WAITING) {
+          drawBoxCanvas(bx, 0);
+        }
+      });
+
+      // Sync all discrete 3D LED marquee bulbs across boxes, outer frame & monolith
+      const boost = state.celebrateBoost + (isSpin ? 0.45 : 0);
+      for (let i = 0; i < ledBulbs.length; i++) {
+        const lb = ledBulbs[i];
+        const offset = lb.groupIdx < 3 ? lb.groupIdx * 0.25 : 0;
+        evalDualWaveColor(lb.s, state.dualWavePhase + offset, boost, _cOut);
+        lb.mat.color.copy(_cOut);
+      }
+
+      // Floor 48 fiber-optic capsules
+      for (let i = 0; i < floorFibers.length; i++) {
+        const f = floorFibers[i];
+        evalDualWaveColor(f.s, state.dualWavePhase * 0.85, boost * 0.55, _cOut);
+        f.mat.color.copy(_cOut);
+        f.mat.opacity = 0.36 + Math.min(0.64, _cOut.r * 0.38 + state.celebrateBoost * 0.30);
+      }
+
+      // Monolith reveal specular sheen sweep
+      if (state.monolithScan >= 0) {
+        state.monolithScan += dt * 1.25;
+        renderMonolith(state.monolithScan);
+        if (state.monolithScan > 1.05) state.monolithScan = -1;
+      }
+
+      // Step vertical rolling digit reels inside each square box
+      if (isSpin) {
+        boxes.forEach((bx, i) => {
+          if (!bx.spinning) return;
+          bx.elapsed += dt;
+          const p = Math.min(1, bx.elapsed / bx.duration);
+          let val = 0;
+          let spd = 0;
+
+          if (p < 0.06) {
+            // Anticipation kickback
+            val = bx.reelStart - Math.sin((p / 0.06) * Math.PI) * 0.24;
+            spd = 0.32;
+          } else if (p < 0.90) {
+            // Progressive deceleration easing with crisp overshoot setup
+            const ep = (p - 0.06) / 0.84;
+            const eased = 1 - Math.pow(1 - ep, 3.15);
+            val = THREE.MathUtils.lerp(bx.reelStart, bx.reelTarget + 0.14, eased);
+            spd = Math.max(0, 1 - ep * 1.15);
+          } else {
+            // Crisp spring latch settle
+            const sp = (p - 0.90) / 0.10;
+            val = bx.reelTarget + Math.sin((1 - sp) * Math.PI * 0.5) * 0.14;
+            spd = 0;
+          }
+
+          bx.reelPos = val;
+          const tk = Math.floor(val);
+          if (tk !== bx.lastTick) {
+            bx.lastTick = tk;
+            const intensity = p > 0.72 ? (p - 0.72) / 0.28 : 0;
+            AUDIO.tick(i, intensity);
+          }
+          drawBoxCanvas(bx, spd);
+          if (p >= 1) onBoxLock(i);
+        });
+      }
+
+      // Downward conduit energy pulses
+      for (let i = state.conduitPulses.length - 1; i >= 0; i--) {
+        const cp = state.conduitPulses[i];
+        cp.age += dt;
+        const p = cp.age / cp.max;
+        cp.mesh.position.y = THREE.MathUtils.lerp(-0.78, -1.72, p);
+        cp.mat.opacity = Math.max(0, 1 - p);
+        if (p >= 1) {
+          scene.remove(cp.mesh); cp.mesh.geometry.dispose(); cp.mat.dispose();
+          state.conduitPulses.splice(i, 1);
+        }
+      }
+
+      // Shockwave rings & gold spark flakes
+      for (let i = state.effects.length - 1; i >= 0; i--) {
+        const ef = state.effects[i];
+        ef.age += dt;
+        const p = ef.age / ef.max;
+        if (ef.type === 'ring') {
+          ef.mesh.scale.setScalar(1 + p * 1.9);
+          ef.mat.opacity = Math.max(0, (1 - p) * 0.9);
+        } else {
+          ef.vy -= 4.2 * dt;
+          ef.mesh.position.x += ef.vx * dt; ef.mesh.position.y += ef.vy * dt; ef.mesh.position.z += ef.vz * dt;
+          ef.mesh.rotation.x += ef.rx * dt; ef.mesh.rotation.y += ef.ry * dt;
+          ef.mat.opacity = Math.max(0, 1 - p);
+        }
+        if (p >= 1) {
+          scene.remove(ef.mesh); ef.mesh.geometry.dispose(); ef.mat.dispose();
+          state.effects.splice(i, 1);
+        }
+      }
+
+      // Gentle rising ambient golden dust motes
+      const mp = moteGeo.attributes.position;
+      for (let i = 0; i < MOTE_COUNT; i++) {
+        let y = mp.getY(i) + dt * 0.12;
+        if (y > 7.2) y = -3.2;
+        mp.setY(i, y);
+      }
+      mp.needsUpdate = true;
+
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+     * 13. URL QUERY PARAMS, PUBLIC API & STARTUP
+     * ========================================================================= */
+    function parseQueryAndInit() {
+      const q = new URLSearchParams(window.location.search);
+
+      if (q.get('sound') === '0') setSound(false);
+      else setSound(true);
+
+      if (q.get('embed') === '1' || q.get('minimal') === '1') setHudMode('minimal');
+      else if (q.get('clean') === '1' || q.get('hud') === '0') setHudMode('clean');
+      else setHudMode(q.get('hud') || 'full');
+
+      const issue = q.get('issue') || '3215880';
+      const time = q.get('time') || '23:54:00';
+      const rawNums = q.get('nums') || q.get('n');
+      let parsedNums = [6, 8, 4];
+      if (rawNums) {
+        const clean = rawNums.replace(/[^0-9]/g, '');
+        if (rawNums.includes(',')) {
+          const parts = rawNums.split(',').map(x => parseInt(x, 10));
+          if (parts.length === 3 && parts.every(n => n >= 0 && n <= 9)) parsedNums = parts;
+        } else if (clean.length === 3) {
+          parsedNums = clean.split('').map(Number);
+        }
+      }
+
+      renderHistoryTable();
+      applyLockedFraming();
+
+      if (q.get('state') === 'waiting') {
+        setWaiting(issue);
+      } else if (q.get('autoplay') === '1') {
+        setWaiting(issue);
+        setTimeout(() => playResult(parsedNums[0], parsedNums[1], parsedNums[2], { issue, time }), 650);
+      } else {
+        setResult(parsedNums[0], parsedNums[1], parsedNums[2], { issue, time, recordHistory: false });
+      }
+    }
+
+    window.Canada28Marquee = {
+      setResult: (a, b, c, opt) => setResult(a, b, c, opt),
+      playResult: (a, b, c, opt) => playResult(a, b, c, opt),
+      draw: (a, b, c, opt) => playResult(a, b, c, opt),
+      setWaiting: (iss) => setWaiting(iss),
+      setIssue: (iss, t) => { state.issue = cleanIssueStr(iss); if (t) state.drawTime = t; updateHeaderUI(); renderMonolith(); },
+      setHistory: (records) => {
+        if (!Array.isArray(records)) return;
+        state.history = records.map(r => ({
+          issue: cleanIssueStr(r.issue), time: r.time || nowTimeStr(), ...calcCanada28(...r.nums),
+        }));
+        renderHistoryTable();
+      },
+      addHistory: (r) => pushHistoryRecord(r.issue, r.nums, r.time),
+      setSound: (en) => setSound(en),
+      setVolume: (v) => setVolume(v),
+      setHudMode: (h) => setHudMode(h),
+      getState: () => ({ ...state, verification: verifyScene() }),
+      verifyScene: () => verifyScene(),
+    };
+
+    window.addEventListener('resize', applyLockedFraming);
+
+    function hidePreloader() {
+      const p = document.getElementById('preloader');
+      if (p) p.classList.add('hidden');
+    }
+
+    parseQueryAndInit();
+    animate();
+    emitParentMessage('c28:ready', { version: '3.0-dualwave' });
+
+    const safetyTimer = setTimeout(hidePreloader, 2500);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        clearTimeout(safetyTimer);
+        boxes.forEach(bx => drawBoxCanvas(bx, 0));
+        renderMonolith();
+        setTimeout(hidePreloader, 240);
+      });
+    }
+  </script>
+</body>
+</html>
