@@ -1,0 +1,12 @@
+[functions.support-chat]
+verify_jwt = false
+
+[functions.agent-bot]
+verify_jwt = false
+
+[functions.tg-webhook]
+verify_jwt = false
+
+[functions.race-engine]
+verify_jwt = false
+
