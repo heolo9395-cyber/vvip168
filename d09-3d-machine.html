@@ -1,0 +1,2675 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>金鑽零九 · 迷你 3D 抓娃娃開彩機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.160.0",
+        "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --gold-hi: #f8e4a8;
+      --gold-mid: #d9b252;
+      --gold-deep: #9c7420;
+      --emerald-bg: #0c1b17;
+      --glass-bg: rgba(10, 26, 22, 0.80);
+      --crimson: #e13c3c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--emerald-bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      color: #f3f6f4;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    .font-serif-sc { font-family: 'Noto Serif SC', serif; }
+
+    /* 香槟金渐变文字 */
+    .text-gold {
+      background: linear-gradient(135deg, #fff3cc 0%, #ecc768 45%, #b98c28 82%, #f4da8c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    /* 深翠黑磨砂玻璃面板 */
+    .emerald-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(217, 178, 82, 0.30);
+      box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.50),
+        inset 0 1px 0 rgba(248, 228, 168, 0.14);
+    }
+
+    /* 顶部圆形图标按钮 */
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 26, 22, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(217, 178, 82, 0.30);
+      color: #dfd0a8;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      background: rgba(24, 54, 46, 0.94);
+      color: #fff6dc;
+      border-color: rgba(248, 228, 168, 0.65);
+      transform: translateY(-1px);
+    }
+    .icon-btn.active-gold {
+      background: rgba(217, 178, 82, 0.24);
+      border-color: rgba(248, 228, 168, 0.85);
+      color: #fde8a4;
+      box-shadow: 0 0 14px rgba(217, 178, 82, 0.30);
+    }
+
+    button:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      transform: none !important;
+      filter: none;
+    }
+
+    /* 右侧相机预设胶囊 */
+    .cam-pill {
+      background: rgba(10, 26, 22, 0.74);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(217, 178, 82, 0.26);
+      color: #d6c8a2;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .cam-pill:hover { background: rgba(24, 54, 46, 0.92); color: #fff6dc; }
+    .cam-pill.active {
+      background: linear-gradient(135deg, #f3d277, #c99a2e);
+      border-color: #fde8a4;
+      color: #161208;
+      box-shadow: 0 5px 14px rgba(217, 178, 82, 0.42);
+    }
+
+    /* 高对比度纯白底框号码卡 */
+    .white-num-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.85rem;
+      background: #ffffff;
+      border: 3.5px solid #d9b252;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.48),
+        0 0 16px rgba(217, 178, 82, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .white-num-box span {
+      color: #0a0a0a;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .white-num-box.empty {
+      background: rgba(8, 22, 18, 0.65);
+      border: 2px dashed rgba(217, 178, 82, 0.45);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .white-num-box.empty span { color: rgba(248, 228, 168, 0.5); font-weight: 700; }
+
+    @keyframes popSettle {
+      0% { transform: scale(0.35); opacity: 0; }
+      70% { transform: scale(1.16); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popSettle 0.46s cubic-bezier(0.22, 1.4, 0.36, 1) forwards; }
+
+    @keyframes revealToast {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+    }
+    .anim-reveal-toast { animation: revealToast 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* 历史与设置抽屉 */
+    #history-drawer {
+      transform: translateX(100%);
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #history-drawer.open { transform: translateX(0); }
+
+    .thin-scroll::-webkit-scrollbar { width: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(217, 178, 82, 0.32); border-radius: 9999px; }
+
+    /* 预加载 */
+    #preloader { transition: opacity 0.55s ease, visibility 0.55s; }
+    #preloader.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes pulseBrick {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .pulse-brick { animation: pulseBrick 1.4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+
+  <!-- 预加载遮罩 -->
+  <div id="preloader" class="fixed inset-0 z-50 bg-[#0b1815] flex flex-col items-center justify-center gap-4">
+    <div class="w-14 h-14 rotate-45 rounded-xl bg-gradient-to-br from-[#fff5cf] via-[#e2b955] to-[#9b7118] shadow-[0_0_32px_rgba(248,228,168,0.52)] flex items-center justify-center pulse-brick border-2 border-[#fff7da]/80 mb-2">
+      <span class="-rotate-45 font-black text-base text-[#1b1406] tracking-wider">09</span>
+    </div>
+    <div class="text-center">
+      <div class="font-serif-sc text-lg font-black tracking-[0.26em] text-gold">金鑽零九</div>
+      <div class="text-[11px] font-semibold tracking-[0.24em] text-[#cbb67a]/70 mt-1">GOLD DIAMOND CLAW STUDIO</div>
+    </div>
+  </div>
+
+  <!-- 3D 画布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- WebGL 错误提示 -->
+  <div id="error-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#0b1815]/95 p-6 text-center">
+    <div class="emerald-glass rounded-2xl p-8 max-w-md">
+      <h2 class="text-lg font-black text-[#f4d786] mb-2">无法启动 3D 渲染引擎</h2>
+      <p id="error-message" class="text-sm text-slate-200 leading-relaxed">您的浏览器似乎不支持 WebGL 或发生初始化错误。</p>
+    </div>
+  </div>
+
+  <!-- 开奖瞬间纯白实心底框悬浮播报卡 -->
+  <div id="reveal-toast" class="hidden fixed left-1/2 top-[13%] sm:top-[14%] z-30 pointer-events-none whitespace-nowrap">
+    <div id="reveal-toast-card" class="bg-white rounded-2xl px-6 py-3 sm:px-8 sm:py-4 border-[3.5px] border-[#d9b252] shadow-[0_16px_44px_rgba(0,0,0,0.65),0_0_26px_rgba(217,178,82,0.48)] flex items-center gap-4">
+      <div id="reveal-toast-num" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border-[3.5px] border-[#d9b252] flex items-center justify-center text-3xl sm:text-4xl font-black text-[#0a0a0a] tabular-nums shadow-sm">09</div>
+      <div class="text-left">
+        <div id="reveal-toast-title" class="text-[11px] sm:text-xs font-extrabold tracking-[0.18em] text-[#9b7118]">★ 抓獎成功 ★</div>
+        <div id="reveal-toast-sub" class="text-base sm:text-xl font-black text-[#0a0a0a] tracking-wider mt-0.5">金鑽零九 · 第 2026089 期</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部极简标题栏 -->
+  <header class="fixed top-0 left-0 right-0 z-20 px-4 py-3.5 sm:px-7 sm:py-5 pointer-events-none flex items-start justify-between">
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rotate-45 rounded-lg bg-gradient-to-br from-[#fff5cf] via-[#d9b252] to-[#9b7118] border border-[#fff2c2]/75 shadow-[0_6px_18px_rgba(217,178,82,0.42)] flex items-center justify-center shrink-0 mx-1">
+        <span class="-rotate-45 text-xs font-black text-[#181206] tracking-tight">09</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-serif-sc text-lg sm:text-2xl font-black text-gold tracking-[0.14em] leading-none">金鑽零九</h1>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[#d9b252]/18 border border-[#f0d27a]/45 text-[10px] font-bold text-[#f7e19c] tracking-wider">金鑽開獎展示機</span>
+        </div>
+        <p id="header-subtitle" class="text-[11px] sm:text-xs font-semibold text-[#d2d9d4]/85 mt-1 tracking-wide drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+          第 2026089 期 · 00～09 開 1 球
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-voice" class="icon-btn active-gold" title="开启 / 关闭中国女声播报">
+        <svg id="icon-voice-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+        <svg id="icon-voice-off" class="w-4 h-4 hidden opacity-55" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/>
+        </svg>
+      </button>
+
+      <button id="btn-autocam" class="icon-btn active-gold" title="自动镜头切换">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+      </button>
+
+      <button id="btn-sound" class="icon-btn" title="开启 / 关闭音效">
+        <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-4 h-4 hidden opacity-55" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+        </svg>
+      </button>
+
+      <button id="btn-history" class="icon-btn relative" title="历史记录与号码范围设置">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span id="history-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#e8bf5a]"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 右侧相机预设胶囊 -->
+  <div class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2 pointer-events-auto">
+    <button data-cam="overview" class="cam-pill active">全景</button>
+    <button data-cam="chamber" class="cam-pill">抓仓</button>
+    <button data-cam="pickup" class="cam-pill">出球口</button>
+  </div>
+
+  <!-- 底部紧凑结果卡（已移除操作按钮排，供平台接入展示） -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 pb-3 sm:pb-5 px-3 pointer-events-none flex flex-col items-center gap-2.5">
+    <div class="emerald-glass rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 pointer-events-auto flex items-center gap-3">
+      <div class="text-right">
+        <div class="text-[11px] font-extrabold text-[#f7e19c] tracking-wider">本期開獎</div>
+        <div id="status-chip" class="text-[10px] font-semibold text-[#99f6e4] mt-0.5">就緒 READY · 等待平台開獎</div>
+      </div>
+      <div id="result-box" class="white-num-box empty w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl">
+        <span>?</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 右侧滑出式历史记录与设置抽屉 -->
+  <aside id="history-drawer" class="fixed top-0 right-0 bottom-0 w-80 sm:w-96 max-w-[90vw] z-40 bg-[#0b1b17]/95 backdrop-blur-xl border-l border-[#d9b252]/28 shadow-2xl flex flex-col">
+    <div class="px-5 py-4 border-b border-[#d9b252]/18 flex items-center justify-between">
+      <div>
+        <h2 class="font-serif-sc text-base font-black text-gold tracking-[0.14em]">開獎記錄與設置</h2>
+        <p class="text-[11px] font-semibold text-slate-400 mt-0.5">金鑽零九 · 平台開獎成績展示</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-clear-history" class="hidden text-[11px] font-semibold text-slate-400 hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-500/15 transition">清空</button>
+        <button id="btn-close-history" class="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 号码范围设置 -->
+    <div class="px-5 py-3 border-b border-[#d9b252]/14 bg-white/[0.03] space-y-2">
+      <div class="text-[11px] font-bold text-[#f3d684]">号码球范围</div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="range-00-09" class="py-1.5 rounded-lg text-xs font-bold border border-[#d9b252] bg-[#d9b252]/25 text-[#fde8a4] transition cursor-pointer">00～09（10球）</button>
+        <button id="range-01-09" class="py-1.5 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-slate-300 hover:text-white transition cursor-pointer">01～09（9球）</button>
+      </div>
+    </div>
+
+    <!-- 语音引擎试听 -->
+    <div class="px-5 py-2.5 border-b border-[#d9b252]/14 bg-white/[0.02] flex items-center justify-between gap-2 text-[11px]">
+      <div class="truncate text-slate-300">
+        <span class="font-bold text-[#f3d684]">播报语音：</span>
+        <span id="voice-name-label">自动检测中...</span>
+      </div>
+      <button id="btn-test-voice" class="shrink-0 px-2.5 py-1 rounded-full bg-[#d9b252]/20 border border-[#d9b252]/55 text-[#fde8a4] font-bold hover:bg-[#d9b252] hover:text-[#161208] transition cursor-pointer">
+        试听
+      </button>
+    </div>
+
+    <div id="history-list" class="flex-1 overflow-y-auto thin-scroll p-3.5 space-y-2.5">
+      <div class="text-center py-14 text-slate-400 text-xs leading-relaxed">暂无开奖记录<br/>等待平台触发开奖后自动收录</div>
+    </div>
+  </aside>
+  <div id="history-backdrop" class="hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] z-30"></div>
+
+  <!-- 主程序 -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. 金鑽零九规则与迷你抓娃娃机精密几何常量
+    // =========================================================================
+    const CN_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+    function numberToChinese(n) {
+      return `零${CN_DIGITS[n] ?? n}`;
+    }
+
+    /** 按号码赋予宝石漆面主色（统一高对比度纯白数字徽章） */
+    const BALL_PALETTE = [
+      { hex: '#c82838', hi: '#ef4c5c', dark: '#6d0e17' }, // 00 红宝石
+      { hex: '#0d9488', hi: '#2dd4bf', dark: '#064e47' }, // 01 翡翠绿
+      { hex: '#1d63c9', hi: '#5a9cf5', dark: '#0c3069' }, // 02 皇家蓝
+      { hex: '#c98916', hi: '#f7c14d', dark: '#6e4704' }, // 03 琥珀金
+      { hex: '#7e3bb5', hi: '#ab6ee0', dark: '#3e1563' }, // 04 紫水晶
+      { hex: '#d4512a', hi: '#f57f58', dark: '#73240d' }, // 05 珊瑚橘
+      { hex: '#15803d', hi: '#34d36e', dark: '#08421d' }, // 06 祖母绿
+      { hex: '#b8255f', hi: '#e3528b', dark: '#5f0d2d' }, // 07 玫红宝石
+      { hex: '#28459e', hi: '#5878d6', dark: '#112154' }, // 08 靛青蓝
+      { hex: '#b8861e', hi: '#f0c44f', dark: '#5c3f05' }  // 09 至尊金钻
+    ];
+
+    function getBallInfo(num) {
+      const p = BALL_PALETTE[num] || BALL_PALETTE[0];
+      return { num, str: String(num).padStart(2, '0'), hex: p.hex, hi: p.hi, dark: p.dark };
+    }
+
+    // 桌垫、机箱、玻璃舱与三爪几何坐标常量
+    const DESK_PAD_TOP = 0.024;
+    const BALL_RADIUS = 0.165;
+
+    const CHAMBER_HALF_W = 1.06;
+    const CHAMBER_HALF_D = 0.84;
+    const CHAMBER_FLOOR_Y = 0.98;
+    const CHAMBER_TOP_Y = 2.74;
+
+    // 左前内部出球竖井隔离盒（避免洗球时号码球滚入洞内）
+    const CHUTE_WALL_X = -0.38;
+    const CHUTE_WALL_Z = 0.18;
+    const DROP_X = -0.72;
+    const DROP_Z = 0.51;
+
+    // 前方外部取球托盘最终落位
+    const PICKUP_TRAY_POS = new THREE.Vector3(-0.72, 0.25 + BALL_RADIUS, 1.12);
+
+    // 龙门行车与三爪安全行程边界
+    const RAIL_Y = 2.58;
+    const CLAW_TOP_HUB_Y = 2.28;
+    const CLAW_BALL_OFFSET_Y = 0.34;
+    const CLAW_MIN_X = -0.76;
+    const CLAW_MAX_X = 0.78;
+    const CLAW_MIN_Z = -0.56;
+    const CLAW_MAX_Z = 0.56;
+
+    const CAMERA_PRESETS = {
+      overview: {
+        pos: new THREE.Vector3(0.45, 2.55, 6.15),
+        target: new THREE.Vector3(-0.08, 1.50, 0.08)
+      },
+      chamber: {
+        pos: new THREE.Vector3(0.18, 2.25, 3.65),
+        target: new THREE.Vector3(0.0, 1.55, 0.02)
+      },
+      pickup: {
+        pos: new THREE.Vector3(-0.92, 1.15, 3.35),
+        target: new THREE.Vector3(-0.62, 0.52, 0.98)
+      }
+    };
+
+    // =========================================================================
+    // 2. Web Audio 轻量街机与机械音效引擎
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.servoOsc = null;
+        this.servoGain = null;
+        this.lastTapTime = 0;
+      }
+
+      ensureCtx() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+
+      setEnabled(v) {
+        this.enabled = v;
+        if (!v) this.stopServo();
+      }
+
+      playUI() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(840, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.05);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playButtonClunk() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.085);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.10);
+      }
+
+      startServo() {
+        const ctx = this.ensureCtx();
+        if (!ctx || this.servoOsc) return;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 115;
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        gain.gain.value = 0.0001;
+        osc.connect(filter).connect(gain).connect(ctx.destination);
+        osc.start();
+        this.servoOsc = osc;
+        this.servoGain = gain;
+      }
+
+      updateServo(level) {
+        if (!this.ctx || !this.servoOsc || !this.enabled) return;
+        const c = Math.max(0, Math.min(1, level));
+        const now = this.ctx.currentTime;
+        this.servoOsc.frequency.setTargetAtTime(108 + c * 62, now, 0.05);
+        this.servoGain.gain.setTargetAtTime(c * 0.016, now, 0.05);
+      }
+
+      stopServo() {
+        if (!this.servoOsc) return;
+        try {
+          if (this.ctx && this.servoGain) {
+            this.servoGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+          }
+          const osc = this.servoOsc;
+          setTimeout(() => { try { osc.stop(); osc.disconnect(); } catch (e) {} }, 220);
+        } catch (e) {}
+        this.servoOsc = null;
+        this.servoGain = null;
+      }
+
+      playBallTap(intensity = 0.5) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (now - this.lastTapTime < 0.045) return;
+        this.lastTapTime = now;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const f = 1100 + Math.random() * 900;
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.45, now + 0.025);
+        gain.gain.setValueAtTime(0.012 + Math.min(1, intensity) * 0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.032);
+      }
+
+      playClawLatch() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(860, now + 0.06);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.10);
+      }
+
+      playDropChute() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+
+      playWinFanfare() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        const now = ctx.currentTime;
+        notes.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const t = now + i * 0.07;
+          osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.085, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 1.4);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. 中国女声语音播报引擎 (Web Speech API)
+    // =========================================================================
+    class VoiceAnnouncer {
+      constructor() {
+        this.supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+        this.enabled = true;
+        this.voice = null;
+        this.unlocked = false;
+        this.onVoiceChange = null;
+        this.activeUtterance = null;
+        this.speakToken = 0;
+        this.pendingTimer = null;
+
+        if (this.supported) {
+          this.loadVoices();
+          window.speechSynthesis.addEventListener('voiceschanged', () => this.loadVoices());
+        }
+      }
+
+      loadVoices() {
+        if (!this.supported) return;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return;
+
+        const preferred = [
+          'microsoft xiaoxiao', 'xiaoxiao',
+          'microsoft xiaoyi', 'xiaoyi',
+          'xiaohan', 'tingting', 'ting-ting',
+          'google 普通话', 'hsiaochen', 'mei-jia',
+          'female', '女'
+        ];
+        const zhVoices = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('zh'));
+        const zhCN = zhVoices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').includes('cn'));
+
+        const findBest = (list) => {
+          for (const kw of preferred) {
+            const m = list.find(v => (v.name || '').toLowerCase().includes(kw));
+            if (m) return m;
+          }
+          return null;
+        };
+
+        this.voice = findBest(zhCN) || findBest(zhVoices) || zhCN[0] || zhVoices[0] || null;
+        if (this.onVoiceChange) this.onVoiceChange(this.getVoiceDisplayName());
+      }
+
+      getVoiceDisplayName() {
+        if (!this.supported) return '浏览器不支持';
+        return this.voice ? this.voice.name : '系统默认中文';
+      }
+
+      unlock() {
+        if (!this.supported || this.unlocked) return;
+        this.unlocked = true;
+        this.loadVoices();
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+            const u = new SpeechSynthesisUtterance('');
+            u.volume = 0;
+            window.speechSynthesis.speak(u);
+          }
+        } catch (e) {}
+      }
+
+      setEnabled(v) {
+        this.enabled = v;
+        if (!v) this.cancel();
+      }
+
+      cancel() {
+        this.speakToken++;
+        if (this.pendingTimer) { clearTimeout(this.pendingTimer); this.pendingTimer = null; }
+        this.activeUtterance = null;
+        if (!this.supported) return;
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+
+      speak(text, interrupt = false) {
+        if (!this.supported || !this.enabled || !text) return Promise.resolve();
+        if (!this.voice) this.loadVoices();
+
+        const token = ++this.speakToken;
+        if (this.pendingTimer) { clearTimeout(this.pendingTimer); this.pendingTimer = null; }
+        const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (interrupt && wasBusy) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+
+        return new Promise((resolve) => {
+          let settled = false;
+          let timer = null;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (this.speakToken === token) this.activeUtterance = null;
+            resolve();
+          };
+
+          const run = () => {
+            if (token !== this.speakToken || !this.enabled) { done(); return; }
+            try {
+              const u = new SpeechSynthesisUtterance(text);
+              u.lang = (this.voice && this.voice.lang) ? this.voice.lang : 'zh-CN';
+              if (this.voice) u.voice = this.voice;
+              u.pitch = 1.1;
+              u.rate = 1.02;
+              u.volume = 1.0;
+              u.onend = done;
+              u.onerror = done;
+              this.activeUtterance = u;
+              timer = setTimeout(done, Math.max(2000, text.length * 340) + 1800);
+              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+              window.speechSynthesis.speak(u);
+            } catch (e) {
+              done();
+            }
+          };
+
+          if (interrupt && wasBusy) {
+            this.pendingTimer = setTimeout(() => { this.pendingTimer = null; run(); }, 60);
+          } else {
+            run();
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. 程序化高清纹理与演播厅环境贴图
+    // =========================================================================
+
+    /** 深翡翠暗金菱格演播厅背景墙 */
+    function createStudioWallTexture() {
+      const w = 1024, h = 512;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.44, 30, w * 0.5, h * 0.44, w * 0.56);
+      g.addColorStop(0, '#18372f');
+      g.addColorStop(0.55, '#0f231e');
+      g.addColorStop(1, '#081310');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(217, 178, 82, 0.05)';
+      ctx.lineWidth = 1.5;
+      for (let x = -h; x < w + h; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /** 深绿大理石/皮革纹理桌面 */
+    function createDeskTexture() {
+      const s = 512;
+      const c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#151c1a';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 650; i++) {
+        const y = Math.random() * s;
+        ctx.fillStyle = `rgba(217,178,82,${0.008 + Math.random() * 0.018})`;
+        ctx.fillRect(0, y, s, 1 + Math.random() * 2);
+      }
+      for (let i = 0; i < 16; i++) {
+        ctx.strokeStyle = 'rgba(217,178,82,0.06)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        let x = Math.random() * s, y = Math.random() * s;
+        ctx.moveTo(x, y);
+        for (let k = 0; k < 10; k++) {
+          x += (Math.random() - 0.5) * 90;
+          y += (Math.random() - 0.5) * 90;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    /** 拉丝金砖凹凸贴图 */
+    function createBrushedGoldBump() {
+      const s = 256;
+      const c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1000; i++) {
+        const y = Math.random() * s;
+        const v = 100 + Math.floor(Math.random() * 54);
+        ctx.fillStyle = `rgba(${v},${v},${v},0.32)`;
+        ctx.fillRect(0, y, s, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    /** 舱内深翠菱格暗金背板纹理（金鑽零九主题） */
+    function createBackPanelTexture() {
+      const w = 512, h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#123029');
+      g.addColorStop(1, '#091815');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // 细金菱格纹理
+      ctx.strokeStyle = 'rgba(217, 178, 82, 0.16)';
+      ctx.lineWidth = 2;
+      const step = 64;
+      for (let x = -h; x < w + h; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.stroke();
+      }
+
+      // 中央金钻徽章外框与菱形切面装饰
+      ctx.strokeStyle = 'rgba(248, 228, 168, 0.24)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 108);
+      ctx.lineTo(w / 2 + 122, 242);
+      ctx.lineTo(w / 2, 376);
+      ctx.lineTo(w / 2 - 122, 242);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(240, 208, 120, 0.55)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(136, 178, 240, 128);
+      ctx.strokeStyle = 'rgba(240, 208, 120, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(148, 190, 216, 104);
+
+      ctx.fillStyle = '#f4d786';
+      ctx.font = '900 44px "Noto Serif SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('金鑽零九', w / 2, 234);
+
+      ctx.fillStyle = 'rgba(244, 215, 134, 0.78)';
+      ctx.font = '700 18px "Inter", sans-serif';
+      ctx.fillText('24K  ·  GOLD DIAMOND', w / 2, 272);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 顶部发光招牌灯箱纹理 */
+    function createMarqueeTexture(rangeLabel) {
+      const w = 1024, h = 224;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#09221c');
+      bg.addColorStop(0.5, '#123e33');
+      bg.addColorStop(1, '#09221c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#e5be60';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.strokeStyle = 'rgba(255, 240, 185, 0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+
+      const textGrad = ctx.createLinearGradient(0, 48, 0, 148);
+      textGrad.addColorStop(0, '#fff7dc');
+      textGrad.addColorStop(0.5, '#ecc766');
+      textGrad.addColorStop(1, '#b8861e');
+      ctx.fillStyle = textGrad;
+      ctx.font = '900 84px "Noto Serif SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('金 鑽 零 九', w / 2, 98);
+
+      ctx.fillStyle = '#fae7b0';
+      ctx.font = '700 26px "Inter", "Noto Serif SC", sans-serif';
+      ctx.fillText(`GOLD DIAMOND 09  ·  ${rangeLabel}  ·  開 1 球`, w / 2, 168);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 前置拉丝金钻铭牌纹理 */
+    function createPlaqueTexture(rangeLabel) {
+      const w = 512, h = 256;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#b98924');
+      g.addColorStop(0.32, '#f5de96');
+      g.addColorStop(0.62, '#c89930');
+      g.addColorStop(1, '#fae8aa');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#5c4108';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+
+      ctx.fillStyle = '#2d1e04';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 44px "Inter", sans-serif';
+      ctx.fillText('GOLD DIAMOND 09', w / 2, 92);
+      ctx.font = '800 32px "Inter", "Noto Serif SC", serif';
+      ctx.fillText(`金鑽零九 · ${rangeLabel}`, w / 2, 152);
+      ctx.font = '700 22px "Inter", sans-serif';
+      ctx.fillText('PLATFORM RESULT DISPLAY', w / 2, 198);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 前置迷你高对比度 LED 状态屏纹理 */
+    function createScreenTexture(line1, line2, accent = '#fde047') {
+      const w = 512, h = 160;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#071310';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(217,178,82,0.55)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = accent;
+      ctx.font = '900 48px "Noto Serif SC", "Inter", sans-serif';
+      ctx.fillText(line1, w / 2, 62);
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = '700 24px "Inter", sans-serif';
+      ctx.fillText(line2, w / 2, 118);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 取球托盘正前方白底黑字结果铭牌 */
+    function createPickupLabelTexture(numStr, borderHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 112;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 112);
+
+      ctx.strokeStyle = borderHex || '#d9b252';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 246, 102);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (numStr) {
+        ctx.fillStyle = '#6b4f15';
+        ctx.font = '800 22px "Noto Serif SC", "Inter", sans-serif';
+        ctx.fillText('本期開獎', 128, 28);
+        ctx.fillStyle = '#0a0a0a';
+        ctx.font = '900 56px "Inter", Arial, sans-serif';
+        ctx.fillText(numStr, 128, 72);
+      } else {
+        ctx.fillStyle = '#7c5c19';
+        ctx.font = '900 32px "Inter", sans-serif';
+        ctx.fillText('DROP', 128, 44);
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 20px "Noto Serif SC", sans-serif';
+        ctx.fillText('出球取獎口', 128, 80);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 6 面纯白底框高对比度漆面球纹理 */
+    function createBallTexture(info) {
+      const w = 512, h = 256;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, info.dark);
+      g.addColorStop(0.25, info.hex);
+      g.addColorStop(0.5, info.hi);
+      g.addColorStop(0.75, info.hex);
+      g.addColorStop(1, info.dark);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // 上下极点白色徽章带
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, 28);
+      ctx.fillRect(0, h - 28, w, 28);
+      ctx.fillStyle = '#d9b252';
+      ctx.fillRect(0, 28, w, 3);
+      ctx.fillRect(0, h - 31, w, 3);
+
+      ctx.fillStyle = '#0a0a0a';
+      ctx.font = '900 18px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      [w * 0.25, w * 0.75].forEach(x => {
+        ctx.fillText(info.str, x, 14);
+        ctx.fillText(info.str, x, h - 14);
+      });
+
+      // 赤道 4 面纯白圆金边数字徽章（u=0.25 正对镜头）
+      const r = 44;
+      [0, 0.25, 0.5, 0.75, 1.0].forEach(u => {
+        const cx = u * w;
+        const cy = h * 0.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#d9b252';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        ctx.fillStyle = '#0a0a0a';
+        ctx.font = '900 50px "Inter", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.str, cx, cy + 1);
+
+        if (info.num === 6 || info.num === 9) {
+          ctx.fillStyle = '#0a0a0a';
+          ctx.fillRect(cx - 15, cy + 25, 30, 4);
+        }
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    /** 演播厅柔光箱环境贴图（金属锐利反光、玻璃舱通透无发白） */
+    function createStudioEnv(renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x091612);
+
+      const addPanel = (color, w, h, pos, rot) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color })
+        );
+        m.position.set(...pos);
+        m.rotation.set(...rot);
+        envScene.add(m);
+      };
+
+      addPanel(new THREE.Color(2.2, 1.95, 1.4), 10, 1.8, [0, 11, 2], [Math.PI / 2, 0, 0]);
+      addPanel(new THREE.Color(1.4, 1.15, 0.72), 2.2, 9, [-9, 5, 3], [0, Math.PI / 2.4, 0]);
+      addPanel(new THREE.Color(0.95, 1.25, 1.15), 2.2, 9, [9, 5, 3], [0, -Math.PI / 2.4, 0]);
+      addPanel(new THREE.Color(0.18, 0.25, 0.2), 20, 20, [0, -6, 0], [-Math.PI / 2, 0, 0]);
+
+      const tex = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. 「金鑽零九」迷你 3D 抓娃娃开彩机主应用
+    // =========================================================================
+    class GoldDiamond09App {
+      constructor() {
+        this.sound = new SoundEngine();
+        this.voice = new VoiceAnnouncer();
+        this.issueNumber = 2026089;
+        this.includeZero = true; // 默认 00～09（10 球），可切换至 01～09（9 球）
+        this.autoCamera = true;
+        this.allowClickDraw = true;
+        this.history = [];
+
+        // 状态机: idle | shuffling | moving | descending | closing | lifting | returning | dropping | chute | won
+        this.phase = 'idle';
+        this.phaseTimer = 0;
+        this.winSessionId = 0;
+        this.elapsed = 0;
+
+        // 行车与三爪运动参数
+        this.clawX = 0.0;
+        this.clawZ = 0.0;
+        this.clawHubY = CLAW_TOP_HUB_Y;
+        this.aimX = 0.0;
+        this.aimZ = 0.0;
+        this.grabHubY = 1.48;
+        this.prongAngle = 0.16;
+        this.targetProngAngle = 0.16;
+        this.clawSwingX = 0;
+        this.clawSwingZ = 0;
+
+        // 抓球与摇篮物理状态
+        this.shuffleEnergy = 0;
+        this.targetBall = null;
+        this.grabbedBall = null;
+        this.drawnBall = null;
+        this.pendingTargetNum = null;
+        this.grabBtnPress = 0;
+        this.flapAngle = 0;
+
+        this.balls = [];
+        this.marqueeBulbs = [];
+        this.confetti = [];
+        this.diamondMeshes = [];
+        this.camLerp = null;
+        this.userInteracted = false;
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+
+        this.voice.onVoiceChange = (name) => {
+          const el = document.getElementById('voice-name-label');
+          if (el) el.textContent = name;
+        };
+
+        this.initScene();
+        this.initMaterials();
+        this.buildEnvironment();
+        this.buildCabinet();
+        this.buildClawSystem();
+        this.buildBalls();
+        this.updateRangeLabels();
+        this.renderResultBox(null);
+        this.updateControlsUI();
+        this.bindEvents();
+        this.exposePlatformAPI();
+        this.applyUrlParams();
+
+        this.clock = new THREE.Clock();
+        this.animate();
+
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            document.getElementById('preloader').classList.add('fade-out');
+          }, 280);
+        });
+      }
+
+      getRangeLabel() {
+        return this.includeZero ? '00～09' : '01～09';
+      }
+
+      initScene() {
+        const container = document.getElementById('canvas-container');
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0c1b17);
+        this.scene.fog = new THREE.Fog(0x0c1b17, 12, 28);
+
+        this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 60);
+        this.camera.position.copy(CAMERA_PRESETS.overview.pos);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.05;
+        container.appendChild(this.renderer.domElement);
+
+        this.scene.environment = createStudioEnv(this.renderer);
+
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.target.copy(CAMERA_PRESETS.overview.target);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.06;
+        this.controls.minDistance = 2.4;
+        this.controls.maxDistance = 11.5;
+        this.controls.maxPolarAngle = Math.PI * 0.485;
+        this.controls.minPolarAngle = 0.16;
+        this.controls.addEventListener('start', () => {
+          this.camLerp = null;
+          this.userInteracted = true;
+        });
+      }
+
+      initMaterials() {
+        const goldBump = createBrushedGoldBump();
+
+        this.lacquerMat = new THREE.MeshStandardMaterial({
+          color: 0x0e342b,
+          roughness: 0.28,
+          metalness: 0.24,
+          envMapIntensity: 0.72
+        });
+        this.darkTrimMat = new THREE.MeshStandardMaterial({
+          color: 0x0b1714,
+          roughness: 0.46,
+          metalness: 0.35,
+          envMapIntensity: 0.45
+        });
+        this.goldMat = new THREE.MeshStandardMaterial({
+          color: 0xdcb557,
+          metalness: 0.90,
+          roughness: 0.24,
+          bumpMap: goldBump,
+          bumpScale: 0.005,
+          envMapIntensity: 1.05
+        });
+        this.chromeMat = new THREE.MeshStandardMaterial({
+          color: 0xd4dde5,
+          metalness: 0.92,
+          roughness: 0.16,
+          envMapIntensity: 0.95
+        });
+        this.velvetMat = new THREE.MeshStandardMaterial({
+          color: 0x4b0a18,
+          roughness: 0.94,
+          metalness: 0.04,
+          envMapIntensity: 0.15
+        });
+        this.rubberMat = new THREE.MeshStandardMaterial({
+          color: 0x1a1e22,
+          roughness: 0.92,
+          metalness: 0.0
+        });
+      }
+
+      buildEnvironment() {
+        // 1. 深翠金丝桌面 + 暗绿皮革防滑垫
+        const desk = new THREE.Mesh(
+          new RoundedBoxGeometry(10.0, 0.30, 6.2, 4, 0.08),
+          new THREE.MeshStandardMaterial({ map: createDeskTexture(), roughness: 0.48, metalness: 0.08, envMapIntensity: 0.28 })
+        );
+        desk.position.set(0, -0.15, 0.25);
+        desk.receiveShadow = true;
+        this.scene.add(desk);
+
+        const pad = new THREE.Mesh(
+          new RoundedBoxGeometry(3.55, DESK_PAD_TOP, 3.15, 3, 0.014),
+          new THREE.MeshStandardMaterial({ color: 0x102821, roughness: 0.88, metalness: 0.05, envMapIntensity: 0.12 })
+        );
+        pad.position.set(0, DESK_PAD_TOP * 0.5, 0.18);
+        pad.receiveShadow = true;
+        this.scene.add(pad);
+
+        const padTrim = new THREE.Mesh(
+          new RoundedBoxGeometry(3.63, 0.016, 3.23, 2, 0.01),
+          this.goldMat
+        );
+        padTrim.position.set(0, 0.008, 0.18);
+        this.scene.add(padTrim);
+
+        // 2. 渐变深翡翠暗金演播厅背景墙 + 暖金光环
+        const wall = new THREE.Mesh(
+          new THREE.PlaneGeometry(32, 17),
+          new THREE.MeshBasicMaterial({ map: createStudioWallTexture() })
+        );
+        wall.position.set(0, 5.2, -4.8);
+        this.scene.add(wall);
+
+        const wallRing = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.042, 14, 80), this.goldMat);
+        wallRing.position.set(0, 2.35, -4.65);
+        this.scene.add(wallRing);
+
+        const wallGlow = new THREE.Mesh(
+          new THREE.TorusGeometry(2.36, 0.018, 10, 80),
+          new THREE.MeshBasicMaterial({ color: 0xf7d889 })
+        );
+        wallGlow.position.set(0, 2.35, -4.65);
+        this.scene.add(wallGlow);
+
+        // 3. 尺度衬托小摆件：左侧「金鑽零九」八面切面金钻展示座
+        const diamondDisplay = new THREE.Group();
+        diamondDisplay.position.set(-2.35, 0, -0.15);
+        diamondDisplay.rotation.y = 0.32;
+
+        const plinthBase = new THREE.Mesh(new RoundedBoxGeometry(0.92, 0.10, 0.68, 3, 0.025), this.lacquerMat);
+        plinthBase.position.y = 0.05;
+        plinthBase.castShadow = true;
+        plinthBase.receiveShadow = true;
+        const plinthTrim = new THREE.Mesh(new RoundedBoxGeometry(0.96, 0.032, 0.72, 2, 0.012), this.goldMat);
+        plinthTrim.position.y = 0.02;
+        const plinthTop = new THREE.Mesh(new RoundedBoxGeometry(0.82, 0.026, 0.58, 2, 0.01), this.velvetMat);
+        plinthTop.position.y = 0.11;
+        diamondDisplay.add(plinthBase, plinthTrim, plinthTop);
+
+        const diamondCrystalMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffe9a8,
+          emissive: 0x5c3f08,
+          emissiveIntensity: 0.28,
+          metalness: 0.35,
+          roughness: 0.08,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          flatShading: true,
+          envMapIntensity: 1.25
+        });
+
+        const makeDiamond = (x, y, z, scale) => {
+          const d = new THREE.Group();
+          d.position.set(x, y, z);
+          d.scale.setScalar(scale);
+
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.24, 0.11, 8), diamondCrystalMat);
+          crown.position.y = 0.055;
+          crown.castShadow = true;
+          const pavilion = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.26, 8), diamondCrystalMat);
+          pavilion.rotation.x = Math.PI;
+          pavilion.position.y = -0.13;
+          pavilion.castShadow = true;
+          const girdle = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 8, 8), this.goldMat);
+          girdle.rotation.x = Math.PI / 2;
+          girdle.rotation.z = Math.PI / 8;
+
+          d.add(crown, pavilion, girdle);
+          this.diamondMeshes.push(d);
+          return d;
+        };
+
+        [[-0.22, 0.16, 0.10, 0.56], [0.22, 0.16, 0.08, 0.48], [0.0, 0.30, -0.06, 0.88]].forEach(([x, y, z, sc]) => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.14 * sc, 0.05, 16), this.goldMat);
+          ring.position.set(x, 0.14, z);
+          diamondDisplay.add(ring);
+          diamondDisplay.add(makeDiamond(x, y + 0.11 * sc, z, sc));
+        });
+        this.scene.add(diamondDisplay);
+
+        // 4. 右侧复古黄铜迷你桌面小台灯
+        const lamp = new THREE.Group();
+        lamp.position.set(2.38, 0, -0.45);
+        const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.07, 24), this.goldMat);
+        lBase.position.y = 0.035;
+        lBase.castShadow = true;
+        const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.96, 16), this.goldMat);
+        lStem.position.y = 0.52;
+        lStem.castShadow = true;
+        const lShade = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.38, 0.30, 24, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0x0f4d3b, roughness: 0.34, metalness: 0.18, side: THREE.DoubleSide })
+        );
+        lShade.position.y = 1.02;
+        lShade.castShadow = true;
+        const lBulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+        );
+        lBulb.position.y = 0.96;
+        const lLight = new THREE.PointLight(0xffd792, 4.2, 6.0, 1.8);
+        lLight.position.set(2.38, 0.90, -0.45);
+        lamp.add(lBase, lStem, lShade, lBulb);
+        this.scene.add(lamp, lLight);
+
+        // 5. 灯光系统
+        this.scene.add(new THREE.HemisphereLight(0xd9f5eb, 0x261f12, 0.66));
+
+        const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
+        keyLight.position.set(-4.2, 8.2, 6.2);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 2;
+        keyLight.shadow.camera.far = 20;
+        keyLight.shadow.camera.left = -4.6;
+        keyLight.shadow.camera.right = 4.6;
+        keyLight.shadow.camera.top = 5.2;
+        keyLight.shadow.camera.bottom = -3.8;
+        keyLight.shadow.bias = -0.0004;
+        keyLight.shadow.normalBias = 0.02;
+        this.scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0x6ee7b7, 0.42);
+        fillLight.position.set(5.5, 4.5, 3.2);
+        this.scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xf6cf74, 0.80);
+        rimLight.position.set(0.8, 5.2, -4.8);
+        this.scene.add(rimLight);
+
+        // 玻璃舱内部专用柔和补光
+        const chamberFill = new THREE.PointLight(0xfff8e7, 3.4, 5.8, 1.4);
+        chamberFill.position.set(0.15, 2.38, 0.55);
+        this.scene.add(chamberFill);
+
+        const frontFill = new THREE.PointLight(0xfff2da, 1.6, 5.2, 1.6);
+        frontFill.position.set(-0.2, 1.45, 2.65);
+        this.scene.add(frontFill);
+      }
+
+      buildCabinet() {
+        const cab = new THREE.Group();
+        this.scene.add(cab);
+
+        // 1. 4 颗减震黄铜脚垫
+        [[-1.06, -0.84], [1.06, -0.84], [-1.06, 0.84], [1.06, 0.84]].forEach(([fx, fz]) => {
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.07, 18), this.goldMat);
+          foot.position.set(fx, DESK_PAD_TOP + 0.035, fz);
+          foot.castShadow = true;
+          cab.add(foot);
+        });
+
+        // 2. 下部主底座箱体
+        const baseY = DESK_PAD_TOP + 0.07;
+        const baseH = 0.88;
+        const baseBody = new THREE.Mesh(new RoundedBoxGeometry(2.46, baseH, 2.02, 4, 0.07), this.lacquerMat);
+        baseBody.position.set(0, baseY + baseH * 0.5, 0);
+        baseBody.castShadow = true;
+        baseBody.receiveShadow = true;
+        cab.add(baseBody);
+
+        // 底部与腰部 24K 拉丝金包边条
+        const botBand = new THREE.Mesh(new RoundedBoxGeometry(2.50, 0.06, 2.06, 3, 0.02), this.goldMat);
+        botBand.position.set(0, baseY + 0.05, 0);
+        cab.add(botBand);
+
+        const topDeckTrim = new THREE.Mesh(new RoundedBoxGeometry(2.50, 0.06, 2.06, 3, 0.02), this.goldMat);
+        topDeckTrim.position.set(0, CHAMBER_FLOOR_Y - 0.02, 0);
+        cab.add(topDeckTrim);
+
+        // 3. 左侧前方：出球口与酒红丝绒取球托盘（带活动透明挡板）
+        const bayBack = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.56, 0.10, 2, 0.02), this.darkTrimMat);
+        bayBack.position.set(DROP_X, 0.50, 0.99);
+        cab.add(bayBack);
+
+        const bayFrameTop = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.05, 0.16, 2, 0.015), this.goldMat);
+        bayFrameTop.position.set(DROP_X, 0.78, 1.02);
+        const bayFrameL = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.58, 0.16, 2, 0.015), this.goldMat);
+        bayFrameL.position.set(DROP_X - 0.34, 0.50, 1.02);
+        const bayFrameR = bayFrameL.clone();
+        bayFrameR.position.x = DROP_X + 0.34;
+        cab.add(bayFrameTop, bayFrameL, bayFrameR);
+
+        // 活动透明出球挡板（枢轴在上方）
+        this.dropFlapPivot = new THREE.Group();
+        this.dropFlapPivot.position.set(DROP_X, 0.74, 1.04);
+        const flap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.60, 0.38, 0.022),
+          new THREE.MeshPhysicalMaterial({ color: 0xffeec4, transparent: true, opacity: 0.24, roughness: 0.08, clearcoat: 0.8 })
+        );
+        flap.position.y = -0.19;
+        this.dropFlapPivot.add(flap);
+        cab.add(this.dropFlapPivot);
+
+        // 外部突出丝绒取球托盘
+        const trayBase = new THREE.Mesh(new RoundedBoxGeometry(0.76, 0.20, 0.42, 3, 0.03), this.lacquerMat);
+        trayBase.position.set(DROP_X, 0.14, 1.15);
+        trayBase.castShadow = true;
+        trayBase.receiveShadow = true;
+        const trayTrim = new THREE.Mesh(new RoundedBoxGeometry(0.78, 0.036, 0.44, 2, 0.012), this.goldMat);
+        trayTrim.position.set(DROP_X, 0.245, 1.15);
+        const trayVelvet = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.02, 0.32), this.velvetMat);
+        trayVelvet.position.set(DROP_X, 0.252, 1.14);
+        cab.add(trayBase, trayTrim, trayVelvet);
+
+        // 托盘前侧白底黑字铭牌
+        this.pickupLabelMat = new THREE.MeshBasicMaterial({ map: createPickupLabelTexture(null, null) });
+        const pickupLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.22), this.pickupLabelMat);
+        pickupLbl.position.set(DROP_X, 0.14, 1.365);
+        cab.add(pickupLbl);
+
+        // 4. 右侧前方：LED 状态屏 + 金钻金属铭牌 + 3D 操控台（摇杆与红按钮）
+        const screenBezel = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.38, 0.06, 2, 0.02), this.darkTrimMat);
+        screenBezel.position.set(0.42, 0.56, 1.015);
+        cab.add(screenBezel);
+
+        this.screenMat = new THREE.MeshBasicMaterial({
+          map: createScreenTexture('就緒 READY', `等待平台開獎 · ${this.issueNumber}`)
+        });
+        const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.30), this.screenMat);
+        screenPlane.position.set(0.42, 0.56, 1.048);
+        cab.add(screenPlane);
+
+        this.plaqueMat = new THREE.MeshBasicMaterial({ map: createPlaqueTexture(this.getRangeLabel()) });
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.22), this.plaqueMat);
+        plaque.position.set(0.42, 0.25, 1.018);
+        cab.add(plaque);
+
+        // 前右操控台延展唇边
+        const consoleDeck = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.10, 0.38, 3, 0.025), this.darkTrimMat);
+        consoleDeck.position.set(0.62, 0.87, 1.11);
+        consoleDeck.castShadow = true;
+        cab.add(consoleDeck);
+
+        // 3D 可点击街机红色发光抓球按钮
+        const btnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 24), this.goldMat);
+        btnBase.position.set(0.42, 0.94, 1.11);
+        cab.add(btnBase);
+
+        this.grabButtonMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.088, 0.095, 0.065, 24),
+          new THREE.MeshStandardMaterial({
+            color: 0xe13c3c,
+            emissive: 0x7f1111,
+            emissiveIntensity: 0.48,
+            roughness: 0.22,
+            metalness: 0.1
+          })
+        );
+        this.grabButtonMesh.position.set(0.42, 0.965, 1.11);
+        cab.add(this.grabButtonMesh);
+
+        // 3D 迷你金球摇杆
+        const stickCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.04, 20), this.darkTrimMat);
+        stickCollar.position.set(0.82, 0.94, 1.11);
+        cab.add(stickCollar);
+
+        this.joystickPivot = new THREE.Group();
+        this.joystickPivot.position.set(0.82, 0.95, 1.11);
+        const stickRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.20, 12), this.chromeMat);
+        stickRod.position.y = 0.10;
+        const stickBall = new THREE.Mesh(
+          new THREE.SphereGeometry(0.056, 18, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf0c960, metalness: 0.85, roughness: 0.16, emissive: 0x3b2a04, emissiveIntensity: 0.2 })
+        );
+        stickBall.position.y = 0.21;
+        this.joystickPivot.add(stickRod, stickBall);
+        cab.add(this.joystickPivot);
+
+        // 5. 舱内可微倾晃动的「摇篮底盘」+ 左前出球围堰
+        this.cradleFloorGroup = new THREE.Group();
+        this.cradleFloorGroup.position.set(0, CHAMBER_FLOOR_Y - 0.02, 0);
+        cab.add(this.cradleFloorGroup);
+
+        const floorPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(CHAMBER_HALF_W * 2 - 0.02, 0.04, CHAMBER_HALF_D * 2 - 0.02),
+          new THREE.MeshStandardMaterial({ color: 0x174237, roughness: 0.42, metalness: 0.18 })
+        );
+        floorPlate.receiveShadow = true;
+        this.cradleFloorGroup.add(floorPlate);
+
+        // 底盘金网格线增强立体感
+        for (let gx = -0.7; gx <= 0.75; gx += 0.35) {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.045, CHAMBER_HALF_D * 2 - 0.04), this.goldMat);
+          line.position.x = gx;
+          this.cradleFloorGroup.add(line);
+        }
+
+        // 左前出球竖井发光金边挡墙（位于不倾转的固定位置）
+        const chuteWallMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffe4a0,
+          transparent: true,
+          opacity: 0.26,
+          roughness: 0.08,
+          depthWrite: false
+        });
+        const chuteWallBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.03), chuteWallMat);
+        chuteWallBack.position.set(DROP_X, CHAMBER_FLOOR_Y + 0.17, CHUTE_WALL_Z);
+        const chuteWallRight = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.66), chuteWallMat);
+        chuteWallRight.position.set(CHUTE_WALL_X, CHAMBER_FLOOR_Y + 0.17, DROP_Z);
+        const chuteHole = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.046, 0.62), this.darkTrimMat);
+        chuteHole.position.set(DROP_X, CHAMBER_FLOOR_Y + 0.004, DROP_Z);
+        const chuteRim = new THREE.Mesh(new THREE.BoxGeometry(0.69, 0.025, 0.045), this.goldMat);
+        chuteRim.position.set(DROP_X, CHAMBER_FLOOR_Y + 0.34, CHUTE_WALL_Z);
+        const chuteRimR = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.025, 0.67), this.goldMat);
+        chuteRimR.position.set(CHUTE_WALL_X, CHAMBER_FLOOR_Y + 0.34, DROP_Z);
+        cab.add(chuteWallBack, chuteWallRight, chuteHole, chuteRim, chuteRimR);
+
+        // 6. 四角立柱 + 暖白垂直 LED 灯条
+        const pillarH = CHAMBER_TOP_Y - CHAMBER_FLOOR_Y + 0.08;
+        const pillarGeo = new RoundedBoxGeometry(0.16, pillarH, 0.16, 3, 0.028);
+        const ledGeo = new THREE.BoxGeometry(0.024, pillarH - 0.16, 0.024);
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0xfff3d0 });
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          const p = new THREE.Mesh(pillarGeo, this.goldMat);
+          p.position.set(sx * 1.15, (CHAMBER_FLOOR_Y + CHAMBER_TOP_Y) * 0.5, sz * 0.93);
+          p.castShadow = true;
+          cab.add(p);
+
+          const strip = new THREE.Mesh(ledGeo, ledMat);
+          strip.position.set(sx * 1.06, (CHAMBER_FLOOR_Y + CHAMBER_TOP_Y) * 0.5, sz * 0.84);
+          cab.add(strip);
+        });
+
+        // 7. 菱格暗金背板 + 超清低雾玻璃窗
+        const backPanel = new THREE.Mesh(
+          new THREE.PlaneGeometry(CHAMBER_HALF_W * 2 + 0.04, CHAMBER_TOP_Y - CHAMBER_FLOOR_Y),
+          new THREE.MeshBasicMaterial({ map: createBackPanelTexture() })
+        );
+        backPanel.position.set(0, (CHAMBER_FLOOR_Y + CHAMBER_TOP_Y) * 0.5, -CHAMBER_HALF_D - 0.05);
+        cab.add(backPanel);
+
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe6fff5,
+          transparent: true,
+          opacity: 0.065,
+          roughness: 0.04,
+          metalness: 0.02,
+          clearcoat: 0.45,
+          envMapIntensity: 0.32,
+          depthWrite: false
+        });
+        const gh = CHAMBER_TOP_Y - CHAMBER_FLOOR_Y;
+        const gy = (CHAMBER_FLOOR_Y + CHAMBER_TOP_Y) * 0.5;
+        const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(CHAMBER_HALF_W * 2 + 0.02, gh), glassMat);
+        frontGlass.position.set(0, gy, CHAMBER_HALF_D + 0.09);
+        frontGlass.renderOrder = 6;
+        const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(CHAMBER_HALF_D * 2 + 0.14, gh), glassMat);
+        leftGlass.rotation.y = Math.PI / 2;
+        leftGlass.position.set(-CHAMBER_HALF_W - 0.09, gy, 0);
+        leftGlass.renderOrder = 6;
+        const rightGlass = leftGlass.clone();
+        rightGlass.position.x = CHAMBER_HALF_W + 0.09;
+        cab.add(frontGlass, leftGlass, rightGlass);
+
+        // 8. 顶部金鑽灯箱顶盖 + 跑马灯珠
+        const canopy = new THREE.Mesh(new RoundedBoxGeometry(2.56, 0.50, 2.12, 4, 0.07), this.lacquerMat);
+        canopy.position.set(0, CHAMBER_TOP_Y + 0.25, 0);
+        canopy.castShadow = true;
+        cab.add(canopy);
+
+        const canopyTrimBot = new THREE.Mesh(new RoundedBoxGeometry(2.60, 0.065, 2.16, 3, 0.02), this.goldMat);
+        canopyTrimBot.position.set(0, CHAMBER_TOP_Y + 0.02, 0);
+        const canopyTrimTop = new THREE.Mesh(new RoundedBoxGeometry(2.60, 0.065, 2.16, 3, 0.02), this.goldMat);
+        canopyTrimTop.position.set(0, CHAMBER_TOP_Y + 0.48, 0);
+        cab.add(canopyTrimBot, canopyTrimTop);
+
+        this.marqueeMat = new THREE.MeshBasicMaterial({ map: createMarqueeTexture(this.getRangeLabel()) });
+        const marquee = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.40), this.marqueeMat);
+        marquee.position.set(0, CHAMBER_TOP_Y + 0.25, 1.066);
+        cab.add(marquee);
+
+        // 灯箱底部跑马装饰金灯珠
+        const bulbGeo = new THREE.SphereGeometry(0.026, 10, 8);
+        for (let i = 0; i < 12; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: 0xf7d889 });
+          const bulb = new THREE.Mesh(bulbGeo, mat);
+          bulb.position.set(-1.10 + (i / 11) * 2.20, CHAMBER_TOP_Y + 0.015, 1.08);
+          cab.add(bulb);
+          this.marqueeBulbs.push(mat);
+        }
+      }
+
+      buildClawSystem() {
+        // 1. 两侧固定 X 导轨
+        [-1.00, 1.00].forEach(rx => {
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, CHAMBER_HALF_D * 2 - 0.04, 12), this.chromeMat);
+          rail.rotation.x = Math.PI / 2;
+          rail.position.set(rx, RAIL_Y, 0);
+          this.scene.add(rail);
+        });
+
+        // 2. 沿 Z 移动的行车桥架
+        this.gantryBridge = new THREE.Group();
+        this.gantryBridge.position.set(0, RAIL_Y, 0);
+        const bridgeBar = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.055, 0.085), this.goldMat);
+        this.gantryBridge.add(bridgeBar);
+        [-1.00, 1.00].forEach(sx => {
+          const slider = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.16), this.darkTrimMat);
+          slider.position.x = sx;
+          this.gantryBridge.add(slider);
+        });
+        this.scene.add(this.gantryBridge);
+
+        // 3. 沿 X 滑动的小车
+        this.trolley = new THREE.Group();
+        this.trolley.position.set(0, RAIL_Y, 0);
+        const cart = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.10, 0.22, 2, 0.02), this.chromeMat);
+        const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.10, 16), this.goldMat);
+        spool.rotation.z = Math.PI / 2;
+        spool.position.y = -0.05;
+        this.trolley.add(cart, spool);
+        this.scene.add(this.trolley);
+
+        // 4. 伸缩钢丝绳
+        this.cableMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.011, 0.011, 1.0, 8),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.25 })
+        );
+        this.scene.add(this.cableMesh);
+
+        // 5. 铰链三爪机械手
+        this.clawRoot = new THREE.Group();
+        this.clawRoot.position.set(0, this.clawHubY, 0);
+        this.scene.add(this.clawRoot);
+
+        const hubTop = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.12, 20), this.chromeMat);
+        const hubCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.05, 20), this.goldMat);
+        hubCollar.position.y = -0.07;
+
+        this.clawLedMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+        const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.016, 10, 28), this.clawLedMat);
+        ledRing.rotation.x = Math.PI / 2;
+        ledRing.position.y = -0.01;
+        this.clawRoot.add(hubTop, hubCollar, ledRing);
+
+        // 3 根 120° 分段弯曲橡胶防滑爪指
+        this.clawProngs = [];
+        for (let i = 0; i < 3; i++) {
+          const az = (i / 3) * Math.PI * 2;
+          const anchor = new THREE.Group();
+          anchor.rotation.y = az;
+
+          const pivot = new THREE.Group();
+          pivot.position.set(0.088, -0.075, 0);
+          pivot.rotation.z = this.prongAngle;
+
+          // 上节向外展臂
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.22, 0.036), this.chromeMat);
+          upper.position.set(0.072, -0.095, 0);
+          upper.rotation.z = 0.64;
+          upper.castShadow = true;
+
+          // 肘关节销钉
+          const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.048, 12), this.goldMat);
+          joint.rotation.x = Math.PI / 2;
+          joint.position.set(0.136, -0.185, 0);
+
+          // 下节向内弧形包裹指
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.21, 0.032), this.chromeMat);
+          lower.position.set(0.095, -0.275, 0);
+          lower.rotation.z = -0.44;
+          lower.castShadow = true;
+
+          // 底部哑光橡胶防滑爪垫
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), this.rubberMat);
+          tip.scale.set(1.2, 0.85, 1.35);
+          tip.position.set(0.048, -0.365, 0);
+
+          pivot.add(upper, joint, lower, tip);
+          anchor.add(pivot);
+          this.clawRoot.add(anchor);
+          this.clawProngs.push(pivot);
+        }
+
+        // 6. 底盘激光瞄准光环（辅助定位）
+        this.targetRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.16, 0.22, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+        );
+        this.targetRing.rotation.x = -Math.PI / 2;
+        this.targetRing.position.set(0, CHAMBER_FLOOR_Y + 0.015, 0);
+        this.scene.add(this.targetRing);
+      }
+
+      buildBalls() {
+        // 清理旧球（支持切换 00～09 / 01～09）
+        this.balls.forEach(b => {
+          this.scene.remove(b.mesh);
+          if (b.mesh.material.map) b.mesh.material.map.dispose();
+          b.mesh.material.dispose();
+        });
+        this.balls = [];
+
+        const geo = new THREE.SphereGeometry(BALL_RADIUS, 32, 24);
+        const start = this.includeZero ? 0 : 1;
+        for (let num = start; num <= 9; num++) {
+          const info = getBallInfo(num);
+          const mat = new THREE.MeshPhysicalMaterial({
+            map: createBallTexture(info),
+            roughness: 0.18,
+            metalness: 0.04,
+            clearcoat: 0.82,
+            clearcoatRoughness: 0.08,
+            envMapIntensity: 0.45
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.scene.add(mesh);
+
+          this.balls.push({
+            num,
+            info,
+            mesh,
+            state: 'pit', // 'pit' | 'grabbed' | 'falling' | 'tray'
+            pos: new THREE.Vector3(),
+            vel: new THREE.Vector3(),
+            progress: 0
+          });
+        }
+        this.layoutBallsInPit();
+      }
+
+      layoutBallsInPit() {
+        // 有序无重叠分布在摇篮底盘内（避开左前出球竖井）
+        const spots = [
+          [-0.68, -0.45], [-0.24, -0.52], [0.22, -0.50], [0.66, -0.44],
+          [-0.64, -0.05], [-0.14, -0.10], [0.34, -0.06], [0.72, 0.05],
+          [0.14, 0.42], [0.60, 0.44]
+        ];
+        // 随机打散摆放位置
+        for (let i = spots.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [spots[i], spots[j]] = [spots[j], spots[i]];
+        }
+
+        const baseY = CHAMBER_FLOOR_Y + BALL_RADIUS + 0.005;
+        this.balls.forEach((b, i) => {
+          const s = spots[i % spots.length];
+          b.state = 'pit';
+          b.vel.set(0, 0, 0);
+          b.pos.set(s[0], baseY + (i > 8 ? 0.05 : 0), s[1]);
+          b.mesh.position.copy(b.pos);
+          // 让球面徽章大概率朝上/朝前，方便辨识
+          b.mesh.rotation.set(
+            (Math.random() - 0.5) * 0.45,
+            (Math.random() - 0.5) * 0.9,
+            (Math.random() - 0.5) * 0.35
+          );
+        });
+      }
+
+      updateRangeLabels() {
+        const range = this.getRangeLabel();
+        const subEl = document.getElementById('header-subtitle');
+        if (subEl) subEl.textContent = `第 ${this.issueNumber} 期 · ${range} 開 1 球`;
+
+        const oldMarquee = this.marqueeMat.map;
+        this.marqueeMat.map = createMarqueeTexture(range);
+        this.marqueeMat.needsUpdate = true;
+        if (oldMarquee) oldMarquee.dispose();
+
+        const oldPlaque = this.plaqueMat.map;
+        this.plaqueMat.map = createPlaqueTexture(range);
+        this.plaqueMat.needsUpdate = true;
+        if (oldPlaque) oldPlaque.dispose();
+
+        const btn00 = document.getElementById('range-00-09');
+        const btn01 = document.getElementById('range-01-09');
+        if (btn00 && btn01) {
+          btn00.className = this.includeZero
+            ? 'py-1.5 rounded-lg text-xs font-bold border border-[#d9b252] bg-[#d9b252]/25 text-[#fde8a4] transition cursor-pointer'
+            : 'py-1.5 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-slate-300 hover:text-white transition cursor-pointer';
+          btn01.className = !this.includeZero
+            ? 'py-1.5 rounded-lg text-xs font-bold border border-[#d9b252] bg-[#d9b252]/25 text-[#fde8a4] transition cursor-pointer'
+            : 'py-1.5 rounded-lg text-xs font-bold border border-white/15 bg-white/5 text-slate-300 hover:text-white transition cursor-pointer';
+        }
+      }
+
+      updateScreen(line1, line2, accent = '#fde047') {
+        const old = this.screenMat.map;
+        this.screenMat.map = createScreenTexture(line1, line2, accent);
+        this.screenMat.needsUpdate = true;
+        if (old) old.dispose();
+
+        const chip = document.getElementById('status-chip');
+        if (chip) chip.textContent = `${line1} · ${line2}`;
+      }
+
+      updatePickupLabel(info) {
+        const old = this.pickupLabelMat.map;
+        this.pickupLabelMat.map = createPickupLabelTexture(info ? info.str : null, info ? info.hex : null);
+        this.pickupLabelMat.needsUpdate = true;
+        if (old) old.dispose();
+      }
+
+      // =======================================================================
+      // 6. 摇篮物理引擎（3 子步进弹性碰撞 + 出球竖井物理隔离）
+      // =======================================================================
+      updatePitPhysics(dt) {
+        const subSteps = 3;
+        const subDt = dt / subSteps;
+        const gravity = -15.0;
+        const minX = -CHAMBER_HALF_W + BALL_RADIUS + 0.025;
+        const maxX = CHAMBER_HALF_W - BALL_RADIUS - 0.025;
+        const minZ = -CHAMBER_HALF_D + BALL_RADIUS + 0.025;
+        const maxZ = CHAMBER_HALF_D - BALL_RADIUS - 0.025;
+        const floorY = CHAMBER_FLOOR_Y + BALL_RADIUS + 0.004;
+
+        // 摇篮倾斜晃动动画
+        if (this.shuffleEnergy > 0.01) {
+          this.cradleFloorGroup.rotation.x = Math.sin(this.elapsed * 11.5) * 0.045 * this.shuffleEnergy;
+          this.cradleFloorGroup.rotation.z = Math.cos(this.elapsed * 9.8) * 0.055 * this.shuffleEnergy;
+          this.shuffleEnergy = Math.max(0, this.shuffleEnergy - dt * (this.phase === 'shuffling' ? 0.0 : 1.8));
+        } else {
+          this.cradleFloorGroup.rotation.x *= 0.85;
+          this.cradleFloorGroup.rotation.z *= 0.85;
+        }
+
+        const pitBalls = this.balls.filter(b => b.state === 'pit');
+        const shuffling = this.shuffleEnergy > 0.05;
+        const damping = shuffling ? 0.992 : 0.962;
+
+        for (let s = 0; s < subSteps; s++) {
+          for (let i = 0; i < pitBalls.length; i++) {
+            const b = pitBalls[i];
+            b.vel.y += gravity * subDt;
+
+            if (shuffling) {
+              b.vel.x += Math.sin(this.elapsed * 13 + i * 2.1) * 5.2 * this.shuffleEnergy * subDt;
+              b.vel.z += Math.cos(this.elapsed * 11 + i * 1.7) * 5.2 * this.shuffleEnergy * subDt;
+              if (b.pos.y <= floorY + 0.03 && Math.random() < 0.06 * this.shuffleEnergy) {
+                b.vel.y += 1.6 + Math.random() * 1.6;
+              }
+            }
+
+            b.vel.multiplyScalar(damping);
+            b.pos.addScaledVector(b.vel, subDt);
+          }
+
+          // 球体相互弹性碰撞
+          const minDist = BALL_RADIUS * 2;
+          const minDistSq = minDist * minDist;
+          for (let i = 0; i < pitBalls.length; i++) {
+            const a = pitBalls[i];
+            for (let j = i + 1; j < pitBalls.length; j++) {
+              const b = pitBalls[j];
+              const dx = b.pos.x - a.pos.x;
+              const dy = b.pos.y - a.pos.y;
+              const dz = b.pos.z - a.pos.z;
+              const dSq = dx * dx + dy * dy + dz * dz;
+              if (dSq < minDistSq && dSq > 1e-8) {
+                const d = Math.sqrt(dSq);
+                const nx = dx / d, ny = dy / d, nz = dz / d;
+                const ov = (minDist - d) * 0.52;
+                a.pos.x -= nx * ov; a.pos.y -= ny * ov; a.pos.z -= nz * ov;
+                b.pos.x += nx * ov; b.pos.y += ny * ov; b.pos.z += nz * ov;
+
+                const vn = (b.vel.x - a.vel.x) * nx + (b.vel.y - a.vel.y) * ny + (b.vel.z - a.vel.z) * nz;
+                if (vn < 0) {
+                  const imp = -1.48 * vn * 0.5;
+                  a.vel.x -= imp * nx; a.vel.y -= imp * ny; a.vel.z -= imp * nz;
+                  b.vel.x += imp * nx; b.vel.y += imp * ny; b.vel.z += imp * nz;
+                  if (shuffling && -vn > 1.6 && Math.random() < 0.08) {
+                    this.sound.playBallTap(Math.min(1, -vn / 4.5));
+                  }
+                }
+              }
+            }
+          }
+
+          // 边界墙、地板与左前出球竖井隔离
+          for (let i = 0; i < pitBalls.length; i++) {
+            const b = pitBalls[i];
+            if (b.pos.y < floorY) {
+              b.pos.y = floorY;
+              if (b.vel.y < 0) b.vel.y *= -0.32;
+              if (!shuffling) { b.vel.x *= 0.9; b.vel.z *= 0.9; }
+            }
+            if (b.pos.x < minX) { b.pos.x = minX; if (b.vel.x < 0) b.vel.x *= -0.45; }
+            if (b.pos.x > maxX) { b.pos.x = maxX; if (b.vel.x > 0) b.vel.x *= -0.45; }
+            if (b.pos.z < minZ) { b.pos.z = minZ; if (b.vel.z < 0) b.vel.z *= -0.45; }
+            if (b.pos.z > maxZ) { b.pos.z = maxZ; if (b.vel.z > 0) b.vel.z *= -0.45; }
+
+            // 隔离左前出球竖井 (x < CHUTE_WALL_X && z > CHUTE_WALL_Z)
+            const guardX = CHUTE_WALL_X + BALL_RADIUS + 0.025;
+            const guardZ = CHUTE_WALL_Z - BALL_RADIUS - 0.025;
+            if (b.pos.x < guardX && b.pos.z > guardZ) {
+              const pushX = guardX - b.pos.x;
+              const pushZ = b.pos.z - guardZ;
+              if (pushX < pushZ) {
+                b.pos.x = guardX;
+                if (b.vel.x < 0) b.vel.x *= -0.45;
+              } else {
+                b.pos.z = guardZ;
+                if (b.vel.z > 0) b.vel.z *= -0.45;
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < pitBalls.length; i++) {
+          const b = pitBalls[i];
+          b.mesh.position.copy(b.pos);
+          const spdSq = b.vel.x * b.vel.x + b.vel.z * b.vel.z;
+          if (spdSq > 0.002) {
+            b.mesh.rotation.x += b.vel.z * dt * 2.2;
+            b.mesh.rotation.z -= b.vel.x * dt * 2.2;
+          }
+        }
+      }
+
+      // =======================================================================
+      // 7. 抓娃娃状态机（摇篮洗球 → 移动瞄准 → 落爪合拢 → 抬起 → 投洞落球）
+      // =======================================================================
+      triggerAutoGrab(forcedNum = null, issueNum = null) {
+        if (this.phase !== 'idle') return false;
+        if (this.drawnBall) this.resetRound(false);
+
+        if (issueNum !== null && issueNum !== undefined && issueNum !== '' && !Number.isNaN(Number(issueNum))) {
+          this.issueNumber = Number(issueNum);
+          this.updateRangeLabels();
+        }
+        const hasForced = forcedNum !== null && forcedNum !== undefined && forcedNum !== '' && !Number.isNaN(Number(forcedNum));
+        this.pendingTargetNum = hasForced ? Number(forcedNum) : null;
+
+        this.voice.unlock();
+        this.sound.playButtonClunk();
+        this.grabBtnPress = 1;
+        this.userInteracted = false;
+
+        this.phase = 'shuffling';
+        this.phaseTimer = 0;
+        this.shuffleEnergy = 1.0;
+        this.clawLedMat.color.set(0xf59e0b);
+        const issueSpoken = String(this.issueNumber).split('').map(d => CN_DIGITS[d] || d).join('');
+        this.voice.speak(`第${issueSpoken}期，金钻零九，开始摇球抓奖！`, true);
+        this.updateScreen('搖籃洗球中', 'SHUFFLING...', '#fbbf24');
+        this.updateControlsUI();
+        this.emitPlatformEvent('started', { targetNumber: this.pendingTargetNum });
+        return true;
+      }
+
+      resetRound(advanceIssue = true) {
+        this.winSessionId++;
+        this.sound.stopServo();
+        this.voice.cancel();
+        document.getElementById('reveal-toast').classList.add('hidden');
+        if (advanceIssue && this.drawnBall) {
+          this.issueNumber++;
+        }
+        this.phase = 'idle';
+        this.phaseTimer = 0;
+        this.shuffleEnergy = 0;
+        this.cradleFloorGroup.rotation.set(0, 0, 0);
+        this.grabbedBall = null;
+        this.targetBall = null;
+        this.pendingTargetNum = null;
+        this.drawnBall = null;
+        this.targetProngAngle = 0.16;
+        this.clawLedMat.color.set(0xfbbf24);
+        this.clawX = 0;
+        this.clawZ = 0;
+        this.clawHubY = CLAW_TOP_HUB_Y;
+        this.flapAngle = 0;
+        this.layoutBallsInPit();
+        this.updateRangeLabels();
+        this.updatePickupLabel(null);
+        this.renderResultBox(null);
+        this.updateScreen('就緒 READY', `等待平台開獎 · ${this.issueNumber}`);
+        if (this.autoCamera) this.setCameraPreset('overview', true);
+        this.updateControlsUI();
+        this.emitPlatformEvent('reset');
+      }
+
+      updateStateMachine(dt) {
+        this.phaseTimer += dt;
+
+        // 3D 红色按钮下压回弹
+        if (this.grabBtnPress > 0) {
+          this.grabBtnPress = Math.max(0, this.grabBtnPress - dt * 5.0);
+        }
+        if (this.grabButtonMesh) {
+          this.grabButtonMesh.position.y = 0.965 - this.grabBtnPress * 0.028;
+        }
+
+        // 活动透明出球挡板弹簧回位
+        if (this.dropFlapPivot) {
+          const targetFlap = (this.phase === 'chute' && this.phaseTimer > 0.28 && this.phaseTimer < 0.72) ? 0.85 : 0;
+          this.flapAngle += (targetFlap - this.flapAngle) * Math.min(1, dt * 10);
+          this.dropFlapPivot.rotation.x = -this.flapAngle;
+        }
+
+        if (this.phase === 'shuffling') {
+          this.shuffleEnergy = 1.0;
+          if (this.phaseTimer >= 1.75) {
+            const pool = this.balls.filter(b => b.state === 'pit');
+            const forced = this.pendingTargetNum !== null
+              ? pool.find(b => b.num === this.pendingTargetNum) || null
+              : null;
+            this.targetBall = forced || pool[Math.floor(Math.random() * pool.length)];
+            this.pendingTargetNum = null;
+
+            this.aimX = Math.max(CLAW_MIN_X, Math.min(CLAW_MAX_X, this.targetBall.pos.x));
+            this.aimZ = Math.max(CLAW_MIN_Z, Math.min(CLAW_MAX_Z, this.targetBall.pos.z));
+            this.phase = 'moving';
+            this.phaseTimer = 0;
+            this.sound.startServo();
+            this.clawLedMat.color.set(0xfde047);
+            this.updateScreen('鎖定目標中', 'AIMING...', '#fde047');
+            if (this.autoCamera) this.setCameraPreset('chamber', false);
+          }
+        } else if (this.phase === 'moving') {
+          const dx = this.aimX - this.clawX;
+          const dz = this.aimZ - this.clawZ;
+          const dist = Math.hypot(dx, dz);
+          const spd = 1.55;
+          if (dist > 0.015) {
+            const step = Math.min(dist, spd * dt);
+            this.clawX += (dx / dist) * step;
+            this.clawZ += (dz / dist) * step;
+            this.sound.updateServo(0.65);
+            this.joystickPivot.rotation.z = -(dx / dist) * 0.28;
+            this.joystickPivot.rotation.x = (dz / dist) * 0.28;
+          } else {
+            this.clawX = this.aimX;
+            this.clawZ = this.aimZ;
+            this.sound.updateServo(0.35);
+            this.joystickPivot.rotation.set(0, 0, 0);
+            this.targetProngAngle = 0.56; // 充分张开三爪准备下压
+            this.clawLedMat.color.set(0xf87171);
+            this.grabHubY = (this.targetBall ? this.targetBall.pos.y : CHAMBER_FLOOR_Y + BALL_RADIUS) + CLAW_BALL_OFFSET_Y;
+            this.phase = 'descending';
+            this.phaseTimer = 0;
+            this.updateScreen('機械爪下降', 'GRABBING...', '#fca5a5');
+          }
+        } else if (this.phase === 'descending') {
+          this.clawHubY -= 1.25 * dt;
+          this.sound.updateServo(0.8);
+          if (this.clawHubY <= this.grabHubY) {
+            this.clawHubY = this.grabHubY;
+            this.sound.stopServo();
+            this.sound.playClawLatch();
+            this.phase = 'closing';
+            this.phaseTimer = 0;
+
+            const picked = this.targetBall && this.targetBall.state === 'pit' ? this.targetBall : null;
+            if (picked) {
+              picked.state = 'grabbed';
+              picked.vel.set(0, 0, 0);
+              this.grabbedBall = picked;
+              this.targetProngAngle = 0.08; // 三根橡胶爪尖精准抱紧球赤道下方
+              this.clawLedMat.color.set(0x34d399);
+              this.updateScreen('合爪夾緊!', 'LOCKED', '#6ee7b7');
+              this.emitPlatformEvent('grabbed', { number: picked.info.num, formatted: picked.info.str });
+            } else {
+              this.targetProngAngle = -0.10;
+            }
+          }
+        } else if (this.phase === 'closing') {
+          if (this.phaseTimer >= 0.48) {
+            this.phase = 'lifting';
+            this.phaseTimer = 0;
+            this.sound.startServo();
+            this.updateScreen('穩定提起中', 'LIFTING...', '#6ee7b7');
+          }
+        } else if (this.phase === 'lifting') {
+          this.clawHubY += 1.05 * dt;
+          this.sound.updateServo(0.75);
+          if (this.clawHubY >= CLAW_TOP_HUB_Y) {
+            this.clawHubY = CLAW_TOP_HUB_Y;
+            this.phase = 'returning';
+            this.phaseTimer = 0;
+            this.updateScreen('移送出球口', 'DELIVERING...', '#5eead4');
+          }
+        } else if (this.phase === 'returning') {
+          const dx = DROP_X - this.clawX;
+          const dz = DROP_Z - this.clawZ;
+          const dist = Math.hypot(dx, dz);
+          const spd = 1.45;
+          if (dist > 0.015) {
+            const step = Math.min(dist, spd * dt);
+            this.clawX += (dx / dist) * step;
+            this.clawZ += (dz / dist) * step;
+            this.clawSwingX = Math.sin(this.elapsed * 7.5) * 0.045;
+            this.clawSwingZ = Math.cos(this.elapsed * 6.8) * 0.045;
+            this.sound.updateServo(0.55);
+          } else {
+            this.clawX = DROP_X;
+            this.clawZ = DROP_Z;
+            this.clawSwingX = 0;
+            this.clawSwingZ = 0;
+            this.sound.stopServo();
+            this.phase = 'dropping';
+            this.phaseTimer = 0;
+            this.targetProngAngle = 0.56;
+            this.clawLedMat.color.set(0xfbbf24);
+            this.updateScreen('釋放開獎球', 'DROPPING...', '#fde047');
+            if (this.autoCamera) this.setCameraPreset('pickup', false);
+          }
+        } else if (this.phase === 'dropping') {
+          if (this.phaseTimer >= 0.28) {
+            if (this.grabbedBall) {
+              this.grabbedBall.state = 'falling';
+              this.grabbedBall.progress = 0;
+              this.drawnBall = this.grabbedBall;
+              this.grabbedBall = null;
+              this.sound.playDropChute();
+            }
+            this.phase = 'chute';
+            this.phaseTimer = 0;
+          }
+        } else if (this.phase === 'chute') {
+          const ball = this.drawnBall;
+          if (ball) {
+            const t = Math.min(1, this.phaseTimer / 0.85);
+            const dropStartY = CLAW_TOP_HUB_Y - CLAW_BALL_OFFSET_Y;
+            if (t < 0.42) {
+              // 竖直落入左侧出球竖井
+              const p = t / 0.42;
+              ball.mesh.position.set(DROP_X, dropStartY - p * p * (dropStartY - 0.50), DROP_Z);
+            } else if (t < 0.82) {
+              // 向前穿过活动透明挡板滑出至丝绒取球托盘
+              const p = (t - 0.42) / 0.40;
+              const ease = 1 - Math.pow(1 - p, 2);
+              const y = 0.50 - ease * (0.50 - PICKUP_TRAY_POS.y);
+              const z = DROP_Z + ease * (PICKUP_TRAY_POS.z - DROP_Z);
+              ball.mesh.position.set(DROP_X, y, z);
+              ball.mesh.rotation.x += dt * 7.5;
+            } else {
+              // 轻微回弹并摆正纯白数字面朝镜头
+              const p = (t - 0.82) / 0.18;
+              const bounce = Math.sin(p * Math.PI) * 0.065;
+              ball.mesh.position.set(PICKUP_TRAY_POS.x, PICKUP_TRAY_POS.y + bounce, PICKUP_TRAY_POS.z);
+              ball.mesh.quaternion.slerp(new THREE.Quaternion(), dt * 16);
+            }
+
+            if (t >= 1) {
+              ball.state = 'tray';
+              ball.mesh.position.copy(PICKUP_TRAY_POS);
+              ball.mesh.quaternion.identity();
+              this.onBallWon(ball);
+            }
+          }
+        }
+      }
+
+      updateClawVisuals(dt) {
+        this.gantryBridge.position.z = this.clawZ;
+        this.trolley.position.set(this.clawX, RAIL_Y, this.clawZ);
+
+        // 伸缩钢丝绳
+        const cableLen = Math.max(0.08, RAIL_Y - this.clawHubY - 0.05);
+        this.cableMesh.scale.set(1, cableLen, 1);
+        this.cableMesh.position.set(this.clawX, this.clawHubY + 0.05 + cableLen * 0.5, this.clawZ);
+
+        // 机械爪主体位置与轻微摆动
+        this.clawRoot.position.set(this.clawX, this.clawHubY, this.clawZ);
+        this.clawRoot.rotation.z += (this.clawSwingX - this.clawRoot.rotation.z) * Math.min(1, dt * 8);
+        this.clawRoot.rotation.x += (this.clawSwingZ - this.clawRoot.rotation.x) * Math.min(1, dt * 8);
+
+        // 爪指开合平滑插值
+        this.prongAngle += (this.targetProngAngle - this.prongAngle) * Math.min(1, dt * 11);
+        this.clawProngs.forEach(p => { p.rotation.z = this.prongAngle; });
+
+        // 同步被抓紧号码球位置
+        if (this.grabbedBall) {
+          const offset = new THREE.Vector3(0, -CLAW_BALL_OFFSET_Y, 0).applyEuler(this.clawRoot.rotation);
+          this.grabbedBall.mesh.position.copy(this.clawRoot.position).add(offset);
+          this.grabbedBall.mesh.quaternion.slerp(new THREE.Quaternion(), dt * 5);
+        }
+
+        // 底盘瞄准光环显示控制
+        const showRing = this.phase === 'moving' || this.phase === 'descending';
+        this.targetRing.position.set(this.clawX, CHAMBER_FLOOR_Y + 0.016, this.clawZ);
+        this.targetRing.material.opacity += ((showRing ? 0.72 : 0.0) - this.targetRing.material.opacity) * Math.min(1, dt * 8);
+        this.targetRing.rotation.z = this.elapsed * 1.4;
+      }
+
+      onBallWon(ball) {
+        this.phase = 'won';
+        this.phaseTimer = 0;
+        this.targetProngAngle = 0.18;
+        this.sound.playWinFanfare();
+        this.spawnConfetti();
+        this.updatePickupLabel(ball.info);
+        this.renderResultBox(ball.info);
+        this.showRevealToast(ball.info);
+        this.updateScreen(`開出 ${ball.info.str}`, '恭喜抓獎成功！', '#fde047');
+        this.saveHistory(ball.info);
+        this.emitPlatformEvent('completed', {
+          number: ball.info.num,
+          formatted: ball.info.str
+        });
+
+        const spokenNum = numberToChinese(ball.info.num);
+        this.voice.speak(`恭喜抓奖成功！本期开出号码：${spokenNum}号！`, true);
+        this.updateControlsUI();
+
+        const session = this.winSessionId;
+        setTimeout(() => {
+          if (session !== this.winSessionId) return;
+          if (this.autoCamera) this.setCameraPreset('overview', true);
+          // 保持已开奖展示结果，将状态切回 idle 以便平台随时触发下一期
+          this.phase = 'idle';
+          this.updateControlsUI();
+        }, 2800);
+      }
+
+      spawnConfetti() {
+        const colors = [0xf5d477, 0xd9b252, 0x34d399, 0xef4444, 0xffffff];
+        const geo = new THREE.BoxGeometry(0.055, 0.014, 0.055);
+        for (let i = 0; i < 72; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1 });
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(PICKUP_TRAY_POS.x + (Math.random() - 0.5) * 0.45, PICKUP_TRAY_POS.y + 0.35, PICKUP_TRAY_POS.z);
+          const vel = new THREE.Vector3(
+            (Math.random() - 0.5) * 2.8,
+            2.4 + Math.random() * 2.6,
+            (Math.random() - 0.3) * 2.2
+          );
+          this.scene.add(m);
+          this.confetti.push({ mesh: m, vel, life: 1.0, decay: 0.42 + Math.random() * 0.38 });
+        }
+      }
+
+      updateConfetti(dt) {
+        for (let i = this.confetti.length - 1; i >= 0; i--) {
+          const p = this.confetti[i];
+          p.vel.y -= 5.8 * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.rotation.x += dt * 7;
+          p.mesh.rotation.y += dt * 5;
+          p.life -= p.decay * dt;
+          p.mesh.material.opacity = Math.max(0, p.life);
+          if (p.life <= 0) {
+            this.scene.remove(p.mesh);
+            p.mesh.material.dispose();
+            this.confetti.splice(i, 1);
+          }
+        }
+      }
+
+      // =======================================================================
+      // 8. HUD 渲染与历史记录
+      // =======================================================================
+      renderResultBox(info) {
+        const box = document.getElementById('result-box');
+        if (!box) return;
+        if (info) {
+          box.className = 'white-num-box w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl anim-pop';
+          box.style.borderColor = info.hex;
+          box.innerHTML = `<span>${info.str}</span>`;
+        } else {
+          box.className = 'white-num-box empty w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl';
+          box.style.borderColor = '';
+          box.innerHTML = `<span>?</span>`;
+        }
+      }
+
+      showRevealToast(info) {
+        const el = document.getElementById('reveal-toast');
+        const card = document.getElementById('reveal-toast-card');
+        const numEl = document.getElementById('reveal-toast-num');
+        const subEl = document.getElementById('reveal-toast-sub');
+
+        numEl.textContent = info.str;
+        numEl.style.borderColor = info.hex;
+        card.style.borderColor = '#d9b252';
+        subEl.textContent = `金鑽零九 · 第 ${this.issueNumber} 期`;
+
+        el.classList.remove('hidden', 'anim-reveal-toast');
+        void el.offsetWidth;
+        el.classList.add('anim-reveal-toast');
+      }
+
+      saveHistory(info) {
+        this.history.unshift({
+          issue: this.issueNumber,
+          time: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+          range: this.getRangeLabel(),
+          info
+        });
+        this.renderHistory();
+      }
+
+      renderHistory() {
+        const list = document.getElementById('history-list');
+        const dot = document.getElementById('history-dot');
+        const clearBtn = document.getElementById('btn-clear-history');
+        const has = this.history.length > 0;
+        dot.classList.toggle('hidden', !has);
+        clearBtn.classList.toggle('hidden', !has);
+
+        if (!has) {
+          list.innerHTML = `<div class="text-center py-14 text-slate-400 text-xs leading-relaxed">暂无开奖记录<br/>等待平台触发开奖后自动收录</div>`;
+          return;
+        }
+
+        list.innerHTML = this.history.map(item => `
+          <div class="rounded-xl bg-white/[0.04] border border-[#d9b252]/20 p-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-[#f7e19c]">第 ${item.issue} 期</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${item.range} · ${item.time}</div>
+            </div>
+            <div class="white-num-box w-10 h-10 text-lg shrink-0" style="border-width:2.5px;border-radius:0.55rem;border-color:${item.info.hex};">
+              <span>${item.info.str}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      updateControlsUI() {
+        const busy = this.phase !== 'idle';
+        const btnAuto = document.getElementById('btn-auto-grab');
+        const btnReset = document.getElementById('btn-reset');
+        if (btnAuto) btnAuto.disabled = busy;
+        if (btnReset) btnReset.disabled = busy;
+      }
+
+      setCameraPreset(key, updatePills = true) {
+        const p = CAMERA_PRESETS[key];
+        if (!p) return;
+        this.camLerp = { pos: p.pos.clone(), target: p.target.clone() };
+        this.userInteracted = false;
+        if (updatePills) {
+          document.querySelectorAll('.cam-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.cam === key);
+          });
+        }
+      }
+
+      // =======================================================================
+      // 9. 平台接入 API（postMessage / JS 对象 / URL 参数）
+      // =======================================================================
+      emitPlatformEvent(event, payload = {}) {
+        const msg = {
+          source: 'GD09_CLAW',
+          event,
+          issue: this.issueNumber,
+          range: this.getRangeLabel(),
+          timestamp: Date.now(),
+          ...payload
+        };
+        try {
+          window.dispatchEvent(new CustomEvent('gd09:event', { detail: msg }));
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(msg, '*');
+          }
+        } catch (e) {}
+      }
+
+      exposePlatformAPI() {
+        window.GoldDiamond09 = {
+          draw: (number = null, issue = null) => this.triggerAutoGrab(number, issue),
+          reset: (nextIssue = null) => {
+            if (nextIssue !== null && nextIssue !== undefined && nextIssue !== '' && !Number.isNaN(Number(nextIssue))) {
+              this.issueNumber = Number(nextIssue);
+              this.resetRound(false);
+            } else {
+              this.resetRound(true);
+            }
+          },
+          setConfig: (opts = {}) => {
+            if (typeof opts.includeZero === 'boolean' && opts.includeZero !== this.includeZero) {
+              this.includeZero = opts.includeZero;
+              this.buildBalls();
+            }
+            if (typeof opts.allowClickDraw === 'boolean') {
+              this.allowClickDraw = opts.allowClickDraw;
+            }
+            if (opts.issue !== undefined && opts.issue !== null && opts.issue !== '' && !Number.isNaN(Number(opts.issue))) {
+              this.issueNumber = Number(opts.issue);
+            }
+            if (typeof opts.voice === 'boolean') {
+              this.voice.setEnabled(opts.voice);
+              document.getElementById('btn-voice')?.classList.toggle('active-gold', opts.voice);
+              document.getElementById('icon-voice-on')?.classList.toggle('hidden', !opts.voice);
+              document.getElementById('icon-voice-off')?.classList.toggle('hidden', opts.voice);
+            }
+            if (typeof opts.sound === 'boolean') {
+              this.sound.setEnabled(opts.sound);
+              document.getElementById('icon-sound-on')?.classList.toggle('hidden', !opts.sound);
+              document.getElementById('icon-sound-off')?.classList.toggle('hidden', opts.sound);
+            }
+            this.updateRangeLabels();
+            if (this.phase === 'idle' && !this.drawnBall) {
+              this.updateScreen('就緒 READY', `等待平台開獎 · ${this.issueNumber}`);
+            }
+            this.emitPlatformEvent('config_updated');
+          },
+          getState: () => ({
+            phase: this.phase,
+            issue: this.issueNumber,
+            includeZero: this.includeZero,
+            range: this.getRangeLabel(),
+            result: this.drawnBall ? this.drawnBall.info.num : null,
+            formatted: this.drawnBall ? this.drawnBall.info.str : null,
+            history: this.history.map(h => ({
+              issue: h.issue,
+              time: h.time,
+              range: h.range,
+              number: h.info.num,
+              formatted: h.info.str
+            }))
+          })
+        };
+        this.emitPlatformEvent('ready');
+      }
+
+      applyUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const opts = {};
+        if (params.has('issue')) opts.issue = Number(params.get('issue'));
+        if (params.get('range') === '01-09') opts.includeZero = false;
+        if (params.get('range') === '00-09') opts.includeZero = true;
+        if (params.has('sound')) opts.sound = params.get('sound') !== '0' && params.get('sound') !== 'false';
+        if (params.has('voice')) opts.voice = params.get('voice') !== '0' && params.get('voice') !== 'false';
+        if (params.get('lock') === '1') opts.allowClickDraw = false;
+        if (Object.keys(opts).length > 0 && window.GoldDiamond09) {
+          window.GoldDiamond09.setConfig(opts);
+        }
+        if (params.has('auto')) {
+          const val = params.get('auto');
+          const num = val === '' || val === 'random' ? null : Number(val);
+          setTimeout(() => this.triggerAutoGrab(Number.isNaN(num) ? null : num), 700);
+        }
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => {
+          const w = window.innerWidth, h = window.innerHeight;
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h);
+        });
+
+        // 支持直接点击机台前右方的 3D 红色发光按钮触发开奖
+        this.renderer.domElement.addEventListener('pointerdown', (e) => {
+          if (!this.allowClickDraw || this.phase !== 'idle') return;
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const hits = this.raycaster.intersectObject(this.grabButtonMesh, false);
+          if (hits.length > 0) {
+            this.triggerAutoGrab();
+          }
+        });
+
+        // 接收宿主平台 postMessage 开奖指令
+        window.addEventListener('message', (e) => {
+          const data = e.data;
+          if (!data || typeof data !== 'object' || !window.GoldDiamond09) return;
+          if (data.type === 'GD09_DRAW') {
+            window.GoldDiamond09.draw(data.number ?? null, data.issue ?? null);
+          } else if (data.type === 'GD09_RESET') {
+            window.GoldDiamond09.reset(data.issue ?? null);
+          } else if (data.type === 'GD09_CONFIG') {
+            window.GoldDiamond09.setConfig(data);
+          } else if (data.type === 'GD09_GET_STATE') {
+            this.emitPlatformEvent('state', window.GoldDiamond09.getState());
+          }
+        });
+
+        // 顶部语音开关
+        const voiceBtn = document.getElementById('btn-voice');
+        document.getElementById('voice-name-label').textContent = this.voice.getVoiceDisplayName();
+        if (!this.voice.supported) voiceBtn.classList.remove('active-gold');
+        voiceBtn.addEventListener('click', () => {
+          if (!this.voice.supported) return;
+          const next = !this.voice.enabled;
+          this.voice.setEnabled(next);
+          voiceBtn.classList.toggle('active-gold', next);
+          document.getElementById('icon-voice-on').classList.toggle('hidden', !next);
+          document.getElementById('icon-voice-off').classList.toggle('hidden', next);
+          if (next) { this.voice.unlock(); this.sound.playUI(); }
+        });
+        document.getElementById('btn-test-voice').addEventListener('click', () => {
+          this.voice.speak('欢迎来到金钻零九，祝您好运连连，一抓就中！', true);
+        });
+
+        // 顶部音效与自动运镜开关
+        document.getElementById('btn-sound').addEventListener('click', () => {
+          const next = !this.sound.enabled;
+          this.sound.setEnabled(next);
+          document.getElementById('icon-sound-on').classList.toggle('hidden', !next);
+          document.getElementById('icon-sound-off').classList.toggle('hidden', next);
+          if (next) this.sound.playUI();
+        });
+        document.getElementById('btn-autocam').addEventListener('click', (e) => {
+          this.sound.playUI();
+          this.autoCamera = !this.autoCamera;
+          e.currentTarget.classList.toggle('active-gold', this.autoCamera);
+        });
+
+        // 历史记录抽屉
+        const drawer = document.getElementById('history-drawer');
+        const backdrop = document.getElementById('history-backdrop');
+        const toggleDrawer = (open) => {
+          drawer.classList.toggle('open', open);
+          backdrop.classList.toggle('hidden', !open);
+        };
+        document.getElementById('btn-history').addEventListener('click', () => {
+          this.sound.playUI();
+          toggleDrawer(true);
+        });
+        document.getElementById('btn-close-history').addEventListener('click', () => toggleDrawer(false));
+        backdrop.addEventListener('click', () => toggleDrawer(false));
+        document.getElementById('btn-clear-history').addEventListener('click', () => {
+          this.sound.playUI();
+          this.history = [];
+          this.renderHistory();
+        });
+
+        // 号码球范围切换（00～09 / 01～09）
+        document.getElementById('range-00-09').addEventListener('click', () => {
+          if (this.phase !== 'idle' || this.includeZero) return;
+          this.sound.playUI();
+          this.includeZero = true;
+          this.buildBalls();
+          this.resetRound(false);
+        });
+        document.getElementById('range-01-09').addEventListener('click', () => {
+          if (this.phase !== 'idle' || !this.includeZero) return;
+          this.sound.playUI();
+          this.includeZero = false;
+          this.buildBalls();
+          this.resetRound(false);
+        });
+
+        // 右侧机位预设
+        document.querySelectorAll('.cam-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.sound.playUI();
+            this.setCameraPreset(btn.dataset.cam, true);
+          });
+        });
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+
+        const dt = Math.min(this.clock.getDelta(), 0.033);
+        this.elapsed += dt;
+
+        // 顶部跑马灯金灯珠微光追逐
+        const chase = Math.floor(this.elapsed * 8) % this.marqueeBulbs.length;
+        this.marqueeBulbs.forEach((mat, i) => {
+          const lit = this.phase !== 'idle' ? ((i === chase || i === (chase + 6) % 12) ? 0xfff7d1 : 0x7c5a18) : (Math.sin(this.elapsed * 2.4 + i * 0.5) > 0 ? 0xfae199 : 0xaa7f27);
+          mat.color.setHex(lit);
+        });
+
+        this.updateStateMachine(dt);
+        this.updatePitPhysics(dt);
+        this.updateClawVisuals(dt);
+        this.updateConfetti(dt);
+
+        // 桌面八面切面金钻微旋光泽动画
+        this.diamondMeshes.forEach((d, idx) => {
+          d.rotation.y = this.elapsed * (0.35 + idx * 0.14) + idx * 1.1;
+        });
+
+        if (this.camLerp) {
+          this.camera.position.lerp(this.camLerp.pos, Math.min(1, dt * 4.0));
+          this.controls.target.lerp(this.camLerp.target, Math.min(1, dt * 4.0));
+          if (this.camera.position.distanceTo(this.camLerp.pos) < 0.025) this.camLerp = null;
+        } else if (this.autoCamera && !this.userInteracted && this.phase === 'idle' && !this.drawnBall) {
+          const sway = 0.45 + Math.sin(this.elapsed * 0.22) * 0.28;
+          this.camera.position.x += (sway - this.camera.position.x) * dt * 0.5;
+        }
+
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        new GoldDiamond09App();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('preloader').classList.add('fade-out');
+        document.getElementById('error-message').textContent = err.message || '初始化 3D 场景时发生错误。';
+        document.getElementById('error-overlay').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
