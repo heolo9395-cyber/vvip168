@@ -2219,8 +2219,19 @@
         window.bingoApp = new BingoApp();
         window.parent.postMessage({ type: 'bingo3dReady' }, '*');
         window.addEventListener('message', event => {
-          if (event.source !== window.parent || event.data?.type !== 'bingo3dDraw') return;
+          if (event.source !== window.parent) return;
+          if (event.data?.type === 'bingo3dStop') {
+            window.bingoApp.voice?.stop?.();
+            window.bingoApp.autoDraw = false;
+            window.bingoApp.externalQueue = null;
+            return;
+          }
+          if (event.data?.type !== 'bingo3dDraw') return;
           window.bingoApp.playExternalDraw(event.data.issue, event.data.numbers, event.data.force === true);
+        });
+        window.addEventListener('pagehide', () => {
+          window.bingoApp?.voice?.stop?.();
+          window.bingoApp.autoDraw = false;
         });
       } catch (err) {
         console.error('初始化失敗:', err);
