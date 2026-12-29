@@ -1,0 +1,3440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SUGAR BONANZA 1000 · 糖果消除</title>
+  <style>
+    /* =====================================================================
+     * 1. 全局变量与重置（100dvh 居中全景沉浸布局，无滚动条）
+     * ===================================================================== */
+    :root {
+      --bg-day-top: #7cd4ff;
+      --bg-day-mid: #ffd4f0;
+      --bg-day-bot: #ffe7c2;
+      --gold: #ffd447;
+      --gold-deep: #d98200;
+      --berry: #5a004e;
+      --glass-bg: rgba(255, 245, 252, 0.78);
+      --hud-bg: rgba(20, 12, 28, 0.78);
+      --font-round: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "PingFang SC", "Microsoft YaHei", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-round);
+      background: linear-gradient(180deg, #5ec9ff 0%, #c6ecff 32%, #ffd7f2 62%, #ffc0d9 100%);
+      color: #fff;
+    }
+
+    /* 背景切换动画（普通模式日间糖果乐园 ↔ 免费旋转紫粉极光夜幕） */
+    body.free-spin-mode #bg-day { opacity: 0; }
+    body.free-spin-mode #bg-night { opacity: 1; }
+
+    /* =====================================================================
+     * 2. 全屏梦幻糖果背景层（CSS + Canvas 粒子）
+     * ===================================================================== */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    #bg-day {
+      opacity: 1;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 26%),
+        radial-gradient(circle at 82% 14%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 22%),
+        linear-gradient(180deg, #4db8ff 0%, #a8e4ff 32%, #ffd1ec 58%, #f8a5c2 80%, #c46a47 100%);
+    }
+
+    #bg-night {
+      opacity: 0;
+      background:
+        radial-gradient(ellipse at 25% 22%, rgba(255, 94, 219, 0.45) 0%, transparent 50%),
+        radial-gradient(ellipse at 78% 18%, rgba(108, 92, 255, 0.45) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 80%, rgba(255, 168, 76, 0.25) 0%, transparent 45%),
+        linear-gradient(180deg, #16093a 0%, #31105e 38%, #591678 68%, #260b3d 100%);
+    }
+
+    /* 糖果山丘与冰淇淋前景剪影（纯 CSS 多层绘制） */
+    .candy-hill {
+      position: fixed;
+      bottom: -8vh;
+      border-radius: 50% 50% 0 0;
+      pointer-events: none;
+      z-index: 1;
+      transition: filter 0.9s ease;
+    }
+    body.free-spin-mode .candy-hill {
+      filter: brightness(0.62) hue-rotate(-14deg) saturate(1.25);
+    }
+    .hill-1 {
+      left: -12vw;
+      width: 58vw;
+      height: 36vh;
+      background: radial-gradient(circle at 40% 20%, #ffdfee 0%, #ff9ec9 45%, #d95d94 100%);
+      box-shadow: inset 0 12px 24px rgba(255, 255, 255, 0.65);
+    }
+    .hill-2 {
+      right: -14vw;
+      width: 62vw;
+      height: 38vh;
+      background: radial-gradient(circle at 55% 18%, #fff1f7 0%, #ffb1d5 42%, #e06d9f 100%);
+      box-shadow: inset 0 12px 24px rgba(255, 255, 255, 0.6);
+    }
+    .hill-3 {
+      left: 18vw;
+      width: 68vw;
+      height: 26vh;
+      bottom: -10vh;
+      background: radial-gradient(circle at 50% 15%, #ffd9a8 0%, #e6935a 55%, #a8562b 100%);
+      box-shadow: inset 0 10px 20px rgba(255, 232, 198, 0.55);
+    }
+
+    /* 漂浮糖云 */
+    .cloud {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 999px;
+      filter: blur(1px);
+      pointer-events: none;
+      z-index: 1;
+      animation: floatCloud linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .cloud-a { width: 150px; height: 42px; top: 9%; left: -180px; animation-duration: 38s; }
+    .cloud-a::before { width: 64px; height: 64px; top: -32px; left: 24px; }
+    .cloud-a::after { width: 52px; height: 52px; top: -22px; left: 74px; }
+    .cloud-b { width: 190px; height: 52px; top: 20%; left: -240px; animation-duration: 50s; animation-delay: -18s; opacity: 0.65; }
+    .cloud-b::before { width: 78px; height: 78px; top: -38px; left: 30px; }
+    .cloud-b::after { width: 60px; height: 60px; top: -26px; left: 96px; }
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 320px)); }
+    }
+
+    /* 巨型旋转棒棒糖装饰 */
+    .bg-lollipop {
+      position: fixed;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, #ff5fa2 0deg 30deg, #fff5fb 30deg 60deg);
+      box-shadow: 0 0 32px rgba(255, 110, 180, 0.55), inset 0 0 18px rgba(255, 255, 255, 0.7);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.85;
+      animation: slowSpin 26s linear infinite;
+    }
+    .bg-lollipop::after {
+      content: "";
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.6), transparent 55%);
+    }
+    .lp-left { width: 110px; height: 110px; bottom: 18%; left: 3%; }
+    .lp-right { width: 96px; height: 96px; bottom: 26%; right: 4%; background: repeating-conic-gradient(from 0deg, #ffbe3b 0deg 30deg, #ff477e 30deg 60deg); animation-direction: reverse; }
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 背景星尘糖屑粒子画布 */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* =====================================================================
+     * 3. 主应用容器（自适应桌面宽屏 & 手机竖屏）
+     * ===================================================================== */
+    /* 主应用容器：所有屏幕尺寸均严格保持居中竖屏堆叠布局 */
+    #app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      overflow: hidden;
+      padding: 0 6px;
+    }
+
+    /* 顶部 3D Logo 区 */
+    header.logo-bar {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 8px 3px;
+      min-height: 82px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    header.logo-bar > .hud-stats { margin-left: 0; width: min(100%, 360px); justify-content: center; }
+    .logo-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 2px 10px;
+      filter: drop-shadow(0 5px 0 #4d0044) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+      overflow: hidden;
+      border-radius: 16px;
+    }
+    .logo-text {
+      font-weight: 900;
+      font-size: clamp(22px, 6.2vw, 38px);
+      letter-spacing: 0.5px;
+      line-height: 1.02;
+      -webkit-text-stroke: 2.2px #58004c;
+      paint-order: stroke fill;
+      position: relative;
+    }
+    .logo-sugar {
+      background: linear-gradient(180deg, #fff6a1 0%, #ffcf33 28%, #ff47a3 68%, #9b4dff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo-bonanza {
+      background: linear-gradient(180deg, #fffbd1 0%, #ffd026 36%, #ff6a00 78%, #d62828 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo-1000 {
+      background: linear-gradient(180deg, #fff099 0%, #ffaa00 45%, #ff2a2a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: clamp(24px, 6.8vw, 42px);
+    }
+    /* Logo 斜向扫光动画 */
+    .logo-wrap::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -60%;
+      width: 38%;
+      height: 140%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      animation: logoShine 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes logoShine {
+      0%, 62% { left: -60%; }
+      85%, 100% { left: 130%; }
+    }
+
+    /* 中间核心舞台：始终从上到下垂直排列（绝不放到左右两侧） */
+    main.stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      padding: 2px 4px 6px;
+    }
+
+    .board-zone {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .banner-zone {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 购买功能按钮行（直接位于盘面正下方） */
+    .feature-row {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .buy-group {
+      flex: 1.55;
+      display: flex;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2.5px solid #ffe066;
+      box-shadow:
+        0 0 0 2px #7a1c64,
+        0 6px 14px rgba(0, 0, 0, 0.32),
+        inset 0 2px 4px rgba(255, 255, 255, 0.55);
+    }
+    .buy-group .feat-btn {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .buy-group .btn-buy-fs {
+      border-right: 1.5px solid rgba(255, 232, 140, 0.72);
+    }
+    .feature-row > .btn-double {
+      flex: 1;
+    }
+
+    /* 旋转控制行（正居中，紧随功能按钮下方） */
+    .spin-row {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 0 4px;
+    }
+    .lp-left, .lp-right { width: 96px; height: 96px; }
+
+    /* =====================================================================
+     * 4. 6×5 拐杖糖边框转轴盘面
+     * ===================================================================== */
+    .board-frame {
+      position: relative;
+      padding: 7px;
+      border-radius: 20px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #fff9f0 0px,
+        #fff9f0 10px,
+        #ff6b35 10px,
+        #ff6b35 20px,
+        #ffd447 20px,
+        #ffd447 30px
+      );
+      box-shadow:
+        0 0 0 3px #ffd966,
+        0 0 0 6px #7d0063,
+        0 14px 32px rgba(45, 0, 50, 0.45),
+        inset 0 2px 6px rgba(255, 255, 255, 0.85);
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 6 / 5;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+    /* 顶部融化白粉糖霜装饰 */
+    .board-frame::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 8%;
+      right: 8%;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #ffe6f3 100%);
+      box-shadow: 0 3px 6px rgba(255, 110, 180, 0.35);
+      pointer-events: none;
+      z-index: 4;
+    }
+    @media (max-width: 919px) {
+      .board-frame {
+        width: 100%;
+        height: auto;
+        max-height: 100%;
+        padding: 6px;
+        border-radius: 18px;
+      }
+    }
+
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px); }
+      40% { transform: translate(4px, -2px); }
+      60% { transform: translate(-3px, -1px); }
+      80% { transform: translate(3px, 1px); }
+    }
+    .board-frame.shake {
+      animation: boardShake 0.28s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255, 250, 255, 0.86) 0%, rgba(246, 228, 252, 0.82) 100%);
+      box-shadow: inset 0 0 26px rgba(154, 72, 184, 0.28), inset 0 2px 8px rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .board-inner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 15px;
+      pointer-events: none;
+      box-shadow: inset 0 14px 18px -10px rgba(85, 16, 105, 0.32), inset 0 -14px 18px -10px rgba(85, 16, 105, 0.28);
+      z-index: 2;
+    }
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      image-rendering: auto;
+      backface-visibility: hidden;
+    }
+    #bigwin-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* =====================================================================
+     * 5. 动态赢分 / 状态横幅
+     * ===================================================================== */
+    .status-banner {
+      min-height: 30px;
+      padding: 4px 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(92, 18, 92, 0.82), rgba(50, 6, 56, 0.88));
+      border: 2px solid rgba(255, 218, 102, 0.85);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      font-size: clamp(13px, 2vw, 18px);
+      font-weight: 800;
+      color: #fff6c9;
+      text-align: center;
+      text-shadow: 0 2px 0 #4d0044;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      max-width: 100%;
+      white-space: nowrap;
+    }
+    .status-banner.win-pop {
+      transform: scale(1.08);
+      border-color: #fff066;
+      background: linear-gradient(180deg, #e6399b, #9c1470);
+    }
+    .fs-pill {
+      display: none;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffd447, #ff8800);
+      color: #4d0036;
+      font-size: 12px;
+      font-weight: 900;
+      text-shadow: none;
+    }
+    body.free-spin-mode .fs-pill { display: inline-block; }
+
+    /* =====================================================================
+     * 6. 左侧功能卡片（购买免费旋转 / 超级购买 / 双倍机会）
+     * ===================================================================== */
+    .feat-btn {
+      position: relative;
+      border: 2.5px solid #ffe066;
+      border-radius: 16px;
+      padding: 8px 6px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      box-shadow:
+        0 0 0 2px #7a1c64,
+        0 6px 14px rgba(0, 0, 0, 0.32),
+        inset 0 2px 4px rgba(255, 255, 255, 0.55);
+      transition: transform 0.14s ease, filter 0.18s ease, opacity 0.2s ease;
+    }
+    .feat-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); filter: brightness(1.06); }
+    .feat-btn:active:not(:disabled) { transform: scale(0.95); }
+    .feat-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.35); }
+
+    .btn-buy-fs {
+      background: linear-gradient(180deg, #ff5eb3 0%, #d81b84 52%, #a30b62 100%);
+    }
+    .btn-buy-super {
+      background: linear-gradient(180deg, #ffae52 0%, #ff5e62 52%, #c9245e 100%);
+    }
+    .btn-double {
+      background: linear-gradient(180deg, #7ef03a 0%, #24b81d 58%, #0f7a0d 100%);
+    }
+    .btn-double.active {
+      box-shadow:
+        0 0 0 2.5px #fff59d,
+        0 0 22px rgba(126, 255, 76, 0.85),
+        inset 0 2px 6px rgba(255, 255, 255, 0.75);
+    }
+
+    .feat-label {
+      font-size: clamp(10px, 1.5vw, 13px);
+      font-weight: 800;
+      text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.55);
+      line-height: 1.15;
+    }
+    .feat-super-tag {
+      font-size: clamp(13px, 2vw, 18px);
+      font-weight: 900;
+      color: #fff380;
+      -webkit-text-stroke: 1px #801000;
+      paint-order: stroke fill;
+      letter-spacing: 0.5px;
+    }
+    .feat-price {
+      font-size: clamp(13px, 2.2vw, 20px);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 0 rgba(60, 0, 40, 0.85);
+      margin-top: 2px;
+    }
+    .toggle-pill {
+      margin-top: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .toggle-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff5b5b;
+      box-shadow: 0 0 6px #ff5b5b;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .btn-double.active .toggle-dot {
+      background: #c8ff00;
+      box-shadow: 0 0 8px #c8ff00;
+    }
+
+    /* =====================================================================
+     * 7. 右侧旋转控制轮盘 & 紫色条纹连消数据卡片
+     * ===================================================================== */
+    .spin-cluster {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .bet-round-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      background: rgba(35, 20, 45, 0.72);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .bet-round-btn:hover:not(:disabled) { background: rgba(70, 32, 85, 0.88); transform: scale(1.06); }
+    .bet-round-btn:active:not(:disabled) { transform: scale(0.92); }
+    .bet-round-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .spin-btn-wrap {
+      position: relative;
+      width: clamp(82px, 14vw, 108px);
+      height: clamp(82px, 14vw, 108px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spin-ring-svg {
+      position: absolute;
+      inset: -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 16px);
+      pointer-events: none;
+      animation: slowSpin 18s linear infinite;
+    }
+    #spin-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle at 35% 28%, rgba(120, 95, 130, 0.85), rgba(32, 18, 42, 0.88));
+      box-shadow:
+        0 0 0 3px rgba(255, 212, 71, 0.55),
+        0 8px 20px rgba(0, 0, 0, 0.45),
+        inset 0 3px 10px rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+    }
+    #spin-btn:hover:not(:disabled) { transform: scale(1.06); filter: brightness(1.1); }
+    #spin-btn:active:not(:disabled) { transform: scale(0.92); }
+    #spin-btn.spinning svg.arrows { animation: spinFast 0.65s linear infinite; }
+    @keyframes spinFast {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 紫色斜纹连消/倍率实时卡片 */
+    .tumble-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 8px 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #b81ad6 0px,
+        #b81ad6 10px,
+        #a312c2 10px,
+        #a312c2 20px
+      );
+      border: 3px solid #ffe4f8;
+      box-shadow:
+        0 0 0 2.5px #d946ef,
+        0 8px 18px rgba(45, 0, 60, 0.42),
+        inset 0 2px 10px rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tumble-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff3a1;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.35);
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .tumble-list {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .tumble-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(58, 0, 74, 0.42);
+      border-radius: 8px;
+      padding: 2px 6px;
+      animation: rowPop 0.25s ease;
+    }
+    .tumble-row-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tumble-row img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+    @keyframes rowPop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tumble-empty {
+      margin: auto;
+      font-size: 12px;
+      color: rgba(255, 235, 255, 0.8);
+      text-align: center;
+      line-height: 1.35;
+    }
+    .tumble-mult-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffda44, #ff6b00);
+      color: #4a002b;
+      font-weight: 900;
+      font-size: 11px;
+      text-shadow: none;
+    }
+
+    /* =====================================================================
+     * 8. 底部半透明黑曜石 HUD 控制栏
+     * ===================================================================== */
+    footer.hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 8px calc(5px + env(safe-area-inset-bottom, 0px));
+      background: transparent;
+      border: 0;
+      z-index: 12;
+    }
+    .hud-icons {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 6px;
+      width: 100%;
+      max-width: 420px;
+      padding: 6px 9px;
+      border: 1px solid rgba(255, 228, 145, .25);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(51, 12, 62, .72), rgba(17, 8, 34, .72));
+      box-shadow: inset 0 1px rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.24);
+      backdrop-filter: blur(10px);
+    }
+    .hud-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.25); transform: scale(1.06); }
+    .hud-btn:active { transform: scale(0.92); }
+    .hud-btn.active { border-color: #ffd447; background: rgba(255, 212, 71, 0.28); color: #fff399; }
+    .hud-btn .badge-num {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      background: #ff477e;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: auto;
+      padding: 5px;
+      border: 1px solid rgba(255, 225, 138, .28);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(70, 15, 78, .82), rgba(18, 10, 38, .9));
+      box-shadow: inset 0 1px rgba(255,255,255,.16), 0 8px 24px rgba(0,0,0,.28), 0 0 18px rgba(255, 83, 174, .12);
+      font-size: clamp(13px, 2.2vw, 17px);
+      font-weight: 900;
+    }
+    .stat-item {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 2px 7px;
+      min-height: 38px;
+      padding: 5px 10px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 13px;
+      background: rgba(255,255,255,.07);
+    }
+    .stat-item:first-child {
+      min-width: 150px;
+      border-color: rgba(255, 215, 91, .38);
+      background: linear-gradient(135deg, rgba(255, 196, 71, .18), rgba(212, 34, 143, .18));
+      box-shadow: inset 0 1px rgba(255,255,255,.16), 0 0 14px rgba(255, 196, 71, .1);
+    }
+    .stat-label {
+      color: #ffd45e;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .stat-val {
+      color: #fff8d5;
+      font-size: clamp(15px, 2.8vw, 19px);
+      line-height: 1.05;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 12px rgba(255, 216, 93, .25);
+      font-variant-numeric: tabular-nums;
+    }
+    .account-tag {
+      grid-column: 1 / -1;
+      justify-self: end;
+      font-size: 10px;
+      color: rgba(255, 244, 205, 0.78);
+      border: 1px solid rgba(255, 232, 180, 0.28);
+      border-radius: 999px;
+      padding: 2px 7px;
+      margin: 0;
+      background: rgba(0,0,0,.14);
+    }
+    .lobby-link {
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      z-index: 5;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 226, 106, .55);
+      border-radius: 999px;
+      color: #fff4c0;
+      background: rgba(71, 15, 78, .72);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .lobby-link:hover { background: rgba(112, 28, 105, .9); }
+
+    /* =====================================================================
+     * 9. 糖果风弹窗 & 大赢庆祝遮罩
+     * ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 4, 30, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #5d1466 0%, #2d093d 100%);
+      border: 3px solid #ffd859;
+      box-shadow: 0 0 0 4px rgba(255, 92, 178, 0.45), 0 20px 50px rgba(0, 0, 0, 0.6);
+      padding: 18px 18px 16px;
+      color: #fff;
+      position: relative;
+      animation: modalPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.86); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffe26a;
+      text-align: center;
+      margin: 0 0 12px;
+      text-shadow: 0 2px 0 #3d0030;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: #d81b78;
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .fs-notice { text-align: center; padding: 8px 4px 2px; }
+    .fs-kicker { color: #ffe9a4; font: 800 10px/1.2 ui-monospace, monospace; letter-spacing: 2px; }
+    .fs-count { margin: 10px 0 2px; font-size: clamp(54px, 14vw, 82px); line-height: .95; font-weight: 1000; background: linear-gradient(180deg,#fffbd8,#ffd23d 48%,#ff7a16); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 5px 0 #711234) drop-shadow(0 0 22px rgba(255,210,61,.72)); }
+    .fs-subtitle { color: #fff4d2; font-size: 16px; font-weight: 900; }
+    .fs-copy { margin: 12px auto 0; max-width: 330px; color: rgba(255,247,224,.78); font-size: 12px; line-height: 1.7; }
+    .fs-total { margin: 16px auto 4px; padding: 14px 16px; border: 1px solid rgba(255,226,106,.42); border-radius: 14px; background: rgba(255,255,255,.08); }
+    .fs-total-label { color: rgba(255,247,224,.7); font-size: 12px; }
+    .fs-total-value { display: block; margin-top: 4px; color: #ffe26a; font-size: 32px; font-weight: 1000; text-shadow: 0 0 18px rgba(255,210,61,.65); }
+    .candy-btn {
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 2px solid #fff5b8;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(180deg, #ff66b2, #c91870);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s;
+    }
+    .candy-btn:active { transform: scale(0.94); }
+    .candy-btn.gold { background: linear-gradient(180deg, #ffd447, #e67300); color: #3d0028; }
+    .candy-btn.muted { background: linear-gradient(180deg, #6d597a, #42334d); }
+
+    /* 赔付表网格 */
+    .paytable-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 8px;
+    }
+    .pay-cell {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1.5px solid rgba(255, 224, 130, 0.35);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .pay-cell img { width: 46px; height: 46px; object-fit: contain; }
+    .pay-cell .name { color: #ffe588; font-size: 12px; }
+    .pay-lines { width: 100%; display: flex; flex-direction: column; gap: 1px; }
+    .pay-line { display: flex; justify-content: space-between; color: #fff; }
+
+    /* 投注/自动旋转网格选项 */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .opt-pill {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .opt-pill.selected {
+      border-color: #ffe26a;
+      background: linear-gradient(180deg, #ff7ab8, #c21872);
+    }
+
+    /* 阶梯大赢庆祝层 */
+    #bigwin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 157, 52, 0.3) 0%, rgba(168, 22, 128, 0.88) 34%, rgba(18, 3, 36, 0.97) 100%);
+      backdrop-filter: blur(8px) saturate(1.25);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    #bigwin-overlay.open { display: flex; }
+    #bigwin-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 7%;
+      border: 1px solid rgba(255, 227, 137, .28);
+      border-radius: 28px;
+      box-shadow: inset 0 0 80px rgba(255, 192, 68, .08), 0 0 80px rgba(255, 92, 190, .16);
+      pointer-events: none;
+    }
+    .sunburst {
+      position: absolute;
+      width: 160vmax;
+      height: 160vmax;
+      background: repeating-conic-gradient(from 0deg, rgba(255, 220, 70, 0.22) 0deg 15deg, transparent 15deg 30deg);
+      opacity: .72;
+      animation: slowSpin 12s linear infinite;
+      pointer-events: none;
+    }
+    .bigwin-card {
+      position: relative;
+      z-index: 2;
+      min-width: min(440px, 86vw);
+      padding: 30px 34px 24px;
+      text-align: center;
+      border: 1px solid rgba(255, 237, 177, .58);
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(91, 16, 101, .84), rgba(30, 8, 59, .9));
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .58), inset 0 1px rgba(255, 255, 255, .2), 0 0 34px rgba(255, 196, 73, .2);
+      animation: bigwinCardIn .5s cubic-bezier(.18,.9,.25,1.2) both;
+    }
+    .bigwin-card::before {
+      content: "✦  SUGAR BONANZA 1000  ✦";
+      display: block;
+      margin-bottom: 10px;
+      color: #ffe7a0;
+      font: 800 10px/1.2 ui-monospace, monospace;
+      letter-spacing: 2px;
+      opacity: .9;
+    }
+    .bigwin-card::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #fff5b5, transparent);
+      box-shadow: 0 0 14px #ffd96a;
+    }
+    .bigwin-tier {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(38px, 8vw, 76px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fffde4 0%, #ffd447 45%, #ff5e00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 3px #590042;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, 0.8));
+      letter-spacing: 1px;
+      animation: bigwinTitleIn .75s .08s cubic-bezier(.2,.9,.2,1) both, titleShine 2.2s 1s linear infinite;
+    }
+    .bigwin-amount {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(42px, 9vw, 84px);
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #fff 0%, #fff4ae 38%, #ffc338 72%, #ff8a19 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 0 #7a1800) drop-shadow(0 0 24px rgba(255, 214, 70, 0.9));
+      margin-top: 10px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      animation: amountPop .8s .18s cubic-bezier(.2,1.4,.3,1) both;
+    }
+    .bigwin-hint {
+      position: relative;
+      z-index: 2;
+      margin-top: 18px;
+      font-size: 14px;
+      color: rgba(255, 240, 190, 0.85);
+      font-weight: 800;
+      opacity: .82;
+    }
+    @keyframes bigwinCardIn { from { opacity: 0; transform: translateY(22px) scale(.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes bigwinTitleIn { from { opacity: 0; transform: translateY(14px) scale(.76); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes amountPop { from { opacity: 0; transform: scale(.65); } 70% { transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+    @keyframes titleShine { 0%, 35% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, .8)); } 55% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 42px rgba(255, 246, 172, 1)); } 75%, 100% { filter: drop-shadow(0 8px 0 #420030) drop-shadow(0 0 28px rgba(255, 210, 60, .8)); } }
+    @keyframes bounceWin {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏背景日/夜层 -->
+  <div id="bg-day" class="bg-layer"></div>
+  <div id="bg-night" class="bg-layer"></div>
+
+  <!-- 糖果云朵、远景棒棒糖、糖果山丘 -->
+  <div class="cloud cloud-a"></div>
+  <div class="cloud cloud-b"></div>
+  <div class="bg-lollipop lp-left"></div>
+  <div class="bg-lollipop lp-right"></div>
+  <div class="candy-hill hill-1"></div>
+  <div class="candy-hill hill-2"></div>
+  <div class="candy-hill hill-3"></div>
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- 主应用结构 -->
+  <div id="app">
+    <header class="logo-bar">
+      <a class="lobby-link" href="./slot-lobby.html" aria-label="返回老虎机大厅">‹ 返回大厅</a>
+      <div class="logo-wrap" aria-label="SUGAR BONANZA 1000">
+        <span class="logo-text logo-sugar">SUGAR</span>
+        <span class="logo-text logo-bonanza">BONANZA</span>
+        <span class="logo-text logo-1000">1000</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-item">
+          <span class="stat-label">余额</span>
+          <span id="hud-balance" class="stat-val">0.00</span>
+          <span id="account-status" class="account-tag">会员余额</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">投注</span>
+          <span id="hud-bet-val" class="stat-val">1.00</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- 1. 6×5 糖果盘面 -->
+      <section class="board-zone">
+        <div class="board-frame">
+          <div class="board-inner">
+            <canvas id="board-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 动态状态与赢分横幅（位于盘面正下方） -->
+      <div class="banner-zone">
+        <div id="status-banner" class="status-banner">
+          <span id="fs-pill" class="fs-pill">免费旋转 10</span>
+          <span id="banner-text">请下注！点击旋转开始甜蜜消除</span>
+        </div>
+      </div>
+
+      <!-- 3. 购买免费旋转 / 超级免费旋转 + 双倍机会（横排置于状态栏正下方） -->
+      <section class="feature-row">
+        <div class="buy-group">
+          <button id="btn-buy-fs" class="feat-btn btn-buy-fs" type="button">
+            <span class="feat-label">购买<br>免费旋转</span>
+            <span id="price-buy-fs" class="feat-price">100.00</span>
+          </button>
+
+          <button id="btn-buy-super" class="feat-btn btn-buy-super" type="button">
+            <span class="feat-label">购买</span>
+            <span class="feat-super-tag">SUPER</span>
+            <span class="feat-label">免费旋转</span>
+            <span id="price-buy-super" class="feat-price">500.00</span>
+          </button>
+        </div>
+
+        <button id="btn-double" class="feat-btn btn-double" type="button">
+          <span class="feat-label">双倍机会</span>
+          <span id="price-double" class="feat-price">1.25</span>
+          <span class="feat-label" style="font-size:10px;opacity:0.92;">翻倍触发免费旋转</span>
+          <span class="toggle-pill"><span class="toggle-dot"></span><span id="double-state-text">关</span></span>
+        </button>
+      </section>
+
+      <!-- 4. 居中旋转控制行（- / 大旋转按钮 / +） -->
+      <section class="spin-row">
+        <div class="spin-cluster">
+          <button id="bet-minus" class="bet-round-btn" type="button" aria-label="减少投注">−</button>
+          <div class="spin-btn-wrap">
+            <svg class="spin-ring-svg" viewBox="0 0 120 120">
+              <defs>
+                <path id="spinTextPath" d="M 60,60 m -48,0 a 48,48 0 1,1 96,0 a 48,48 0 1,1 -96,0" />
+              </defs>
+              <text fill="rgba(255,255,255,0.92)" font-size="9.5" font-weight="800" letter-spacing="1.2">
+                <textPath href="#spinTextPath" startOffset="2%">
+                  长按开启极速/自动旋转 · 空格键快转 ·
+                </textPath>
+              </text>
+            </svg>
+            <button id="spin-btn" type="button" aria-label="旋转">
+              <svg class="arrows" width="54" height="54" viewBox="0 0 64 64" fill="none">
+                <path d="M16 28C17.8 18.5 26 12 35.8 12C43.2 12 49.6 15.8 53.2 21.6" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M47.5 11.5L54.8 22.8L41.8 23.2" fill="#fff"/>
+                <path d="M48 36C46.2 45.5 38 52 28.2 52C20.8 52 14.4 48.2 10.8 42.4" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M16.5 52.5L9.2 41.2L22.2 40.8" fill="#fff"/>
+              </svg>
+            </button>
+          </div>
+          <button id="bet-plus" class="bet-round-btn" type="button" aria-label="增加投注">+</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部 HUD 控制栏 -->
+    <footer class="hud-bar">
+      <div class="hud-icons">
+        <button id="hud-info" class="hud-btn" type="button" title="赔付表与规则">i</button>
+        <button id="hud-auto" class="hud-btn" type="button" title="自动旋转">
+          ↻<span id="auto-badge" class="badge-num" style="display:none;">0</span>
+        </button>
+        <button id="hud-speed" class="hud-btn" type="button" title="速度模式">▸</button>
+        <button id="hud-sound" class="hud-btn active" type="button" title="音效开关">♪</button>
+        <button id="hud-bet" class="hud-btn" type="button" title="选择投注额">◉</button>
+        <button id="hud-menu" class="hud-btn" type="button" title="菜单与记录">≡</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 通用糖果风弹窗容器 -->
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div id="modal-card" class="modal-card">
+      <button id="modal-close" class="modal-close" type="button">×</button>
+      <h2 id="modal-title" class="modal-title"></h2>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 大赢庆祝全屏遮罩 -->
+  <div id="bigwin-overlay">
+    <div class="sunburst"></div>
+    <canvas id="bigwin-canvas"></canvas>
+    <div class="bigwin-card">
+      <div id="bigwin-tier" class="bigwin-tier">大赢</div>
+      <div id="bigwin-amount" class="bigwin-amount">0.00</div>
+      <div class="bigwin-hint">点击任意处立即收奖 · 自动展示即将结束</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===================================================================
+       * 1. 游戏常量与赔付配置
+       * =================================================================== */
+      const COLS = 6;
+      const ROWS = 5;
+      const BET_STEPS = [0.2, 0.4, 0.6, 1, 1.6, 2, 4, 6, 10, 20, 50, 100];
+      const BOMB_VALUES = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100, 250, 500, 1000];
+      const SUPER_BOMB_VALUES = [20, 25, 50, 100, 250, 500, 1000];
+      // 炸弹倍率采用强递减分布：倍率越高，出现概率越低。
+      const BOMB_WEIGHT_EXPONENT = 20;
+      const PAYOUT_FACTOR = 3;
+
+      // 9 种基础符号 + 2 种特殊符号定义（无 Emoji）
+      const SYMBOLS = {
+        heart:      { id: "heart",      name: "红心硬糖",   color: "#ff2a5f", weight: 7,  pays: { p8: 10,   p10: 25,  p12: 50 } },
+        purple:     { id: "purple",     name: "紫色方糖",   color: "#d926f0", weight: 9,  pays: { p8: 2.5,  p10: 10,  p12: 25 } },
+        green:      { id: "green",      name: "绿色五边糖", color: "#4dff2a", weight: 10, pays: { p8: 2,    p10: 5,   p12: 15 } },
+        blue:       { id: "blue",       name: "蓝色椭圆糖", color: "#2d8eff", weight: 12, pays: { p8: 1.5,  p10: 2,   p12: 12 } },
+        apple:      { id: "apple",      name: "红苹果",     color: "#ff3333", weight: 13, pays: { p8: 1,    p10: 1.5, p12: 10 } },
+        plum:       { id: "plum",       name: "紫红李子",   color: "#d9268a", weight: 14, pays: { p8: 0.8,  p10: 1.2, p12: 8 } },
+        watermelon: { id: "watermelon", name: "整颗西瓜",   color: "#22b838", weight: 15, pays: { p8: 0.5,  p10: 1,   p12: 5 } },
+        grape:      { id: "grape",      name: "紫蓝葡萄",   color: "#5b2be0", weight: 16, pays: { p8: 0.4,  p10: 0.9, p12: 4 } },
+        banana:     { id: "banana",     name: "黄香蕉",     color: "#ffd926", weight: 18, pays: { p8: 0.25, p10: 0.75,p12: 2 } },
+        scatter:    { id: "scatter",    name: "螺旋棒棒糖", color: "#ff5fa2", isScatter: true },
+        bomb:       { id: "bomb",       name: "倍率炸弹",   color: "#ffaa00", isBomb: true }
+      };
+      const BASE_KEYS = ["heart", "purple", "green", "blue", "apple", "plum", "watermelon", "grape", "banana"];
+
+      /* ===================================================================
+       * 2. 精仿 3D Glossy 图标贴图生成器（256×256 Retina 缓存）
+       * =================================================================== */
+      // Stable icon atlas size; the board itself is rendered at up to 3x DPR.
+      const ICON_SIZE = 256;
+      const ICON_CACHE = {};
+      const ICON_DATA_URL = {};
+      const BOMB_CACHE = {};
+
+      function createIconCanvas() {
+        const c = document.createElement("canvas");
+        c.width = ICON_SIZE;
+        c.height = ICON_SIZE;
+        return c;
+      }
+
+      function applyCrystalFinish(canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        // 只覆盖原图不透明区域，保留原有轮廓和颜色。
+        ctx.globalCompositeOperation = "source-atop";
+        const glass = ctx.createLinearGradient(18, 12, 238, 244);
+        glass.addColorStop(0, "rgba(255,255,255,.34)");
+        glass.addColorStop(.22, "rgba(255,255,255,.08)");
+        glass.addColorStop(.56, "rgba(115,231,255,.12)");
+        glass.addColorStop(1, "rgba(255,255,255,.22)");
+        ctx.fillStyle = glass;
+        ctx.globalAlpha = .72;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+
+        const glow = ctx.createRadialGradient(72, 48, 4, 92, 70, 96);
+        glow.addColorStop(0, "rgba(255,255,255,.72)");
+        glow.addColorStop(.18, "rgba(255,255,255,.22)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow;
+        ctx.globalAlpha = .78;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+        ctx.restore();
+      }
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      // 正多边形路径辅助函数（供绿色五边形硬糖等几何图标使用）
+      function drawPolygonPath(ctx, cx, cy, r, sides, rotation = 0) {
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const angle = rotation + (i * Math.PI * 2) / sides;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      // 饱满圆润的糖果爱心路径（四段三阶贝塞尔曲线，左右翼切线连续顺滑）
+      function drawHeartPath(ctx, cx, cy, s) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + s * 0.80);
+        // 左侧丰满下弧 -> 左侧圆润肩部
+        ctx.bezierCurveTo(
+          cx - s * 0.16, cy + s * 0.68,
+          cx - s * 0.96, cy + s * 0.28,
+          cx - s * 0.96, cy - s * 0.20
+        );
+        // 左侧饱满顶瓣 -> 中央柔美凹口
+        ctx.bezierCurveTo(
+          cx - s * 0.96, cy - s * 0.74,
+          cx - s * 0.42, cy - s * 0.96,
+          cx, cy - s * 0.40
+        );
+        // 中央柔美凹口 -> 右侧饱满顶瓣
+        ctx.bezierCurveTo(
+          cx + s * 0.42, cy - s * 0.96,
+          cx + s * 0.96, cy - s * 0.74,
+          cx + s * 0.96, cy - s * 0.20
+        );
+        // 右侧圆润肩部 -> 底部收尖
+        ctx.bezierCurveTo(
+          cx + s * 0.96, cy + s * 0.28,
+          cx + s * 0.16, cy + s * 0.68,
+          cx, cy + s * 0.80
+        );
+        ctx.closePath();
+      }
+
+      // 1. 红心硬糖（精仿 3D 琉璃糖果光影）
+      function renderHeartCandy(ctx) {
+        const cx = 128, cy = 128, s = 100;
+
+        // 局部辅助：绘制精致四角高光星芒
+        const drawGlint = (gx, gy, gr, alpha = 1) => {
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.globalAlpha = alpha;
+          ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(0, -gr);
+          ctx.quadraticCurveTo(gr * 0.16, -gr * 0.16, gr, 0);
+          ctx.quadraticCurveTo(gr * 0.16, gr * 0.16, 0, gr);
+          ctx.quadraticCurveTo(-gr * 0.16, gr * 0.16, -gr, 0);
+          ctx.quadraticCurveTo(-gr * 0.16, -gr * 0.16, 0, -gr);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        // 第 1 层：柔和绯红投影 + 外层饱满糖体
+        ctx.save();
+        ctx.shadowColor = "rgba(155, 0, 38, 0.48)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 11;
+        drawHeartPath(ctx, cx, cy, s);
+        const outerGrad = ctx.createRadialGradient(cx - 28, cy - 34, 14, cx, cy + 8, 126);
+        outerGrad.addColorStop(0, "#ff99b4");
+        outerGrad.addColorStop(0.26, "#ff2150");
+        outerGrad.addColorStop(0.66, "#d4002b");
+        outerGrad.addColorStop(1, "#780019");
+        ctx.fillStyle = outerGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // 第 2 层：糖体内部透光与底部暖红折射反光（裁剪在主轮廓内）
+        ctx.save();
+        drawHeartPath(ctx, cx, cy, s);
+        ctx.clip();
+
+        // 顶部柔和粉亮体积过渡
+        const topBloom = ctx.createRadialGradient(cx - 40, cy - 52, 6, cx - 32, cy - 36, 78);
+        topBloom.addColorStop(0, "rgba(255, 200, 214, 0.55)");
+        topBloom.addColorStop(1, "rgba(255, 90, 125, 0)");
+        ctx.fillStyle = topBloom;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+
+        // 底部宝石透光珊瑚红晕（模拟玻璃硬糖折射）
+        const bottomBounce = ctx.createRadialGradient(cx + 12, cy + 68, 8, cx, cy + 56, 86);
+        bottomBounce.addColorStop(0, "rgba(255, 130, 152, 0.72)");
+        bottomBounce.addColorStop(0.55, "rgba(255, 48, 86, 0.25)");
+        bottomBounce.addColorStop(1, "rgba(255, 0, 50, 0)");
+        ctx.fillStyle = bottomBounce;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+
+        // 立体鼓面高光倒角环
+        drawHeartPath(ctx, cx, cy, 88);
+        const bevelGrad = ctx.createLinearGradient(cx, cy - 72, cx, cy + 78);
+        bevelGrad.addColorStop(0, "rgba(255, 212, 224, 0.56)");
+        bevelGrad.addColorStop(0.42, "rgba(255, 58, 92, 0.14)");
+        bevelGrad.addColorStop(0.85, "rgba(255, 110, 136, 0.42)");
+        bevelGrad.addColorStop(1, "rgba(255, 195, 208, 0.62)");
+        ctx.lineWidth = 10;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = bevelGrad;
+        ctx.stroke();
+
+        // 顶部内缘细锐高光唇边
+        drawHeartPath(ctx, cx, cy + 3, 94);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(255, 240, 244, 0.45)";
+        ctx.stroke();
+        ctx.restore();
+
+        // 第 3 层：深樱桃红圆润外轮廓描边（保证盘面清晰锐利）
+        ctx.save();
+        drawHeartPath(ctx, cx, cy, s);
+        ctx.lineWidth = 6.5;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#590012";
+        ctx.stroke();
+        ctx.restore();
+
+        // 第 4 层：经典内凹琉璃心形核心（上暗下亮形成真实凹陷感）
+        const icx = cx, icy = cy + 3, is = 68;
+        ctx.save();
+        drawHeartPath(ctx, icx, icy, is);
+        const innerGrad = ctx.createLinearGradient(icx, icy - 52, icx, icy + 56);
+        innerGrad.addColorStop(0, "#8f001d");
+        innerGrad.addColorStop(0.28, "#cc0029");
+        innerGrad.addColorStop(0.62, "#ff1d4c");
+        innerGrad.addColorStop(1, "#ff7896");
+        ctx.fillStyle = innerGrad;
+        ctx.fill();
+
+        // 内凹上沿柔和暗影
+        ctx.clip();
+        drawHeartPath(ctx, icx, icy - 6, is + 2);
+        ctx.lineWidth = 11;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(75, 0, 16, 0.48)";
+        ctx.stroke();
+
+        // 内凹下沿晶莹微反光
+        const innerGlow = ctx.createRadialGradient(icx + 4, icy + 42, 4, icx, icy + 36, 48);
+        innerGlow.addColorStop(0, "rgba(255, 210, 222, 0.58)");
+        innerGlow.addColorStop(1, "rgba(255, 110, 140, 0)");
+        ctx.fillStyle = innerGlow;
+        ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+        ctx.restore();
+
+        // 内凹边沿细白玫瑰高光描边
+        ctx.save();
+        drawHeartPath(ctx, icx, icy, is);
+        const rimGrad = ctx.createLinearGradient(icx, icy - 54, icx, icy + 56);
+        rimGrad.addColorStop(0, "rgba(255, 180, 198, 0.35)");
+        rimGrad.addColorStop(0.5, "rgba(255, 225, 232, 0.62)");
+        rimGrad.addColorStop(1, "rgba(255, 245, 248, 0.85)");
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = rimGrad;
+        ctx.stroke();
+        ctx.restore();
+
+        // 第 5 层：双瓣弧形镜面高光与糖果折射反光
+        ctx.save();
+        ctx.lineCap = "round";
+
+        // 左瓣主高光弧（外层柔光 + 内层纯白锐利高光带）
+        ctx.beginPath();
+        ctx.moveTo(45, 93);
+        ctx.bezierCurveTo(49, 70, 74, 61, 96, 69);
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.stroke();
+
+        const leftSpec = ctx.createLinearGradient(44, 64, 96, 86);
+        leftSpec.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+        leftSpec.addColorStop(0.65, "rgba(255, 246, 248, 0.88)");
+        leftSpec.addColorStop(1, "rgba(255, 255, 255, 0.22)");
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = leftSpec;
+        ctx.stroke();
+
+        // 左瓣圆润小水滴光点
+        ctx.beginPath();
+        ctx.arc(44, 108, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.fill();
+
+        // 右瓣副高光弧（对称平衡、略柔和）
+        ctx.beginPath();
+        ctx.moveTo(164, 69);
+        ctx.bezierCurveTo(181, 63, 200, 71, 207, 88);
+        const rightSpec = ctx.createLinearGradient(164, 64, 208, 88);
+        rightSpec.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+        rightSpec.addColorStop(0.45, "rgba(255, 248, 250, 0.78)");
+        rightSpec.addColorStop(1, "rgba(255, 255, 255, 0.16)");
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = rightSpec;
+        ctx.stroke();
+
+        // 内凹左上微弱镜面弧
+        ctx.beginPath();
+        ctx.moveTo(74, 109);
+        ctx.quadraticCurveTo(84, 93, 103, 97);
+        ctx.lineWidth = 3.8;
+        ctx.strokeStyle = "rgba(255, 232, 238, 0.56)";
+        ctx.stroke();
+
+        // 右下边缘柔和透光反光弧
+        ctx.beginPath();
+        ctx.moveTo(156, 177);
+        ctx.quadraticCurveTo(185, 160, 195, 142);
+        const caustics = ctx.createLinearGradient(156, 177, 195, 142);
+        caustics.addColorStop(0, "rgba(255, 224, 230, 0.12)");
+        caustics.addColorStop(0.5, "rgba(255, 235, 238, 0.52)");
+        caustics.addColorStop(1, "rgba(255, 224, 230, 0.08)");
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = caustics;
+        ctx.stroke();
+        ctx.restore();
+
+        // 第 6 层：点缀两颗精致四角星芒，提升宝石糖果闪耀感
+        drawGlint(68, 66, 11.5, 0.96);
+        drawGlint(187, 75, 6.5, 0.85);
+      }
+
+      // 2. 紫色方形硬糖
+      function renderPurpleCandy(ctx) {
+        ctx.save();
+        ctx.shadowColor = "rgba(88, 0, 128, 0.48)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 10;
+        drawRoundedRectPath(ctx, 40, 40, 176, 176, 44);
+        const outer = ctx.createLinearGradient(40, 35, 210, 215);
+        outer.addColorStop(0, "#f57aff");
+        outer.addColorStop(0.35, "#e028f0");
+        outer.addColorStop(0.75, "#9c00c9");
+        outer.addColorStop(1, "#5c0085");
+        ctx.fillStyle = outer;
+        ctx.fill();
+        ctx.restore();
+
+        drawRoundedRectPath(ctx, 40, 40, 176, 176, 44);
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = "#480066";
+        ctx.stroke();
+
+        // 内凹枕面
+        drawRoundedRectPath(ctx, 68, 68, 120, 120, 26);
+        const inner = ctx.createLinearGradient(70, 70, 185, 190);
+        inner.addColorStop(0, "#8500a8");
+        inner.addColorStop(0.55, "#d826f2");
+        inner.addColorStop(1, "#f7a1ff");
+        ctx.fillStyle = inner;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(255, 220, 255, 0.52)";
+        ctx.stroke();
+
+        // 斜向锐利玻璃高光
+        ctx.save();
+        drawRoundedRectPath(ctx, 56, 52, 86, 22, 11);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. 绿色五边形硬糖
+      function renderGreenCandy(ctx) {
+        const cx = 128, cy = 132;
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 100, 20, 0.45)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 10;
+        drawPolygonPath(ctx, cx, cy, 94, 5, -Math.PI / 2);
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 28;
+        ctx.strokeStyle = "#22d41a";
+        ctx.stroke();
+        const outer = ctx.createRadialGradient(100, 82, 18, cx, cy, 110);
+        outer.addColorStop(0, "#c8ff99");
+        outer.addColorStop(0.38, "#6dff2e");
+        outer.addColorStop(0.8, "#0ca819");
+        outer.addColorStop(1, "#005e12");
+        ctx.fillStyle = outer;
+        ctx.fill();
+        ctx.restore();
+
+        drawPolygonPath(ctx, cx, cy, 98, 5, -Math.PI / 2);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#00470c";
+        ctx.stroke();
+
+        // 内凹五边形
+        drawPolygonPath(ctx, cx, cy + 2, 62, 5, -Math.PI / 2);
+        const inner = ctx.createLinearGradient(75, 76, 175, 190);
+        inner.addColorStop(0, "#007a14");
+        inner.addColorStop(0.55, "#42eb1e");
+        inner.addColorStop(1, "#b4ff7d");
+        ctx.fillStyle = inner;
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(235, 255, 215, 0.58)";
+        ctx.stroke();
+
+        // 顶部白光条
+        ctx.beginPath();
+        ctx.ellipse(106, 76, 26, 8, -0.56, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fill();
+      }
+
+      // 4. 蓝色椭圆硬糖（严格 -38° 倾斜）
+      function renderBlueCandy(ctx) {
+        ctx.save();
+        ctx.translate(128, 128);
+        ctx.rotate((-38 * Math.PI) / 180);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 38, 140, 0.48)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 10;
+        drawRoundedRectPath(ctx, -92, -62, 184, 124, 62);
+        const outer = ctx.createLinearGradient(-85, -60, 85, 60);
+        outer.addColorStop(0, "#91d4ff");
+        outer.addColorStop(0.35, "#3ea8ff");
+        outer.addColorStop(0.75, "#0058f0");
+        outer.addColorStop(1, "#002b99");
+        ctx.fillStyle = outer;
+        ctx.fill();
+        ctx.restore();
+
+        drawRoundedRectPath(ctx, -92, -62, 184, 124, 62);
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = "#001f70";
+        ctx.stroke();
+
+        // 内凹椭圆
+        drawRoundedRectPath(ctx, -64, -38, 128, 76, 38);
+        const inner = ctx.createLinearGradient(-60, -38, 60, 38);
+        inner.addColorStop(0, "#0031a8");
+        inner.addColorStop(0.55, "#2b90ff");
+        inner.addColorStop(1, "#8ad4ff");
+        ctx.fillStyle = inner;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(220, 244, 255, 0.58)";
+        ctx.stroke();
+
+        // 双弧高光
+        ctx.beginPath();
+        ctx.ellipse(-26, -34, 34, 10, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5. 红苹果
+      function renderApple(ctx) {
+        ctx.save();
+        ctx.shadowColor = "rgba(110, 0, 0, 0.4)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 9;
+        ctx.beginPath();
+        ctx.moveTo(128, 78);
+        ctx.bezierCurveTo(96, 48, 38, 72, 46, 138);
+        ctx.bezierCurveTo(52, 198, 98, 224, 128, 210);
+        ctx.bezierCurveTo(158, 224, 204, 198, 210, 138);
+        ctx.bezierCurveTo(218, 72, 160, 48, 128, 78);
+        ctx.closePath();
+        const bodyGrad = ctx.createRadialGradient(96, 104, 14, 128, 142, 108);
+        bodyGrad.addColorStop(0, "#ff997a");
+        bodyGrad.addColorStop(0.28, "#ff2222");
+        bodyGrad.addColorStop(0.75, "#bd000d");
+        bodyGrad.addColorStop(1, "#660008");
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // 描边
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#4d0006";
+        ctx.stroke();
+
+        // 顶部金黄暖晕凹窝
+        const topGlow = ctx.createRadialGradient(128, 82, 4, 128, 84, 34);
+        topGlow.addColorStop(0, "rgba(255, 226, 120, 0.8)");
+        topGlow.addColorStop(1, "rgba(255, 160, 0, 0)");
+        ctx.fillStyle = topGlow;
+        ctx.beginPath();
+        ctx.ellipse(128, 84, 34, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 弯曲木质果蒂
+        ctx.beginPath();
+        ctx.moveTo(126, 82);
+        ctx.quadraticCurveTo(122, 48, 138, 28);
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#6e3c1b";
+        ctx.stroke();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#a36836";
+        ctx.stroke();
+
+        // 翠绿叶子
+        ctx.save();
+        ctx.translate(132, 54);
+        ctx.rotate(-0.42);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(32, -26, 62, -4);
+        ctx.quadraticCurveTo(32, 22, 0, 0);
+        ctx.closePath();
+        const leafGrad = ctx.createLinearGradient(0, -14, 62, 12);
+        leafGrad.addColorStop(0, "#9cff57");
+        leafGrad.addColorStop(0.6, "#2db818");
+        leafGrad.addColorStop(1, "#0f6e08");
+        ctx.fillStyle = leafGrad;
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#0a4704";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.quadraticCurveTo(30, -2, 54, -4);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#d9ffb8";
+        ctx.stroke();
+        ctx.restore();
+
+        // 柔和摄影棚高光
+        ctx.beginPath();
+        ctx.ellipse(82, 118, 14, 30, 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(98, 162, 7, 13, 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.fill();
+      }
+
+      // 6. 紫红李子
+      function renderPlum(ctx) {
+        ctx.save();
+        ctx.shadowColor = "rgba(75, 0, 75, 0.42)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 9;
+        ctx.beginPath();
+        ctx.ellipse(128, 140, 78, 74, 0, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(96, 98, 16, 128, 144, 96);
+        grad.addColorStop(0, "#ff99e0");
+        grad.addColorStop(0.32, "#e01a8e");
+        grad.addColorStop(0.72, "#800a70");
+        grad.addColorStop(1, "#3d044a");
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#360038";
+        ctx.stroke();
+
+        // 纵向果缝
+        ctx.beginPath();
+        ctx.moveTo(128, 74);
+        ctx.quadraticCurveTo(148, 138, 126, 210);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "rgba(70, 0, 62, 0.55)";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(132, 76);
+        ctx.quadraticCurveTo(152, 138, 130, 208);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255, 200, 232, 0.45)";
+        ctx.stroke();
+
+        // 果蒂与向左嫩叶
+        ctx.beginPath();
+        ctx.moveTo(128, 72);
+        ctx.quadraticCurveTo(130, 44, 122, 30);
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#693919";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(124, 52);
+        ctx.rotate(-2.65);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(28, -22, 54, -2);
+        ctx.quadraticCurveTo(28, 18, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = "#4be024";
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#0e5c06";
+        ctx.stroke();
+        ctx.restore();
+
+        // 高光
+        ctx.beginPath();
+        ctx.ellipse(90, 114, 14, 24, 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.fill();
+      }
+
+      // 7. 整颗翠绿西瓜（椭圆整颗，绝不是切片）
+      function renderWatermelon(ctx) {
+        ctx.save();
+        ctx.translate(128, 132);
+        ctx.rotate(-0.28);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 68, 14, 0.42)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 9;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 96, 72, 0, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(-28, -28, 14, 0, 0, 108);
+        grad.addColorStop(0, "#9eff6e");
+        grad.addColorStop(0.32, "#32c428");
+        grad.addColorStop(0.75, "#0d7d1c");
+        grad.addColorStop(1, "#04420e");
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+
+        // 裁剪绘制球面墨绿条纹
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 96, 72, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.strokeStyle = "#0a4f12";
+        ctx.lineCap = "round";
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          const yOff = i * 20;
+          ctx.lineWidth = i === 0 ? 11 : 8;
+          ctx.moveTo(-105, yOff * 0.55);
+          ctx.bezierCurveTo(-40, yOff * 1.15 + 8, 40, yOff * 1.15 - 8, 105, yOff * 0.55);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 外轮廓
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 96, 72, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "#04380c";
+        ctx.stroke();
+
+        // 短蒂
+        ctx.beginPath();
+        ctx.moveTo(92, 0);
+        ctx.lineTo(106, -4);
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#6e471f";
+        ctx.stroke();
+
+        // 薄荷白长弧高光
+        ctx.beginPath();
+        ctx.ellipse(-20, -36, 46, 11, -0.05, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(235, 255, 238, 0.72)";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8. 一串紫蓝葡萄（17 颗独立径向球体）
+      function renderGrape(ctx) {
+        // 藤茎
+        ctx.beginPath();
+        ctx.moveTo(128, 62);
+        ctx.quadraticCurveTo(132, 34, 152, 22);
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#693a17";
+        ctx.stroke();
+
+        // 两片葡萄叶
+        const drawLeaf = (tx, ty, rot) => {
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(22, -28, 52, -8);
+          ctx.quadraticCurveTo(26, 22, 0, 0);
+          ctx.closePath();
+          ctx.fillStyle = "#48d624";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#0d5706";
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawLeaf(126, 56, -2.55);
+        drawLeaf(132, 54, -0.45);
+
+        // 17 颗倒三角排列葡萄珠
+        const berries = [
+          [90, 86], [116, 82], [142, 82], [166, 88],
+          [78, 112], [104, 108], [130, 106], [156, 108], [178, 114],
+          [92, 138], [118, 136], [144, 136], [166, 140],
+          [104, 166], [130, 164], [154, 166],
+          [128, 194]
+        ];
+        berries.forEach(([x, y]) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, 21, 0, Math.PI * 2);
+          const g = ctx.createRadialGradient(x - 7, y - 7, 2, x, y, 22);
+          g.addColorStop(0, "#b68cff");
+          g.addColorStop(0.32, "#5b2be0");
+          g.addColorStop(0.75, "#2b0d8a");
+          g.addColorStop(1, "#16034a");
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = "#17024d";
+          ctx.stroke();
+          // 小圆白高光点
+          ctx.beginPath();
+          ctx.arc(x - 7, y - 7, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // 9. 黄香蕉
+      function renderBanana(ctx) {
+        ctx.save();
+        ctx.shadowColor = "rgba(128, 88, 0, 0.35)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 8;
+
+        ctx.beginPath();
+        ctx.moveTo(42, 92);
+        ctx.bezierCurveTo(64, 194, 174, 214, 212, 96);
+        ctx.bezierCurveTo(186, 152, 92, 148, 56, 86);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(60, 90, 190, 195);
+        grad.addColorStop(0, "#fff259");
+        grad.addColorStop(0.45, "#ffd414");
+        grad.addColorStop(0.85, "#e09c00");
+        grad.addColorStop(1, "#a66400");
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.lineWidth = 6;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#6e4200";
+        ctx.stroke();
+
+        // 立体纵棱高光
+        ctx.beginPath();
+        ctx.moveTo(58, 108);
+        ctx.bezierCurveTo(84, 172, 168, 178, 198, 114);
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(255, 255, 200, 0.65)";
+        ctx.stroke();
+
+        // 左尖端 & 右果蒂
+        ctx.beginPath();
+        ctx.arc(46, 88, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#593b12";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(208, 96);
+        ctx.lineTo(216, 68);
+        ctx.lineWidth = 11;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#59340e";
+        ctx.stroke();
+      }
+
+      // 10. 彩色螺旋棒棒糖 (Scatter)
+      function renderScatterLollipop(ctx) {
+        // 白色糖棒
+        ctx.save();
+        ctx.translate(128, 128);
+        ctx.rotate(0.42);
+        drawRoundedRectPath(ctx, -10, 42, 20, 92, 9);
+        const stick = ctx.createLinearGradient(-10, 0, 10, 0);
+        stick.addColorStop(0, "#d9d9e6");
+        stick.addColorStop(0.45, "#ffffff");
+        stick.addColorStop(1, "#b8b8cc");
+        ctx.fillStyle = stick;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#7a527a";
+        ctx.stroke();
+        ctx.restore();
+
+        // 金色光晕外圈
+        const cx = 124, cy = 112, r = 78;
+        ctx.save();
+        ctx.shadowColor = "rgba(255, 195, 45, 0.9)";
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff4fa3";
+        ctx.fill();
+        ctx.restore();
+
+        // 螺旋条纹
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.translate(cx, cy);
+        const segs = 12;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i * Math.PI * 2) / segs;
+          const a1 = ((i + 1) * Math.PI * 2) / segs;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, r * 1.15, a0, a1);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? "#ff3b95" : "#fff5fb";
+          ctx.fill();
+        }
+        // 中心漩涡高光
+        const gloss = ctx.createRadialGradient(-24, -28, 6, 0, 0, r);
+        gloss.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+        gloss.addColorStop(0.45, "rgba(255, 255, 255, 0.08)");
+        gloss.addColorStop(1, "rgba(120, 0, 60, 0.28)");
+        ctx.fillStyle = gloss;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+        ctx.restore();
+
+        // 金边
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = "#ffe066";
+        ctx.stroke();
+
+        // 四角星尘
+        const drawStar = (sx, sy, sr) => {
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.fillStyle = "#fff8a6";
+          ctx.beginPath();
+          ctx.moveTo(0, -sr);
+          ctx.quadraticCurveTo(sr * 0.2, -sr * 0.2, sr, 0);
+          ctx.quadraticCurveTo(sr * 0.2, sr * 0.2, 0, sr);
+          ctx.quadraticCurveTo(-sr * 0.2, sr * 0.2, -sr, 0);
+          ctx.quadraticCurveTo(-sr * 0.2, -sr * 0.2, 0, -sr);
+          ctx.fill();
+          ctx.restore();
+        };
+        drawStar(54, 52, 16);
+        drawStar(198, 68, 13);
+        drawStar(188, 168, 11);
+      }
+
+      // 11. 糖果倍率炸弹（按具体倍率值缓存）
+      function getBombCanvas(mult) {
+        if (BOMB_CACHE[mult]) return BOMB_CACHE[mult];
+        const c = createIconCanvas();
+        const ctx = c.getContext("2d");
+        const isHigh = mult >= 50;
+        const isEpic = mult >= 200;
+
+        // 引信
+        ctx.beginPath();
+        ctx.moveTo(128, 60);
+        ctx.quadraticCurveTo(148, 28, 174, 34);
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#c98a36";
+        ctx.stroke();
+        // 火花
+        const sparkGrad = ctx.createRadialGradient(178, 34, 2, 178, 34, 24);
+        sparkGrad.addColorStop(0, "#ffffff");
+        sparkGrad.addColorStop(0.4, "#ffe64d");
+        sparkGrad.addColorStop(1, "rgba(255, 60, 0, 0)");
+        ctx.fillStyle = sparkGrad;
+        ctx.beginPath();
+        ctx.arc(178, 34, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 金属顶盖
+        drawRoundedRectPath(ctx, 104, 48, 48, 24, 8);
+        ctx.fillStyle = "#ffd447";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#6e3200";
+        ctx.stroke();
+
+        // 炸弹球体
+        ctx.save();
+        ctx.shadowColor = isEpic ? "rgba(255, 80, 0, 0.85)" : isHigh ? "rgba(255, 195, 45, 0.75)" : "rgba(200, 50, 220, 0.6)";
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(128, 144, 78, 0, Math.PI * 2);
+        const body = ctx.createRadialGradient(96, 106, 12, 128, 148, 86);
+        if (isEpic) {
+          body.addColorStop(0, "#fff0a6");
+          body.addColorStop(0.35, "#ff7700");
+          body.addColorStop(0.75, "#c90025");
+          body.addColorStop(1, "#4d000f");
+        } else if (isHigh) {
+          body.addColorStop(0, "#fff5cc");
+          body.addColorStop(0.35, "#ffd026");
+          body.addColorStop(0.78, "#d95f00");
+          body.addColorStop(1, "#5c1f00");
+        } else {
+          body.addColorStop(0, "#ffb8f3");
+          body.addColorStop(0.35, "#e03be6");
+          body.addColorStop(0.75, "#7814b8");
+          body.addColorStop(1, "#2c0252");
+        }
+        ctx.fillStyle = body;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = isEpic ? "#ffe066" : "#40003d";
+        ctx.stroke();
+
+        // 高光
+        ctx.beginPath();
+        ctx.ellipse(94, 108, 22, 12, -0.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+        ctx.fill();
+
+        // 醒目倍率文字
+        const label = `${mult}x`;
+        ctx.font = `900 ${label.length >= 4 ? 50 : label.length === 3 ? 60 : 68}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 11;
+        ctx.strokeStyle = "#4d002b";
+        ctx.strokeText(label, 128, 150);
+        const tg = ctx.createLinearGradient(0, 118, 0, 180);
+        tg.addColorStop(0, "#ffffff");
+        tg.addColorStop(0.55, "#fff299");
+        tg.addColorStop(1, "#ffaa00");
+        ctx.fillStyle = tg;
+        ctx.fillText(label, 128, 150);
+
+        BOMB_CACHE[mult] = c;
+        return c;
+      }
+
+      function initIconCache() {
+        const map = {
+          heart: renderHeartCandy,
+          purple: renderPurpleCandy,
+          green: renderGreenCandy,
+          blue: renderBlueCandy,
+          apple: renderApple,
+          plum: renderPlum,
+          watermelon: renderWatermelon,
+          grape: renderGrape,
+          banana: renderBanana,
+          scatter: renderScatterLollipop
+        };
+        Object.entries(map).forEach(([key, fn]) => {
+          const c = createIconCanvas();
+          fn(c.getContext("2d"));
+          applyCrystalFinish(c);
+          ICON_CACHE[key] = c;
+          ICON_DATA_URL[key] = c.toDataURL("image/png");
+        });
+        const sampleBomb = getBombCanvas(100);
+        ICON_DATA_URL.bomb = sampleBomb.toDataURL("image/png");
+      }
+
+      function initFallbackIconCache() {
+        const colors = {
+          heart: "#ff2a5f", purple: "#d926f0", green: "#4dff2a", blue: "#2d8eff",
+          apple: "#ff3333", plum: "#d9268a", watermelon: "#22b838", grape: "#5b2be0",
+          banana: "#ffd926", scatter: "#ff5fa2"
+        };
+        Object.entries(colors).forEach(([key, color]) => {
+          const c = createIconCanvas();
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = color;
+          ctx.shadowColor = "rgba(50, 0, 60, .45)";
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(128, 128, 94, 0, Math.PI * 2);
+          ctx.fill();
+          applyCrystalFinish(c);
+          ICON_CACHE[key] = c;
+          ICON_DATA_URL[key] = c.toDataURL("image/png");
+        });
+        const bomb = createIconCanvas();
+        const bombCtx = bomb.getContext("2d");
+        bombCtx.fillStyle = "#ff9d00";
+        bombCtx.beginPath();
+        bombCtx.arc(128, 128, 94, 0, Math.PI * 2);
+        bombCtx.fill();
+        ICON_CACHE.bomb = bomb;
+        ICON_DATA_URL.bomb = bomb.toDataURL("image/png");
+      }
+
+      /* ===================================================================
+       * 3. Web Audio API 程序化音效引擎
+       * =================================================================== */
+      const Sound = {
+        ctx: null,
+        enabled: true,
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        tone(freq, dur = 0.12, type = "sine", vol = 0.12, slide = null) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        click() { this.tone(580, 0.06, "triangle", 0.09, 780); },
+        spinStart() { this.tone(240, 0.18, "sine", 0.11, 520); },
+        colLand(col) { this.tone(180 + col * 28, 0.08, "triangle", 0.08, 120); },
+        scatterLand(n) {
+          const notes = [523, 659, 784, 1047, 1318, 1568];
+          this.tone(notes[Math.min(n - 1, notes.length - 1)], 0.28, "sine", 0.14);
+        },
+        tumbleWin(step) {
+          const base = 440 * Math.pow(1.09, Math.min(step, 8));
+          this.tone(base, 0.18, "triangle", 0.13);
+          setTimeout(() => this.tone(base * 1.25, 0.2, "sine", 0.1), 50);
+        },
+        bombExplode() {
+          this.tone(150, 0.35, "sawtooth", 0.15, 55);
+          this.tone(620, 0.28, "triangle", 0.12, 1180);
+        },
+        bigWin() {
+          [523, 659, 784, 1047].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.38, "triangle", 0.14), i * 110);
+          });
+        }
+      };
+
+      /* ===================================================================
+       * 4. 游戏状态与核心逻辑
+       * =================================================================== */
+      const PLATFORM_STORAGE_KEY = "marksix_vip_split_v1";
+      const PLATFORM_SESSION_KEY = "marksix_front_user";
+      const PLATFORM_SUPABASE_URL = "https://frbylgagcsefnvuiaecu.supabase.co";
+      const PLATFORM_SUPABASE_KEY = "sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43";
+
+      const state = {
+        balance: 0.0,
+        betIndex: 3, // 默认 1.00
+        doubleChance: false,
+        speedMode: 0, // 0 普通, 1 快速, 2 极速
+        autoRemaining: 0,
+        stopOnFS: true,
+        isBusy: false,
+        inFreeSpins: false,
+        isSuperFS: false,
+        fsRemaining: 0,
+        fsTotalWin: 0,
+        fsTotalMult: 0,
+        awaitingFreeSpin: false,
+        history: [],
+        grid: Array.from({ length: COLS }, () => Array(ROWS).fill(null)),
+        particles: [],
+        shockwaves: [],
+        flyingBombs: [],
+        floats: [],
+        glowCells: new Set(),
+        hasActiveWin: false,
+        teaseCols: new Set()
+      };
+
+      const SPEED_MULT = [1, 0.62, 0.38];
+
+      function getBet() { return BET_STEPS[state.betIndex]; }
+      function getSpinCost() { return state.doubleChance ? +(getBet() * 1.25).toFixed(2) : getBet(); }
+      function platformUsername() {
+        try { return sessionStorage.getItem(PLATFORM_SESSION_KEY) || localStorage.getItem(PLATFORM_SESSION_KEY) || ""; }
+        catch { return ""; }
+      }
+      function readPlatformPayload() {
+        try {
+          const payload = JSON.parse(localStorage.getItem(PLATFORM_STORAGE_KEY) || "null");
+          return payload && typeof payload === "object" ? payload : null;
+        } catch { return null; }
+      }
+      function refreshPlatformBalance() {
+        const username = platformUsername();
+        const payload = readPlatformPayload();
+        const user = payload?.users?.[username];
+        if (!username || !user) return false;
+        state.balance = Number(Number(user.balance || 0).toFixed(2));
+        if (el.accountStatus) el.accountStatus.textContent = `${username} · 会员余额`;
+        return true;
+      }
+      async function commitPlatformBalance(nextBalance) {
+        const username = platformUsername();
+        const payload = readPlatformPayload();
+        const user = payload?.users?.[username];
+        if (!username || !payload || !user) return false;
+        user.balance = Number(Number(nextBalance || 0).toFixed(2));
+        user.updatedAt = Date.now();
+        try { localStorage.setItem(PLATFORM_STORAGE_KEY, JSON.stringify(payload)); }
+        catch { return false; }
+        try {
+          fetch(`${PLATFORM_SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`, {
+            method: "POST",
+            headers: { apikey: PLATFORM_SUPABASE_KEY, Authorization: `Bearer ${PLATFORM_SUPABASE_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+            body: JSON.stringify([{ id: PLATFORM_STORAGE_KEY, payload, updated_at: new Date().toISOString() }])
+          }).catch(() => {});
+        } catch {}
+        return true;
+      }
+      function fmt(n) {
+        return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function sleep(ms) {
+        // 免费游戏采用更慢的开奖节奏，让每列掉落、连消和爆奖更有仪式感。
+        const freeSpinFactor = state.inFreeSpins ? 1.35 : 1; // 免费游戏略微放慢，保持连消干脆利落
+        return new Promise((r) => setTimeout(r, Math.max(18, ms * SPEED_MULT[state.speedMode] * freeSpinFactor)));
+      }
+
+      // 权重随机基础图标
+      function randomBaseKey() {
+        let total = 0;
+        for (const k of BASE_KEYS) total += SYMBOLS[k].weight;
+        let r = Math.random() * total;
+        for (const k of BASE_KEYS) {
+          r -= SYMBOLS[k].weight;
+          if (r <= 0) return k;
+        }
+        return "banana";
+      }
+
+      function makeCell(type, extra = {}) {
+        return {
+          type,
+          mult: extra.mult || 0,
+          yOffset: extra.yOffset || 0,
+          vy: 0,
+          scaleX: 1,
+          scaleY: 1,
+          alpha: 1,
+          highlight: false,
+          pulse: 0
+        };
+      }
+
+      function randomCell(allowBomb = false) {
+        const scatterChance = state.doubleChance ? 0.042 : 0.021;
+        if (Math.random() < scatterChance) return makeCell("scatter");
+        if (allowBomb && state.inFreeSpins && Math.random() < 0.048) {
+          const pool = state.isSuperFS ? SUPER_BOMB_VALUES : BOMB_VALUES;
+          const idx = Math.floor(Math.pow(Math.random(), BOMB_WEIGHT_EXPONENT) * pool.length);
+          return makeCell("bomb", { mult: pool[idx] });
+        }
+        return makeCell(randomBaseKey());
+      }
+
+      function fillInitialGrid() {
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            state.grid[c][r] = makeCell(randomBaseKey());
+          }
+        }
+      }
+
+      /* ===================================================================
+       * 5. DOM 引用与 UI 更新
+       * =================================================================== */
+      const el = {
+        boardCanvas: document.getElementById("board-canvas"),
+        ambientCanvas: document.getElementById("ambient-canvas"),
+        banner: document.getElementById("status-banner"),
+        bannerText: document.getElementById("banner-text"),
+        fsPill: document.getElementById("fs-pill"),
+        btnBuyFS: document.getElementById("btn-buy-fs"),
+        btnBuySuper: document.getElementById("btn-buy-super"),
+        btnDouble: document.getElementById("btn-double"),
+        priceBuyFS: document.getElementById("price-buy-fs"),
+        priceBuySuper: document.getElementById("price-buy-super"),
+        priceDouble: document.getElementById("price-double"),
+        doubleStateText: document.getElementById("double-state-text"),
+        tumbleTitle: document.getElementById("tumble-title"),
+        tumbleMult: document.getElementById("tumble-mult"),
+        tumbleList: document.getElementById("tumble-list"),
+        betMinus: document.getElementById("bet-minus"),
+        betPlus: document.getElementById("bet-plus"),
+        spinBtn: document.getElementById("spin-btn"),
+        hudBalance: document.getElementById("hud-balance"),
+        accountStatus: document.getElementById("account-status"),
+        hudBetVal: document.getElementById("hud-bet-val"),
+        hudInfo: document.getElementById("hud-info"),
+        hudAuto: document.getElementById("hud-auto"),
+        autoBadge: document.getElementById("auto-badge"),
+        hudSpeed: document.getElementById("hud-speed"),
+        hudSound: document.getElementById("hud-sound"),
+        hudBet: document.getElementById("hud-bet"),
+        hudMenu: document.getElementById("hud-menu"),
+        modalBackdrop: document.getElementById("modal-backdrop"),
+        modalTitle: document.getElementById("modal-title"),
+        modalBody: document.getElementById("modal-body"),
+        modalClose: document.getElementById("modal-close"),
+        bigwinOverlay: document.getElementById("bigwin-overlay"),
+        bigwinTier: document.getElementById("bigwin-tier"),
+        bigwinAmount: document.getElementById("bigwin-amount")
+      };
+
+      const boardCtx = el.boardCanvas.getContext("2d");
+      const ambientCtx = el.ambientCanvas.getContext("2d");
+
+      function updateUI() {
+        const bet = getBet();
+        el.hudBalance.textContent = fmt(state.balance);
+        el.hudBetVal.textContent = fmt(getSpinCost());
+        el.priceBuyFS.textContent = fmt(bet * 100);
+        el.priceBuySuper.textContent = fmt(bet * 500);
+        el.priceDouble.textContent = fmt(bet * 1.25);
+        el.doubleStateText.textContent = state.doubleChance ? "开" : "关";
+        el.btnDouble.classList.toggle("active", state.doubleChance);
+
+        const disableBuy = state.isBusy || state.inFreeSpins || state.doubleChance;
+        el.btnBuyFS.disabled = disableBuy;
+        el.btnBuySuper.disabled = disableBuy;
+        el.btnDouble.disabled = state.isBusy || state.inFreeSpins;
+        el.betMinus.disabled = state.isBusy || state.inFreeSpins || state.betIndex <= 0;
+        el.betPlus.disabled = state.isBusy || state.inFreeSpins || state.betIndex >= BET_STEPS.length - 1;
+        el.spinBtn.classList.toggle("spinning", state.isBusy);
+
+        document.body.classList.toggle("free-spin-mode", state.inFreeSpins);
+        if (state.inFreeSpins) {
+          el.fsPill.textContent = `免费旋转 ${state.fsRemaining}`;
+          if (el.tumbleTitle) el.tumbleTitle.textContent = state.isSuperFS ? "超级免费连消" : "免费旋转连消";
+        } else {
+          if (el.tumbleTitle) el.tumbleTitle.textContent = "连消结算";
+        }
+
+        if (el.tumbleMult) {
+          if (state.fsTotalMult > 0) {
+            el.tumbleMult.style.display = "inline-block";
+            el.tumbleMult.textContent = `×${state.fsTotalMult}`;
+          } else {
+            el.tumbleMult.style.display = "none";
+          }
+        }
+
+        if (state.autoRemaining > 0) {
+          el.autoBadge.style.display = "flex";
+          el.autoBadge.textContent = state.autoRemaining;
+          el.hudAuto.classList.add("active");
+        } else {
+          el.autoBadge.style.display = "none";
+          el.hudAuto.classList.remove("active");
+        }
+
+        el.hudSpeed.textContent = state.speedMode === 0 ? "▸" : state.speedMode === 1 ? "▸▸" : "▸▸▸";
+        el.hudSpeed.classList.toggle("active", state.speedMode > 0);
+        el.hudSound.classList.toggle("active", Sound.enabled);
+      }
+
+      function setBanner(text, pop = false) {
+        el.bannerText.textContent = text;
+        el.banner.classList.toggle("win-pop", pop);
+      }
+
+      function clearTumbleList(hintText = "任意位置 ≥8 颗<br>相同糖果即可消除") {
+        if (!el.tumbleList) return;
+        el.tumbleList.innerHTML = `<div class="tumble-empty">${hintText}</div>`;
+      }
+
+      function pushTumbleRow(type, count, amount) {
+        if (!el.tumbleList) return;
+        const empty = el.tumbleList.querySelector(".tumble-empty");
+        if (empty) empty.remove();
+        const row = document.createElement("div");
+        row.className = "tumble-row";
+        row.innerHTML = `
+          <span class="tumble-row-left">
+            <img src="${ICON_DATA_URL[type]}" alt="${SYMBOLS[type].name}" />
+            <span>${count}×</span>
+          </span>
+          <span style="color:#ffe575">+${fmt(amount)}</span>
+        `;
+        el.tumbleList.prepend(row);
+        while (el.tumbleList.children.length > 6) {
+          el.tumbleList.lastChild.remove();
+        }
+      }
+
+      /* ===================================================================
+       * 6. 粒子与画布渲染循环（60fps）
+       * =================================================================== */
+      let ambientStars = [];
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        // 盘面 Canvas
+        const br = el.boardCanvas.parentElement.getBoundingClientRect();
+        el.boardCanvas.width = Math.max(10, Math.floor(br.width * dpr));
+        el.boardCanvas.height = Math.max(10, Math.floor(br.height * dpr));
+        boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 背景粒子 Canvas
+        el.ambientCanvas.width = Math.floor(window.innerWidth * dpr);
+        el.ambientCanvas.height = Math.floor(window.innerHeight * dpr);
+        ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ambientStars = Array.from({ length: 34 }, () => ({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: 1.5 + Math.random() * 3,
+          vy: -0.18 - Math.random() * 0.42,
+          phase: Math.random() * Math.PI * 2,
+          color: ["#fff9c4", "#ffd1f2", "#a8f0ff", "#ffe066"][Math.floor(Math.random() * 4)]
+        }));
+      }
+
+      function spawnBurst(cx, cy, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.2 + Math.random() * 5.2;
+          state.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            r: 3 + Math.random() * 5,
+            color,
+            life: 1
+          });
+        }
+      }
+
+      function spawnShockwave(cx, cy, color = "#fff48a", maxR = 62) {
+        state.shockwaves.push({ x: cx, y: cy, r: 10, maxR, color, life: 1 });
+      }
+
+      function triggerBoardShake() {
+        const frame = el.boardCanvas.closest(".board-frame");
+        if (!frame) return;
+        frame.classList.remove("shake");
+        void frame.offsetWidth;
+        frame.classList.add("shake");
+      }
+
+      function spawnFlyingBomb(startX, startY, targetX, targetY, mult, onArrive) {
+        state.flyingBombs.push({
+          sx: startX, sy: startY,
+          tx: targetX, ty: targetY,
+          cx: (startX + targetX) * 0.5 + (startX < targetX ? -60 : 60),
+          cy: Math.min(startY, targetY) - 90,
+          t: 0,
+          mult,
+          onArrive
+        });
+      }
+
+      function spawnFloat(x, y, text, color = "#fff48a") {
+        state.floats.push({ x, y, text, color, life: 1 });
+      }
+
+      function renderLoop() {
+        // 1) 绘制背景糖屑星尘
+        const aw = window.innerWidth, ah = window.innerHeight;
+        ambientCtx.clearRect(0, 0, aw, ah);
+        const t = performance.now() * 0.002;
+        for (const s of ambientStars) {
+          s.y += s.vy;
+          if (s.y < -10) { s.y = ah + 10; s.x = Math.random() * aw; }
+          const alpha = 0.35 + 0.5 * Math.abs(Math.sin(t + s.phase));
+          ambientCtx.globalAlpha = alpha;
+          ambientCtx.fillStyle = s.color;
+          ambientCtx.beginPath();
+          ambientCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ambientCtx.fill();
+        }
+        ambientCtx.globalAlpha = 1;
+
+        // 2) 绘制 6×5 盘面
+        const rect = el.boardCanvas.parentElement.getBoundingClientRect();
+        const w = rect.width, h = rect.height;
+        boardCtx.clearRect(0, 0, w, h);
+
+        const cw = w / COLS;
+        const ch = h / ROWS;
+
+        // 精致柔和微网格底纹
+        boardCtx.strokeStyle = "rgba(175, 110, 200, 0.14)";
+        boardCtx.lineWidth = 1;
+        for (let c = 1; c < COLS; c++) {
+          boardCtx.beginPath();
+          boardCtx.moveTo(c * cw, 0);
+          boardCtx.lineTo(c * cw, h);
+          boardCtx.stroke();
+        }
+        for (let r = 1; r < ROWS; r++) {
+          boardCtx.beginPath();
+          boardCtx.moveTo(0, r * ch);
+          boardCtx.lineTo(w, r * ch);
+          boardCtx.stroke();
+        }
+
+        // 绘制 30 个图标
+        const iconDim = Math.min(cw, ch) * 0.94;
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            const cell = state.grid[c][r];
+            if (!cell) continue;
+
+            // 物理弹跳回弹
+            cell.yOffset *= 0.72;
+            if (Math.abs(cell.yOffset) < 0.4) cell.yOffset = 0;
+            cell.scaleX += (1 - cell.scaleX) * 0.22;
+            cell.scaleY += (1 - cell.scaleY) * 0.22;
+
+            const px = (c + 0.5) * cw;
+            const py = (r + 0.5) * ch + cell.yOffset;
+
+            if (cell.highlight) {
+              const pulse = 1 + 0.08 * Math.sin(t * 9);
+              boardCtx.save();
+              boardCtx.translate(px, py);
+              const g = boardCtx.createRadialGradient(0, 0, iconDim * 0.15, 0, 0, iconDim * 0.62 * pulse);
+              g.addColorStop(0, "rgba(255, 240, 100, 0.9)");
+              g.addColorStop(0.6, "rgba(255, 120, 200, 0.42)");
+              g.addColorStop(1, "rgba(255, 200, 50, 0)");
+              boardCtx.fillStyle = g;
+              boardCtx.beginPath();
+              boardCtx.arc(0, 0, iconDim * 0.62 * pulse, 0, Math.PI * 2);
+              boardCtx.fill();
+              boardCtx.restore();
+            }
+
+            // 绘制精仿 3D 糖果、水果及特殊图标贴图
+            const img = cell.type === "bomb" ? getBombCanvas(cell.mult) : ICON_CACHE[cell.type];
+            if (img) {
+              const isDimmed = state.hasActiveWin && !cell.highlight;
+              const breathe = cell.highlight
+                ? 1.08 + 0.08 * Math.sin(t * 12)
+                : (cell.type === "scatter" ? 1 + 0.03 * Math.sin(t * 3 + c + r) : 1);
+              boardCtx.save();
+              boardCtx.translate(px, py);
+              boardCtx.scale(cell.scaleX * breathe, cell.scaleY * breathe);
+              boardCtx.globalAlpha = isDimmed ? 0.34 : cell.alpha;
+              boardCtx.drawImage(img, -iconDim / 2, -iconDim / 2, iconDim, iconDim);
+              boardCtx.restore();
+            }
+          }
+        }
+
+        // 绘制爆裂粒子
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22;
+          p.life -= 0.032;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          boardCtx.globalAlpha = Math.max(0, p.life);
+          boardCtx.fillStyle = p.color;
+          boardCtx.beginPath();
+          boardCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          boardCtx.fill();
+        }
+        boardCtx.globalAlpha = 1;
+
+        // 绘制咪牌悬念列金色流光边框
+        if (state.teaseCols.size > 0) {
+          const glowAlpha = 0.55 + 0.45 * Math.sin(t * 12);
+          state.teaseCols.forEach((tc) => {
+            boardCtx.save();
+            boardCtx.strokeStyle = `rgba(255, 224, 90, ${glowAlpha})`;
+            boardCtx.lineWidth = 5;
+            boardCtx.shadowColor = "#ffd447";
+            boardCtx.shadowBlur = 18;
+            boardCtx.strokeRect(tc * cw + 3, 3, cw - 6, h - 6);
+            boardCtx.restore();
+          });
+        }
+
+        // 绘制扩散冲击波
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * 0.22;
+          sw.life -= 0.055;
+          if (sw.life <= 0) {
+            state.shockwaves.splice(i, 1);
+            continue;
+          }
+          boardCtx.save();
+          boardCtx.globalAlpha = Math.max(0, sw.life);
+          boardCtx.strokeStyle = sw.color;
+          boardCtx.lineWidth = Math.max(1, 5 * sw.life);
+          boardCtx.beginPath();
+          boardCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          boardCtx.stroke();
+          boardCtx.restore();
+        }
+
+        // 绘制免费旋转中飞向底部的倍率炸弹
+        for (let i = state.flyingBombs.length - 1; i >= 0; i--) {
+          const fb = state.flyingBombs[i];
+          fb.t += 0.045;
+          if (fb.t >= 1) {
+            state.flyingBombs.splice(i, 1);
+            if (fb.onArrive) fb.onArrive();
+            continue;
+          }
+          const u = 1 - fb.t;
+          const x = u * u * fb.sx + 2 * u * fb.t * fb.cx + fb.t * fb.t * fb.tx;
+          const y = u * u * fb.sy + 2 * u * fb.t * fb.cy + fb.t * fb.t * fb.ty;
+          const scale = 1.15 - fb.t * 0.35;
+          const bImg = getBombCanvas(fb.mult);
+          boardCtx.save();
+          boardCtx.translate(x, y);
+          boardCtx.scale(scale, scale);
+          boardCtx.shadowColor = "#ffd447";
+          boardCtx.shadowBlur = 16;
+          boardCtx.drawImage(bImg, -iconDim * 0.48, -iconDim * 0.48, iconDim * 0.96, iconDim * 0.96);
+          boardCtx.restore();
+        }
+
+        // 绘制飘字
+        for (let i = state.floats.length - 1; i >= 0; i--) {
+          const f = state.floats[i];
+          f.y -= 1.05;
+          f.life -= 0.022;
+          if (f.life <= 0) {
+            state.floats.splice(i, 1);
+            continue;
+          }
+          boardCtx.save();
+          boardCtx.globalAlpha = Math.max(0, f.life);
+          boardCtx.font = "900 20px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          boardCtx.textAlign = "center";
+          boardCtx.lineWidth = 4;
+          boardCtx.strokeStyle = "#4a0038";
+          boardCtx.strokeText(f.text, f.x, f.y);
+          boardCtx.fillStyle = f.color;
+          boardCtx.fillText(f.text, f.x, f.y);
+          boardCtx.restore();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      /* ===================================================================
+       * 7. 消除算法、旋转流程与免费旋转
+       * =================================================================== */
+      function findWins() {
+        const counts = {};
+        const positions = {};
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            const cell = state.grid[c][r];
+            if (!cell || !SYMBOLS[cell.type] || SYMBOLS[cell.type].isScatter || SYMBOLS[cell.type].isBomb) continue;
+            counts[cell.type] = (counts[cell.type] || 0) + 1;
+            if (!positions[cell.type]) positions[cell.type] = [];
+            positions[cell.type].push([c, r]);
+          }
+        }
+        const wins = [];
+        Object.entries(counts).forEach(([type, count]) => {
+          if (count >= 8) {
+            const p = SYMBOLS[type].pays;
+            const mult = count >= 12 ? p.p12 : count >= 10 ? p.p10 : p.p8;
+            wins.push({ type, count, positions: positions[type], win: +(mult * getBet() * PAYOUT_FACTOR).toFixed(2) });
+          }
+        });
+        return wins;
+      }
+
+      function countType(type) {
+        let n = 0;
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            if (state.grid[c][r]?.type === type) n++;
+          }
+        }
+        return n;
+      }
+
+      async function animateSpinDrop(forceScatters = 0) {
+        const rect = el.boardCanvas.parentElement.getBoundingClientRect();
+        const dropDist = rect.height * 1.15;
+
+        // 生成新盘面
+        const nextGrid = Array.from({ length: COLS }, () =>
+          Array.from({ length: ROWS }, () => randomCell(true))
+        );
+
+        // 若购买免费旋转，强制插入 4~5 颗棒棒糖
+        if (forceScatters > 0) {
+          const picked = new Set();
+          while (picked.size < forceScatters) {
+            const c = Math.floor(Math.random() * COLS);
+            const r = Math.floor(Math.random() * ROWS);
+            picked.add(`${c},${r}`);
+          }
+          picked.forEach((k) => {
+            const [c, r] = k.split(",").map(Number);
+            nextGrid[c][r] = makeCell("scatter");
+          });
+        }
+
+        let scatterSeen = 0;
+        state.teaseCols.clear();
+        for (let c = 0; c < COLS; c++) {
+          const isTease = scatterSeen >= 3 && !state.inFreeSpins;
+          if (isTease) {
+            state.teaseCols.add(c);
+            Sound.tone(360, 0.22, "sine", 0.09, 540);
+            await sleep(220);
+          }
+          for (let r = 0; r < ROWS; r++) {
+            const cell = nextGrid[c][r];
+            cell.yOffset = -dropDist - r * 35;
+            cell.scaleX = 1.12;
+            cell.scaleY = 0.88;
+            state.grid[c][r] = cell;
+            if (cell.type === "scatter") scatterSeen++;
+          }
+          Sound.colLand(c);
+          if (scatterSeen > 0) Sound.scatterLand(scatterSeen);
+          await sleep(isTease ? 180 : 85);
+          if (isTease) state.teaseCols.delete(c);
+        }
+        state.teaseCols.clear();
+        await sleep(160);
+      }
+
+      async function runTumbleLoop() {
+        const rect = el.boardCanvas.parentElement.getBoundingClientRect();
+        const cw = rect.width / COLS;
+        const ch = rect.height / ROWS;
+        let roundWin = 0;
+        let step = 0;
+
+        while (true) {
+          const wins = findWins();
+          if (wins.length === 0) break;
+          step++;
+          Sound.tumbleWin(step);
+
+          // 高光显示（其余未中奖图标自动变暗以突出焦点）
+          state.hasActiveWin = true;
+          let stepWin = 0;
+          for (const w of wins) {
+            stepWin += w.win;
+            pushTumbleRow(w.type, w.count, w.win);
+            for (const [c, r] of w.positions) {
+              if (state.grid[c][r]) {
+                state.grid[c][r].highlight = true;
+                state.grid[c][r].scaleX = 1.15;
+                state.grid[c][r].scaleY = 0.88;
+              }
+            }
+          }
+          roundWin = +(roundWin + stepWin).toFixed(2);
+          setBanner(`连消赢得 +${fmt(roundWin)}`, true);
+          if (step >= 2 || stepWin >= getBet() * 5) triggerBoardShake();
+          await sleep(state.inFreeSpins ? 280 : 380);
+
+          // 爆裂消除、扩散冲击波与飘字
+          for (const w of wins) {
+            const [fc, fr] = w.positions[Math.floor(w.positions.length / 2)];
+            spawnFloat((fc + 0.5) * cw, (fr + 0.5) * ch, `+${fmt(w.win)}`);
+            for (const [c, r] of w.positions) {
+              const cx = (c + 0.5) * cw;
+              const cy = (r + 0.5) * ch;
+              spawnShockwave(cx, cy, SYMBOLS[w.type].color, Math.min(cw, ch) * 0.72);
+              spawnBurst(cx, cy, SYMBOLS[w.type].color, 10);
+              state.grid[c][r] = null;
+            }
+          }
+          state.hasActiveWin = false;
+          await sleep(180);
+
+          // 重力下落补位
+          for (let c = 0; c < COLS; c++) {
+            let write = ROWS - 1;
+            for (let r = ROWS - 1; r >= 0; r--) {
+              if (state.grid[c][r] !== null) {
+                const cell = state.grid[c][r];
+                if (write !== r) {
+                  cell.yOffset = -(write - r) * ch;
+                  cell.scaleX = 1.09;
+                  cell.scaleY = 0.91;
+                }
+                state.grid[c][write] = cell;
+                if (write !== r) state.grid[c][r] = null;
+                write--;
+              }
+            }
+            for (let r = write; r >= 0; r--) {
+              const nc = randomCell(true);
+              nc.yOffset = -(write - r + 1.5) * ch;
+              nc.scaleX = 1.1;
+              nc.scaleY = 0.9;
+              state.grid[c][r] = nc;
+            }
+          }
+          await sleep(280);
+        }
+
+        // 免费旋转中结算倍率炸弹（贝塞尔曲线飞向底部赢分横幅聚合）
+        if (state.inFreeSpins && roundWin > 0) {
+          let roundBombSum = 0;
+          const targetX = rect.width * 0.5;
+          const targetY = rect.height + 16;
+          for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < ROWS; r++) {
+              const cell = state.grid[c][r];
+              if (cell && cell.type === "bomb") {
+                cell.highlight = true;
+                const bx = (c + 0.5) * cw;
+                const by = (r + 0.5) * ch;
+                Sound.bombExplode();
+                triggerBoardShake();
+                spawnShockwave(bx, by, "#ffe066", Math.min(cw, ch) * 1.15);
+                spawnBurst(bx, by, "#ffe066", 18);
+                spawnFloat(bx, by, `${cell.mult}x`, "#ffd447");
+                const multVal = cell.mult;
+                await new Promise((resolve) => {
+                  spawnFlyingBomb(bx, by, targetX, targetY, multVal, () => {
+                    roundBombSum += multVal;
+                    Sound.tumbleWin(roundBombSum / 5 + 2);
+                    setBanner(`连消 ${fmt(roundWin)} × 炸弹 ${roundBombSum}x`, true);
+                    resolve();
+                  });
+                });
+              }
+            }
+          }
+          if (roundBombSum > 0) {
+            state.fsTotalMult += roundBombSum;
+            const boosted = +(roundWin * roundBombSum).toFixed(2);
+            setBanner(`炸弹 ×${roundBombSum} 结算 = +${fmt(boosted)}`, true);
+            triggerBoardShake();
+            roundWin = boosted;
+            updateUI();
+            await sleep(520);
+          }
+        }
+
+        return roundWin;
+      }
+
+      function showBigWin(amount, mult) {
+        return new Promise((resolve) => {
+          let tier = "大赢";
+          if (mult >= 150) tier = "传奇大奖";
+          else if (mult >= 75) tier = "巨奖";
+          else if (mult >= 35) tier = "超级大赢";
+          el.bigwinTier.textContent = tier;
+          el.bigwinAmount.textContent = "0.00";
+          el.bigwinOverlay.classList.add("open");
+          Sound.bigWin();
+
+          const bwCanvas = document.getElementById("bigwin-canvas");
+          const bwCtx = bwCanvas ? bwCanvas.getContext("2d") : null;
+          let coins = [];
+          if (bwCanvas && bwCtx) {
+            bwCanvas.width = window.innerWidth;
+            bwCanvas.height = window.innerHeight;
+            coins = Array.from({ length: 70 }, () => ({
+              x: Math.random() * bwCanvas.width,
+              y: -20 - Math.random() * bwCanvas.height * 0.6,
+              vy: 3.5 + Math.random() * 5.5,
+              vx: (Math.random() - 0.5) * 2.4,
+              r: 6 + Math.random() * 7,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.2,
+              color: ["#ffd447", "#ffea8a", "#ff5fa2", "#a8f0ff"][Math.floor(Math.random() * 4)]
+            }));
+          }
+
+          const start = performance.now();
+          const duration = 1400;
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            el.bigwinAmount.textContent = fmt(amount);
+            setTimeout(() => {
+              el.bigwinOverlay.classList.remove("open");
+              if (bwCtx && bwCanvas) bwCtx.clearRect(0, 0, bwCanvas.width, bwCanvas.height);
+              resolve();
+            }, 220);
+          };
+          el.bigwinOverlay.onclick = finish;
+          const tick = (now) => {
+            if (done) return;
+            const p = Math.min(1, (now - start) / duration);
+            el.bigwinAmount.textContent = fmt(amount * (1 - Math.pow(1 - p, 3)));
+            if (bwCtx && bwCanvas) {
+              bwCtx.clearRect(0, 0, bwCanvas.width, bwCanvas.height);
+              for (const c of coins) {
+                c.x += c.vx;
+                c.y += c.vy;
+                c.rot += c.vrot;
+                if (c.y > bwCanvas.height + 20) {
+                  c.y = -20;
+                  c.x = Math.random() * bwCanvas.width;
+                }
+                bwCtx.save();
+                bwCtx.translate(c.x, c.y);
+                bwCtx.rotate(c.rot);
+                bwCtx.fillStyle = c.color;
+                bwCtx.beginPath();
+                bwCtx.ellipse(0, 0, c.r, c.r * 0.65, 0, 0, Math.PI * 2);
+                bwCtx.fill();
+                bwCtx.restore();
+              }
+            }
+            if (p < 1) requestAnimationFrame(tick);
+            else finish();
+          };
+          requestAnimationFrame(tick);
+        });
+      }
+
+      async function doSpin(options = {}) {
+        if (state.isBusy) return;
+        Sound.unlock();
+
+        const isFree = state.inFreeSpins;
+        const cost = options.customCost !== undefined ? options.customCost : (isFree ? 0 : getSpinCost());
+
+        if (!isFree && !refreshPlatformBalance()) {
+          openModal("请先登录会员", `<p style="text-align:center;line-height:1.6;">请先登录会员账号后再进入游戏。</p><div class="modal-actions"><button class="candy-btn gold" onclick="window.location.href='./index.html'">返回会员大厅</button></div>`);
+          state.autoRemaining = 0;
+          updateUI();
+          return;
+        }
+        if (!isFree && state.balance < cost) {
+          openModal("会员余额不足", `<p style="text-align:center;line-height:1.6;">当前余额不足以支付本局投注 <b>${fmt(cost)}</b>。</p><div class="modal-actions"><button class="candy-btn gold" onclick="window.location.href='./index.html'">前往充值</button></div>`);
+          state.autoRemaining = 0;
+          updateUI();
+          return;
+        }
+
+        state.isBusy = true;
+        const balanceBeforeSpin = state.balance;
+        if (cost > 0) {
+          state.balance = +(state.balance - cost).toFixed(2);
+          if (!await commitPlatformBalance(state.balance)) {
+            state.balance = balanceBeforeSpin;
+            state.isBusy = false;
+            openModal("余额同步失败", `<p style="text-align:center;line-height:1.6;">会员余额暂时无法同步，请稍后重试。</p>`);
+            updateUI();
+            return;
+          }
+        }
+        if (isFree) state.fsRemaining = Math.max(0, state.fsRemaining - 1);
+        clearTumbleList();
+        setBanner(isFree ? `免费旋转中 · 剩余 ${state.fsRemaining} 次` : "好运转动中...");
+        updateUI();
+
+        Sound.spinStart();
+        await animateSpinDrop(options.forceScatters || 0);
+
+        let totalWin = await runTumbleLoop();
+        let freeSpinFinished = false;
+        let freeSpinGrand = 0;
+
+        // Scatter 检测
+        const scatters = countType("scatter");
+        if (scatters >= 4 && !isFree) {
+          const scatterPay = scatters >= 6 ? 100 : scatters === 5 ? 5 : 3;
+          const bonus = +(scatterPay * getBet()).toFixed(2);
+          totalWin = +(totalWin + bonus).toFixed(2);
+          state.inFreeSpins = true;
+          state.isSuperFS = Boolean(options.isSuper);
+          state.fsRemaining = 10;
+          state.fsTotalWin = 0;
+          state.fsTotalMult = 0;
+          state.awaitingFreeSpin = true;
+          if (state.stopOnFS) state.autoRemaining = 0;
+          Sound.bigWin();
+          setBanner(`恭喜触发 10 次免费旋转！`, true);
+        } else if (scatters >= 3 && isFree) {
+          state.fsRemaining += 5;
+          setBanner(`再获 +5 次免费旋转！`, true);
+        }
+
+        if (totalWin > 0) {
+          state.balance = +(state.balance + totalWin).toFixed(2);
+          const balanceAfterWin = state.balance;
+          if (!await commitPlatformBalance(balanceAfterWin)) {
+            state.balance = +(state.balance - totalWin).toFixed(2);
+            setBanner("中奖金额同步失败，请刷新余额确认", true);
+          }
+          if (isFree) state.fsTotalWin = +(state.fsTotalWin + totalWin).toFixed(2);
+          state.history.unshift({ win: totalWin, bet: getBet(), time: new Date().toLocaleTimeString() });
+          if (state.history.length > 15) state.history.pop();
+          const mult = totalWin / getBet();
+          if (mult >= 15) {
+            await showBigWin(totalWin, mult);
+          } else {
+            setBanner(`本局赢得 +${fmt(totalWin)}`, true);
+          }
+        } else if (!isFree) {
+          setBanner("再接再厉，点击继续旋转");
+        }
+
+        // 免费旋转结束
+        if (isFree && state.fsRemaining <= 0) {
+          const grand = state.fsTotalWin;
+          freeSpinFinished = true;
+          freeSpinGrand = grand;
+          state.inFreeSpins = false;
+          state.isSuperFS = false;
+          state.fsTotalMult = 0;
+          setBanner(`免费旋转结算总赢：${fmt(grand)}`, grand > 0);
+        }
+
+        state.isBusy = false;
+        updateUI();
+
+        if (state.awaitingFreeSpin) {
+          openFreeSpinIntro();
+          return;
+        }
+        if (freeSpinFinished) {
+          openFreeSpinSummary(freeSpinGrand);
+          return;
+        }
+
+        // 自动旋转延续
+        if ((state.inFreeSpins || state.autoRemaining > 0) && !el.modalBackdrop.classList.contains("open")) {
+          if (!state.inFreeSpins && state.autoRemaining > 0) state.autoRemaining--;
+          updateUI();
+          await sleep(420);
+          doSpin();
+        }
+      }
+
+      /* ===================================================================
+       * 8. 弹窗管理与交互绑定
+       * =================================================================== */
+      function openModal(title, html) {
+        el.modalTitle.textContent = title;
+        el.modalBody.innerHTML = html;
+        el.modalBackdrop.classList.add("open");
+      }
+      function closeModal() {
+        el.modalBackdrop.classList.remove("open");
+      }
+      function openFreeSpinIntro() {
+        openModal("BONUS UNLOCKED", `
+          <div class="fs-notice">
+            <div class="fs-kicker">SUGAR BONANZA 1000 · BONUS FEATURE</div>
+            <div class="fs-count">10</div>
+            <div class="fs-subtitle">次免费旋转已解锁</div>
+            <p class="fs-copy">恭喜触发免费游戏。确认后将进入慢速沉浸开奖模式，所有连消奖励都会计入会员余额。</p>
+            <div class="modal-actions"><button class="candy-btn gold" id="enter-free-spin">进入免费游戏</button></div>
+          </div>
+        `);
+        document.getElementById("enter-free-spin").onclick = () => {
+          state.awaitingFreeSpin = false;
+          Sound.click();
+          closeModal();
+          setBanner(`免费旋转开始 · 剩余 ${state.fsRemaining} 次`, true);
+          updateUI();
+          doSpin();
+        };
+      }
+      function openFreeSpinSummary(total) {
+        openModal("免费游戏结算", `
+          <div class="fs-notice">
+            <div class="fs-kicker">BONUS FEATURE COMPLETE</div>
+            <div class="fs-subtitle" style="margin-top:10px;">免费游戏已结束</div>
+            <div class="fs-total"><span class="fs-total-label">本次免费游戏总中奖</span><strong class="fs-total-value">+${fmt(total)} USDT</strong></div>
+            <p class="fs-copy">中奖金额已计入会员余额，感谢游玩。</p>
+            <div class="modal-actions"><button class="candy-btn gold" id="close-free-summary">确认并返回游戏</button></div>
+          </div>
+        `);
+        document.getElementById("close-free-summary").onclick = () => {
+          Sound.click();
+          closeModal();
+        };
+      }
+      el.modalClose.onclick = () => { Sound.click(); closeModal(); };
+      el.modalBackdrop.onclick = (e) => { if (e.target === el.modalBackdrop) closeModal(); };
+
+      // 赔付表
+      el.hudInfo.onclick = () => {
+        Sound.click();
+        const bet = getBet();
+        const cells = BASE_KEYS.map((k) => {
+          const s = SYMBOLS[k];
+          return `
+            <div class="pay-cell">
+              <img src="${ICON_DATA_URL[k]}" alt="${s.name}" />
+              <div class="name">${s.name}</div>
+              <div class="pay-lines">
+                <div class="pay-line"><span>12+</span><span>${fmt(s.pays.p12 * bet * PAYOUT_FACTOR)}</span></div>
+                <div class="pay-line"><span>10-11</span><span>${fmt(s.pays.p10 * bet * PAYOUT_FACTOR)}</span></div>
+                <div class="pay-line"><span>8-9</span><span>${fmt(s.pays.p8 * bet * PAYOUT_FACTOR)}</span></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        openModal("赔付表与游戏规则", `
+          <div class="paytable-grid">
+            ${cells}
+            <div class="pay-cell">
+              <img src="${ICON_DATA_URL.scatter}" alt="螺旋棒棒糖" />
+              <div class="name">螺旋棒棒糖</div>
+              <div class="pay-lines">
+                <div class="pay-line"><span>6 颗</span><span>${fmt(100 * bet)}</span></div>
+                <div class="pay-line"><span>5 颗</span><span>${fmt(5 * bet)}</span></div>
+                <div class="pay-line"><span>4 颗</span><span>${fmt(3 * bet)}</span></div>
+              </div>
+            </div>
+            <div class="pay-cell">
+              <img src="${ICON_DATA_URL.bomb}" alt="倍率炸弹" />
+              <div class="name">倍率炸弹</div>
+              <div style="text-align:center;color:#ffd980;">免费旋转专属<br>2x ~ 1000x</div>
+            </div>
+          </div>
+          <p style="font-size:12px;line-height:1.6;margin-top:10px;color:#f7dcf5;">
+            任意位置出现 ≥8 颗相同图标即可消除赔付；消除后上方糖果重力下落补位，支持无限连消。4 颗及以上棒棒糖触发 10 次免费旋转。本游戏使用会员账户余额。
+          </p>
+        `);
+      };
+
+      // 投注额选择
+      el.hudBet.onclick = () => {
+        Sound.click();
+        const opts = BET_STEPS.map((b, i) =>
+          `<button class="opt-pill ${i === state.betIndex ? "selected" : ""}" data-bidx="${i}">${fmt(b)}</button>`
+        ).join("");
+        openModal("选择单局投注额", `<div class="option-grid">${opts}</div>`);
+        el.modalBody.querySelectorAll("[data-bidx]").forEach((btn) => {
+          btn.onclick = () => {
+            state.betIndex = Number(btn.dataset.bidx);
+            Sound.click();
+            updateUI();
+            closeModal();
+          };
+        });
+      };
+
+      // 自动旋转面板
+      el.hudAuto.onclick = () => {
+        Sound.click();
+        if (state.autoRemaining > 0) {
+          state.autoRemaining = 0;
+          updateUI();
+          return;
+        }
+        const counts = [10, 25, 50, 100].map((n) =>
+          `<button class="opt-pill" data-auto="${n}">${n} 次</button>`
+        ).join("");
+        openModal("自动旋转设置", `
+          <div class="option-grid">${counts}</div>
+          <div style="text-align:center;margin-top:12px;font-size:13px;">
+            <label><input id="chk-stop-fs" type="checkbox" ${state.stopOnFS ? "checked" : ""}/> 触发免费旋转时自动停止</label>
+          </div>
+        `);
+        el.modalBody.querySelectorAll("[data-auto]").forEach((btn) => {
+          btn.onclick = () => {
+            state.stopOnFS = document.getElementById("chk-stop-fs").checked;
+            state.autoRemaining = Number(btn.dataset.auto);
+            Sound.click();
+            closeModal();
+            updateUI();
+            if (!state.isBusy) doSpin();
+          };
+        });
+      };
+
+      // 菜单面板
+      el.hudMenu.onclick = () => {
+        Sound.click();
+        const hist = state.history.length
+          ? state.history.slice(0, 6).map((h) => `<div class="pay-line"><span>${h.time} (投注 ${fmt(h.bet)})</span><span style="color:#ffe26a;">+${fmt(h.win)}</span></div>`).join("")
+          : `<div style="text-align:center;opacity:0.75;">暂无赢分记录</div>`;
+        openModal("菜单与最近赢分", `
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;margin-bottom:14px;">${hist}</div>
+        `);
+      };
+
+      // 购买免费旋转 / 超级免费旋转
+      el.btnBuyFS.onclick = () => {
+        if (state.isBusy || state.inFreeSpins || state.doubleChance) return;
+        const price = +(getBet() * 100).toFixed(2);
+        Sound.click();
+        openModal("购买免费旋转", `
+          <p style="text-align:center;line-height:1.6;">确认消耗 <b>${fmt(price)}</b> 会员余额购买 <b>10 次免费旋转</b>？</p>
+          <div class="modal-actions">
+            <button class="candy-btn muted" id="cancel-buy">取消</button>
+            <button class="candy-btn" id="confirm-buy">立即购买</button>
+          </div>
+        `);
+        document.getElementById("cancel-buy").onclick = closeModal;
+        document.getElementById("confirm-buy").onclick = () => {
+          closeModal();
+          doSpin({ forceScatters: 4, customCost: price, isSuper: false });
+        };
+      };
+
+      el.btnBuySuper.onclick = () => {
+        if (state.isBusy || state.inFreeSpins || state.doubleChance) return;
+        const price = +(getBet() * 500).toFixed(2);
+        Sound.click();
+        openModal("购买超级免费旋转", `
+          <p style="text-align:center;line-height:1.6;">确认消耗 <b>${fmt(price)}</b> 会员余额购买 <b>超级免费旋转</b>？<br><span style="color:#ffe26a;">所有掉落炸弹保底 20x～1000x！</span></p>
+          <div class="modal-actions">
+            <button class="candy-btn muted" id="cancel-buy">取消</button>
+            <button class="candy-btn gold" id="confirm-buy">立即购买</button>
+          </div>
+        `);
+        document.getElementById("cancel-buy").onclick = closeModal;
+        document.getElementById("confirm-buy").onclick = () => {
+          closeModal();
+          doSpin({ forceScatters: 4, customCost: price, isSuper: true });
+        };
+      };
+
+      el.btnDouble.onclick = () => {
+        if (state.isBusy || state.inFreeSpins) return;
+        state.doubleChance = !state.doubleChance;
+        Sound.click();
+        updateUI();
+      };
+
+      el.betMinus.onclick = () => {
+        if (state.betIndex > 0) {
+          state.betIndex--;
+          Sound.click();
+          updateUI();
+        }
+      };
+      el.betPlus.onclick = () => {
+        if (state.betIndex < BET_STEPS.length - 1) {
+          state.betIndex++;
+          Sound.click();
+          updateUI();
+        }
+      };
+      el.hudSpeed.onclick = () => {
+        state.speedMode = (state.speedMode + 1) % 3;
+        Sound.click();
+        updateUI();
+      };
+      el.hudSound.onclick = () => {
+        Sound.enabled = !Sound.enabled;
+        if (Sound.enabled) { Sound.unlock(); Sound.click(); }
+        updateUI();
+      };
+      el.spinBtn.onclick = () => doSpin();
+
+      // 长按旋转按钮唤起自动旋转
+      let holdTimer = null;
+      el.spinBtn.addEventListener("pointerdown", () => {
+        holdTimer = setTimeout(() => el.hudAuto.click(), 550);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => {
+        el.spinBtn.addEventListener(ev, () => clearTimeout(holdTimer));
+      });
+
+      // 空格键快捷旋转
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && !el.modalBackdrop.classList.contains("open")) {
+          e.preventDefault();
+          doSpin();
+        }
+      });
+
+      // 启动初始化
+      function startGame() {
+        try {
+          initIconCache();
+        } catch (error) {
+          console.error("高画质图标初始化失败，已启用兼容图标", error);
+          initFallbackIconCache();
+        }
+        fillInitialGrid();
+        resizeCanvases();
+        refreshPlatformBalance();
+        updateUI();
+        renderLoop();
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startGame, { once: true });
+      } else {
+        startGame();
+      }
+      window.addEventListener("resize", resizeCanvases);
+    })();
+  </script>
+</body>
+</html>
