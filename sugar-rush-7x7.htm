@@ -2863,4 +2863,320 @@
   </script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
 </body>
+  <!-- ==================== 深紫轻奢糖果机台 - 一键升级包 ==================== -->
+<style id="vip-upgrade-style">
+/* 1. 清理遮挡背景的装饰 */
+.candy-hills {
+  display: none !important;
+}
+
+/* 2. 顶部栏：左右对称布局 + 精致霓虹标题 */
+.top-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 6px 10px 4px !important;
+  gap: 8px !important;
+  position: relative;
+  z-index: 20;
+}
+
+.logo-wrap {
+  display: none !important;
+}
+
+.top-brand-title {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  background: linear-gradient(180deg, #fff8c4 0%, #ffb74d 55%, #f06292 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(240, 98, 146, 0.45));
+  user-select: none;
+  white-space: nowrap;
+}
+
+.hud-mini-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 115, 0.5);
+  background: rgba(38, 16, 68, 0.86);
+  color: #ffe082;
+  font-size: 14px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.hud-mini-btn:active {
+  transform: scale(0.9);
+}
+
+.hud-mini-btn.is-muted {
+  opacity: 0.65;
+  filter: grayscale(0.4);
+}
+
+/* 3. 中奖/连消铭牌：香槟金细描边 + 深紫玻璃质感 */
+.bonus-plaque,
+.tumble-box {
+  background: linear-gradient(180deg, rgba(46, 20, 82, 0.94) 0%, rgba(28, 11, 52, 0.96) 100%) !important;
+  border: 1.5px solid rgba(255, 215, 115, 0.72) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    0 6px 16px rgba(8, 2, 20, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 8px rgba(233, 30, 99, 0.18) !important;
+  color: #fff59d !important;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.tumble-box.is-pop,
+.bonus-plaque.is-pop {
+  transform: scale(1.08) !important;
+  box-shadow:
+    0 0 22px rgba(255, 215, 115, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* 4. 手机端棋盘放大，左右留白更均衡 */
+@media (max-width: 480px) {
+  .cabinet {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+  .board-wrap,
+  .grid-wrap,
+  #boardWrap {
+    width: min(94vw, 410px) !important;
+    max-width: 94vw !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
+/* 5. Spin 旋转按钮：呼吸光晕 + 物理按压阻尼感 */
+.spin-btn {
+  position: relative;
+  border: 2px solid rgba(255, 224, 130, 0.85) !important;
+  background: radial-gradient(circle at 32% 28%, #ff66a3 0%, #c2185b 52%, #5e0b42 100%) !important;
+  box-shadow:
+    0 6px 20px rgba(233, 30, 99, 0.45),
+    0 0 14px rgba(255, 213, 79, 0.28),
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -4px 8px rgba(32, 0, 26, 0.5) !important;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease !important;
+  animation: spinBreath 2.6s ease-in-out infinite;
+}
+
+@keyframes spinBreath {
+  0%, 100% {
+    box-shadow:
+      0 6px 20px rgba(233, 30, 99, 0.42),
+      0 0 12px rgba(255, 213, 79, 0.22),
+      inset 0 2px 4px rgba(255, 255, 255, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 6px 24px rgba(233, 30, 99, 0.65),
+      0 0 22px rgba(255, 213, 79, 0.52),
+      inset 0 2px 6px rgba(255, 255, 255, 0.6);
+  }
+}
+
+.spin-btn:active {
+  transform: scale(0.91) !important;
+  animation: none !important;
+  box-shadow:
+    0 2px 10px rgba(233, 30, 99, 0.35),
+    inset 0 4px 10px rgba(20, 0, 18, 0.65) !important;
+}
+
+/* 6. 状态栏数字高亮更醒目 */
+.status-ticker {
+  background: rgba(24, 9, 46, 0.88) !important;
+  border: 1px solid rgba(255, 215, 115, 0.35) !important;
+  border-radius: 999px !important;
+  color: #ffe082 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* 7. 精致规则弹窗 */
+.vip-modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 3, 24, 0.72);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9999;
+}
+
+.vip-modal-mask.is-open {
+  display: flex;
+}
+
+.vip-modal-card {
+  width: min(92vw, 380px);
+  background: linear-gradient(180deg, #2b134d 0%, #19092f 100%);
+  border: 1.5px solid rgba(255, 215, 115, 0.75);
+  border-radius: 18px;
+  padding: 18px 18px 16px;
+  color: #f3e5f5;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.vip-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.vip-modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffe082;
+}
+
+.vip-modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 115, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.vip-modal-body {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #e1bee7;
+}
+
+.vip-modal-body li {
+  margin-bottom: 6px;
+}
+</style>
+
+<!-- 规则弹窗 -->
+<div class="vip-modal-mask" id="vipRulesModal" role="dialog" aria-modal="true" aria-labelledby="vipRulesTitle">
+  <div class="vip-modal-card">
+    <div class="vip-modal-head">
+      <div class="vip-modal-title" id="vipRulesTitle">糖果狂潮 7×7 规则说明</div>
+      <button type="button" class="vip-modal-close" id="btnCloseRules" aria-label="关闭">×</button>
+    </div>
+    <div class="vip-modal-body">
+      <ul style="padding-left: 18px; margin: 0;">
+        <li><strong>连消赔付：</strong>7×7 棋盘内相邻 5 个及以上相同糖果即可消除并派彩。</li>
+        <li><strong>倍数叠加：</strong>同一格连续消除时，位置倍数会逐步翻倍（最高可达 x128），并作用于经过该格的中奖组合。</li>
+        <li><strong>连续掉落：</strong>消除后上方糖果自动下落补位，直到没有新的可消除组合为止。</li>
+        <li><strong>免费旋转：</strong>集齐指定数量的 Scatter 图标即可触发免费旋转，期间所有倍数格持续保留。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 交互逻辑：自动补齐顶栏标题与按钮 + 静音 + 规则弹窗 + 动画工具 -->
+<script id="vip-upgrade-script">
+(function () {
+  // 自动在原有 .top-bar 里注入标题与右侧按钮（不用你手动改原 HTML）
+  const topBar = document.querySelector('.top-bar');
+  if (topBar && !document.getElementById('btnSoundToggle')) {
+    const titleEl = document.createElement('div');
+    titleEl.className = 'top-brand-title';
+    titleEl.textContent = '糖果狂潮';
+
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'hud-mini-group';
+    btnGroup.innerHTML =
+      '<button type="button" class="hud-mini-btn" id="btnSoundToggle" aria-label="音效开关" title="音效">🔊</button>' +
+      '<button type="button" class="hud-mini-btn" id="btnRules" aria-label="游戏规则" title="规则">?</button>';
+
+    topBar.appendChild(titleEl);
+    topBar.appendChild(btnGroup);
+  }
+
+  // 1. 静音开关（记住用户偏好）
+  const SOUND_KEY = 'sugar_rush_muted';
+  let isMuted = localStorage.getItem(SOUND_KEY) === '1';
+  const btnSound = document.getElementById('btnSoundToggle');
+
+  function syncSoundUI() {
+    if (!btnSound) return;
+    btnSound.textContent = isMuted ? '🔇' : '🔊';
+    btnSound.classList.toggle('is-muted', isMuted);
+    window.__VIP_MUTED__ = isMuted;
+  }
+
+  if (btnSound) {
+    syncSoundUI();
+    btnSound.addEventListener('click', () => {
+      isMuted = !isMuted;
+      localStorage.setItem(SOUND_KEY, isMuted ? '1' : '0');
+      syncSoundUI();
+      if (typeof window.setAudioMuted === 'function') {
+        window.setAudioMuted(isMuted);
+      }
+    });
+  }
+
+  // 2. 规则弹窗开关
+  const modal = document.getElementById('vipRulesModal');
+  const btnRules = document.getElementById('btnRules');
+  const btnClose = document.getElementById('btnCloseRules');
+
+  if (btnRules && modal) btnRules.addEventListener('click', () => modal.classList.add('is-open'));
+  if (btnClose && modal) btnClose.addEventListener('click', () => modal.classList.remove('is-open'));
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('is-open');
+    });
+  }
+
+  // 3. 连消/中奖 Q 弹缩放（挂载到 window 供你原游戏逻辑调用）
+  window.popElement = function (selector) {
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if (!el) return;
+    el.classList.remove('is-pop');
+    void el.offsetWidth;
+    el.classList.add('is-pop');
+    setTimeout(() => el.classList.remove('is-pop'), 220);
+  };
+
+  // 4. 中奖金额数字滚动递增动画（count-up）
+  window.animateCountUp = function (selector, fromVal, toVal, duration = 450, prefix = '', decimals = 2) {
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if (!el) return;
+    const start = performance.now();
+    const diff = toVal - fromVal;
+
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = fromVal + diff * eased;
+      el.textContent = prefix + current.toFixed(decimals);
+      if (progress < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  };
+})();
+</script>
+<!-- ==================== 一键升级包结束 ==================== -->
 </html>
