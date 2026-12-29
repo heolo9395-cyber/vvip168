@@ -188,13 +188,15 @@
     /* 中央上方開獎提示卡 */
     #draw-popup {
       transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      transform: translate(-50%, -24px) scale(0.88);
+      left: auto;
+      right: 1rem;
+      transform: translateY(-24px) scale(0.88);
       opacity: 0;
       pointer-events: none;
     }
 
     #draw-popup.show {
-      transform: translate(-50%, 0) scale(1);
+      transform: translateY(0) scale(1);
       opacity: 1;
     }
 
@@ -236,6 +238,7 @@
     @media (max-width: 767px) {
       #draw-popup {
         top: 6.5rem;
+        right: 0.5rem;
         max-width: calc(100vw - 1rem);
       }
       #result-board {
