@@ -40,6 +40,7 @@
   .meter.win b { color: var(--ivory); }
   .sound-btn { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.32); border: 1px solid rgba(212,176,98,.35); border-radius: 10px; padding: 6px 14px; font-size: 13px; letter-spacing: .08em; transition: background .2s; }
   .sound-btn:hover { background: rgba(212,176,98,.16); }
+  a.sound-btn { color: inherit; text-decoration: none; }
   .sound-btn:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
   .sound-btn svg { width: 18px; height: 18px; stroke: var(--gold); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .sound-btn[aria-pressed="false"] .on, .sound-btn[aria-pressed="true"] .off { display: none; }
@@ -189,6 +190,13 @@
   footer { font-size: 11px; opacity: .55; text-align: center; letter-spacing: .1em; line-height: 1.6; padding-bottom: 8px; }
   body.locked .layout, body.locked .racetrack { cursor: not-allowed; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .win-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.72); backdrop-filter: blur(5px); }
+  .win-modal[hidden] { display: none; }
+  .win-card { width: min(420px, 100%); padding: 28px 22px; border: 2px solid var(--gold); border-radius: 20px; text-align: center; background: radial-gradient(circle at 50% 0, #6b4a16, #21150b 68%); box-shadow: 0 20px 80px rgba(212,176,98,.3); animation: winPop .35s cubic-bezier(.2,1.5,.4,1); }
+  .win-card h2 { margin: 0 0 12px; color: var(--gold); font: 800 26px Cinzel, "Noto Serif SC", serif; }
+  .win-card p { margin: 0 0 20px; font-size: 15px; }
+  .win-card strong { display: block; margin-top: 8px; color: #fff0b3; font: 800 32px Cinzel, "Noto Serif SC", serif; }
+  @keyframes winPop { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
 <body>
@@ -198,6 +206,7 @@
       <h1>VVIP168电子轮盘</h1>
       <p>欧式单零 · 三维实时开奖</p>
     </div>
+    <a class="sound-btn" href="./casino-lobby.html" aria-label="返回电子赌场大厅">⌂ 返回大厅</a>
     <div class="meters">
       <button class="sound-btn" id="sound" aria-pressed="true" aria-label="音效开关">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m16 9 6 6M22 9l-6 6"/></svg>
@@ -259,6 +268,10 @@
   </section>
 
   <footer>VVIP168电子轮盘 · 直注 35倍 · 分注 17倍 · 街注 11倍 · 角注 8倍 · 线注 5倍 · 列/打 2倍 · 红黑单双大小 1倍<br/>空格键 = 确认下注 · 右键撤下筹码 · 仅供娱乐</footer>
+</div>
+
+<div class="win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+  <section class="win-card"><h2 id="winTitle">恭喜中奖</h2><p>本期派彩金额<strong id="winAmount">0 USDT</strong></p><button class="spin" id="winClose" type="button">继续游戏</button></section>
 </div>
 
 <audio id="bgMusic" src="./shinobi_striker_lobby.mp3" preload="auto" loop></audio>
@@ -455,7 +468,7 @@ const sfx = (() => {
 
 const state = {
   balance: 0, chip: 100, bets: new Map(), undo: [], lastBets: null,
-  spinning: false, history: [], issue: 0, closesAt: 0, confirmed: false, resolving: false,
+  spinning: false, history: [], issue: 0, closesAt: 0, confirmed: false, resolving: false, serverOffsetMs: 0,
 };
 const spots = new Map();
 const numCells = {};
@@ -815,21 +828,28 @@ async function memberCall(action, values = {}) {
   return data;
 }
 async function refreshMemberRound() {
+  const sentAt = Date.now();
   try {
     const result = await memberCall('balance', { game:'roulette' });
+    applyServerTime(result.serverNow, sentAt, Date.now());
     state.balance = Number(result.balance || 0) - ((state.confirmed || state.spinning) ? 0 : totalBet());
     if (result.round) { state.issue = Number(result.round.issue); state.closesAt = Date.parse(result.round.closesAt); }
     $('balance').textContent = fmt(Math.max(0,state.balance));
   } catch (error) { $('balance').textContent = '请登录'; if (!state.bets.size) setStatus(error.message); }
 }
+function applyServerTime(value, sentAt, receivedAt) {
+  const serverMs = Date.parse(value);
+  if (Number.isFinite(serverMs)) state.serverOffsetMs = serverMs - (sentAt + receivedAt) / 2;
+}
+function serverNow() { return Date.now() + state.serverOffsetMs; }
 function renderRoundClock() {
-  const seconds = Math.max(0, Math.ceil((state.closesAt - Date.now()) / 1000));
+  const seconds = Math.max(0, Math.ceil((state.closesAt - serverNow()) / 1000));
   $('roundClock').textContent = state.issue ? `${state.issue} · ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}` : '同步中';
   updateMeters();
 }
 async function confirmBets() {
   if (state.confirmed || state.spinning || !state.bets.size) return;
-  if (!state.issue || Date.now() >= state.closesAt - 20000) return flash('本期已封盘，请等待下一期');
+  if (!state.issue || serverNow() >= state.closesAt - 20000) return flash('本期已封盘，请等待下一期');
   const bets = [...state.bets].map(([key,amount]) => {
     const spot = spots.get(key);
     return { id:`roulette-${state.issue}-${spot.key}`, type:'roulette_spot', target:[...spot.numbers].sort((a,b)=>a-b).join(','), amount, odds:spot.payout+1 };
@@ -846,22 +866,41 @@ async function confirmBets() {
   } catch (error) { state.balance += totalBet(); $('balance').textContent = fmt(state.balance); flash(error.message); await refreshMemberRound(); }
 }
 async function resolveAutomaticDraw() {
-  if (state.resolving || !state.issue || Date.now() < state.closesAt || !wheel) return;
+  if (state.resolving || !state.issue || serverNow() < state.closesAt || !wheel) return;
   state.resolving = true;
   try {
+    const sentAt = Date.now();
     const draw = await memberCall('draw_resolve', { game:'roulette' });
+    applyServerTime(draw.serverNow, sentAt, Date.now());
+    if (draw.status !== 'drawn') {
+      if (draw.closesAt) state.closesAt = Date.parse(draw.closesAt);
+      return;
+    }
     const drawnIssue = Number(draw.status === 'drawn' ? draw.issue : draw.lastResultIssue);
     const n = Number(draw.status === 'drawn' ? draw.result : draw.lastResult);
     if (!Number.isInteger(n) || n < 0 || n > 36 || drawnIssue !== state.issue) { await refreshMemberRound(); return; }
-    let authoritativeBalance = state.balance;
-    if (state.confirmed) {
-      const settled = await memberCall('game_settle', { game:'roulette', issue:drawnIssue });
-      const own = (settled.settled || []).filter(row => row.username === memberName());
-      authoritativeBalance = Number(settled.balance || state.balance);
-      window.__roulettePayout = own.reduce((sum,row)=>sum+Number(row.payout||0),0);
-    } else {
-      window.__roulettePayout = 0;
-      authoritativeBalance = state.balance + totalBet();
+    const confirmedThisIssue = state.confirmed;
+    const issueBets = confirmedThisIssue ? new Map(state.bets) : new Map();
+    const issueStake = confirmedThisIssue ? totalBet() : 0;
+    const localPayout = [...issueBets].reduce((sum, [key, amount]) => {
+      const spot = spots.get(key);
+      return sum + (spot?.numbers.includes(n) ? amount * (spot.payout + 1) : 0);
+    }, 0);
+    const settlementPromise = confirmedThisIssue ? (async () => {
+      let lastError;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          const settled = await memberCall('game_settle', { game:'roulette', issue:drawnIssue });
+          const own = (settled.settled || []).filter(row => row.username === memberName());
+          return { balance:Number(settled.balance ?? state.balance), payout:own.length ? own.reduce((sum,row)=>sum+Number(row.payout||0),0) : localPayout };
+        } catch (error) {
+          lastError = error;
+          if (attempt < 4) await new Promise(resolve => setTimeout(resolve, 700));
+        }
+      }
+      throw lastError || new Error('派奖同步失败');
+    })() : Promise.resolve({ balance:state.balance + totalBet(), payout:0 });
+    if (!confirmedThisIssue) {
       state.bets.clear();
       spots.forEach(s=>s.el.querySelector(':scope > .pchip')?.remove());
     }
@@ -871,7 +910,19 @@ async function resolveAutomaticDraw() {
     document.querySelectorAll('.win').forEach(e=>e.classList.remove('win'));
     document.querySelectorAll('.dolly').forEach(e=>e.remove());
     sfx.whoosh(); sfx.say('停止下注');
-    wheel.launch(n, () => settle(n, authoritativeBalance));
+    wheel.launch(n, () => {
+      (async () => {
+        try {
+          const outcome = await settlementPromise;
+          settle(n, outcome.balance, outcome.payout, issueBets, issueStake);
+        } catch (error) {
+          setStatus(`开奖结果已出，派奖同步失败：${error.message}`, 'live');
+          state.spinning = false;
+          document.body.classList.remove('locked');
+          updateMeters();
+        }
+      })();
+    });
     if (draw.closesAt) state.closesAt = Date.parse(draw.closesAt);
     state.issue = Number(draw.nextIssue || draw.issue + 1);
     state.confirmed = false;
@@ -879,11 +930,11 @@ async function resolveAutomaticDraw() {
   finally { state.resolving = false; }
 }
 
-function settle(n, authoritativeBalance = null) {
+function settle(n, authoritativeBalance = null, authoritativePayout = null, betsForIssue = state.bets, stakeForIssue = totalBet()) {
   const col = colorOf(n);
-  const staked = totalBet();
+  const staked = stakeForIssue;
   let payout = 0;
-  state.bets.forEach((amt, key) => {
+  betsForIssue.forEach((amt, key) => {
     const s = spots.get(key);
     const chip = s.el.querySelector(':scope > .pchip');
     if (s.numbers.includes(n)) {
@@ -903,7 +954,7 @@ function settle(n, authoritativeBalance = null) {
   dolly.className = 'dolly';
   numCells[n].appendChild(dolly);
 
-  payout = Number(window.__roulettePayout ?? payout);
+  payout = Number(authoritativePayout ?? payout);
   $('lastWin').textContent = fmt(payout);
   const net = payout - staked;
   const desc = `开出 ${n} ${colorName[col]}${n ? ` · ${n % 2 ? '单' : '双'} · ${n <= 18 ? '小' : '大'}` : ''}`;
@@ -913,6 +964,7 @@ function settle(n, authoritativeBalance = null) {
   else setStatus(`${desc} ｜ 本局未中，输 ${fmt(staked)}`);
   renderHistory();
   $('balance').textContent = fmt(state.balance);
+  if (payout > 0) showWinPopup(payout);
 
   setTimeout(() => {
     state.bets.clear();
@@ -922,6 +974,11 @@ function settle(n, authoritativeBalance = null) {
     updateMeters();
     setStatus(`${desc} ｜ 请下注下一局，或点击「重复下注」`);
   }, 2800);
+}
+function showWinPopup(amount) {
+  $('winAmount').textContent = `${fmt(amount)} USDT`;
+  $('winModal').hidden = false;
+  sfx.say(`恭喜中奖，派彩 ${fmt(amount)} USDT`);
 }
 
 /* ================= Three.js wheel ================= */
@@ -1224,6 +1281,8 @@ $('sound').addEventListener('click', () => {
   $('soundText').textContent = on ? '音效 开' : '音效 关';
   if (on) sfx.select();
 });
+$('winClose').addEventListener('click', () => { $('winModal').hidden = true; });
+document.getElementById('winModal').addEventListener('click', event => { if (event.target.id === 'winModal') event.currentTarget.hidden = true; });
 const bgMusic = $('bgMusic');
 bgMusic.volume = 0.28;
 let musicEnabled = true;
@@ -1255,7 +1314,7 @@ document.querySelectorAll('.view-btns button').forEach(b => b.addEventListener('
   }
 })();
 refreshMemberRound();
-setInterval(() => { renderRoundClock(); if (Date.now() >= state.closesAt) resolveAutomaticDraw(); }, 500);
+setInterval(() => { renderRoundClock(); if (serverNow() >= state.closesAt) resolveAutomaticDraw(); }, 500);
 setInterval(refreshMemberRound, 5000);
 </script>
 </body>

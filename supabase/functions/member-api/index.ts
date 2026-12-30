@@ -277,7 +277,7 @@ Deno.serve(async (req) => {
       const rebateBalance = Number(rebateData || 0);
       const game = text(body.game, 24), { data: round, error: roundError } = await secureRound(game);
       if (roundError) throw roundError;
-      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), closesAt: round.closes_at } : null });
+      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), closesAt: round.closes_at } : null, serverNow: new Date().toISOString() });
     }
     if (action === 'rebate_claim') {
       const { data, error } = await db.rpc('member_claim_wager_rebate', { p_username: member });
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
         const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
         const {data,error}=await db.rpc('member_resolve_roulette_draw',{p_result:randomBelow(37)});
         if(error)throw error;
-        return reply(200,{...data,result:data?.result==null?undefined:Number(data.result),lastResult:data?.lastResult==null?undefined:Number(data.lastResult)});
+        return reply(200,{...data,result:data?.result==null?undefined:Number(data.result),lastResult:data?.lastResult==null?undefined:Number(data.lastResult),serverNow:new Date().toISOString()});
       }
       if(game!=='marksix'&&game!=='ca28')return reply(400,{error:'ä¸æ”¯æŒçš„å¼€å¥–æ¸¸æˆ'});
       const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
@@ -416,4 +416,3 @@ Deno.serve(async (req) => {
     return reply(500, { error: 'ä¼šå‘˜æœåŠ¡æš‚ä¸å¯ç”¨' });
   }
 });
-
