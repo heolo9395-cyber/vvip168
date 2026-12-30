@@ -307,6 +307,9 @@ Deno.serve(async (req) => {
         const { data: rows, error: historyError } = await db.from('secure_baccarat_draws').select('issue,result').order('issue',{ascending:false}).limit(100);
         if (historyError) throw historyError;
         baccaratHistory = rows || [];
+        const {data: betRows,error:betError}=await db.from('member_game_bets').select('id,issue,bet_type,target,amount,status,payout,created_at').eq('username',member).eq('game','baccarat').order('created_at',{ascending:false}).limit(100);
+        if(betError)throw betError;
+        memberBets=betRows||[];
       }
       return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), opensAt: round.opens_at, closesAt: round.closes_at } : null, rouletteHistory, baccaratHistory, memberBets, serverNow: new Date().toISOString() });
     }

@@ -718,7 +718,7 @@ let discardCount = 0;
 let cardMeshes = [];
 let results = [];
 let greeted = false;
-let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false;
+let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false, currentServerBets = [];
 
 const rand = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 function buildShoe() {
@@ -765,8 +765,8 @@ function updateHUD() {
   const total = sumBets();
   $('dealBtn').disabled = !betting || confirmed || total <= 0 || serverNow() < opensAt || serverNow() >= closesAt - 20000;
   $('dealBtn').textContent = confirmed ? '已确认 · 等待开奖' : '确认下注';
-  $('undoBtn').disabled = !betting || betHistory.length === 0;
-  $('clearBtn').disabled = !betting || total <= 0;
+  $('undoBtn').disabled = !betting || confirmed || betHistory.length === 0;
+  $('clearBtn').disabled = !betting || confirmed || total <= 0;
   $('rebetBtn').disabled = !betting || total > 0 || !lastBets || sumBets(lastBets) > balance;
   $('roundClock').textContent = !roundIssue ? '同步中' : serverNow() < opensAt ? `${roundIssue} · 开奖动画中` : `${roundIssue} · ${String(Math.floor(Math.max(0,closesAt-serverNow())/60000)).padStart(2,'0')}:${String(Math.floor(Math.max(0,closesAt-serverNow())/1000)%60).padStart(2,'0')}`;
   $('hint').style.opacity = betting ? 1 : 0;
@@ -789,33 +789,47 @@ async function refreshAccount(){
   try{
     const d=await memberCall('balance',{game:'baccarat'}); serverOffsetMs=Date.parse(d.serverNow)-(sent+Date.now())/2;
     balance=Number(d.balance||0); if(d.round){roundIssue=Number(d.round.issue);opensAt=Date.parse(d.round.opensAt);closesAt=Date.parse(d.round.closesAt);}
+    currentServerBets=Array.isArray(d.memberBets)?d.memberBets:[];
+    restorePendingBets();
     if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
     updateHUD();
   }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}
 }
 function betsTotal(){return sumBets();}
+function restorePendingBets(){
+  if(!roundIssue||state==='dealing'||state==='settling'||resolving)return;
+  const pending=currentServerBets.filter(row=>Number(row.issue)===roundIssue&&row.status==='PENDING');
+  if(!pending.length)return;
+  for(const z of ZONES)bets[z.id]=0;
+  for(const row of pending){const zone=ZONE_BY[String(row.target)];if(zone)bets[zone.id]+=Number(row.amount||0);}
+  confirmed=true;lastBets={...bets};betHistory=[];state='betting';
+  showBroadcast(`第 ${roundIssue} 期已恢复服务端确认下注`);
+}
 async function submitBets(){
   if(confirmed||state!=='betting'||!sumBets())return;
   if(serverNow()<opensAt||serverNow()>=closesAt-20000){showBroadcast('本期尚未开放或已封盘');return;}
   const entries=ZONES.filter(z=>bets[z.id]>0).map(z=>({id:`baccarat-${roundIssue}-${z.id}`,type:'baccarat_spot',target:z.id,amount:bets[z.id],odds:z.mult}));
-  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;state='dealing';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
+  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;currentServerBets=entries.map(row=>({...row,issue:roundIssue,status:'PENDING',payout:0}));state='betting';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
 }
 async function resolveRound(){
   if(resolving||!roundIssue||serverNow()<closesAt)return;
   resolving=true;
   try{
     const draw=await memberCall('draw_resolve',{game:'baccarat'});
-    serverOffsetMs=Date.parse(draw.serverNow)-(Date.now());
+    const received=Date.now();serverOffsetMs=Date.parse(draw.serverNow)-received;
     if(draw.status!=='drawn'){if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);return;}
     if(Number(draw.issue)!==roundIssue)return;
     const result=draw.result; const myIssue=roundIssue;
-    roundIssue=Number(draw.nextIssue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
-    if(!confirmed){for(const z of ZONES)bets[z.id]=0;}
-    await showServerRound(result);
+    const issueBets=currentServerBets.filter(row=>Number(row.issue)===myIssue&&row.status==='PENDING');
+    const hadOwnBets=issueBets.length>0;
+    if(!betsTotal()&&hadOwnBets){for(const row of issueBets){const zone=ZONE_BY[String(row.target)];if(zone)bets[zone.id]+=Number(row.amount||0);}confirmed=true;}
     let payout=0;
-    if(confirmed){const settled=await memberCall('game_settle',{game:'baccarat',issue:myIssue});balance=Number(settled.balance??balance);payout=(settled.settled||[]).filter(x=>x.username===memberName()).reduce((s,x)=>s+Number(x.payout||0),0);}
+    const settled=await memberCall('game_settle',{game:'baccarat',issue:myIssue});balance=Number(settled.balance??balance);payout=(settled.settled||[]).filter(x=>x.username===memberName()).reduce((s,x)=>s+Number(x.payout||0),0);
+    roundIssue=Number(draw.nextIssue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
+    if(!hadOwnBets){for(const z of ZONES)bets[z.id]=0;}
+    await showServerRound(result);
     results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});drawRoads();
-    for(const z of ZONES)bets[z.id]=0;confirmed=false;state='betting';
+    for(const z of ZONES)bets[z.id]=0;confirmed=false;currentServerBets=currentServerBets.map(row=>Number(row.issue)===myIssue?{...row,status:'SETTLED'}:row);state='betting';
     updateHUD();if(payout>0)await announce(`恭喜您，派彩 ${fmt(payout)}`,{hold:900});
   }catch(e){showBroadcast(`开奖或结算同步失败：${e.message}`);}finally{resolving=false;}
 }
