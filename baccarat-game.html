@@ -32,6 +32,7 @@
   .meter span{font-size:11px;color:rgba(244,236,216,.6);letter-spacing:.14em}
   .meter b{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;color:var(--ivory);line-height:1.2}
   .meter.bal b{color:var(--gold)}
+  .meter.member b{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .meter.clock b{font-size:15px;color:var(--gold)}
   .tools{display:flex;gap:8px}
   .tbtn{font:inherit;font-size:13px;color:var(--ivory);background:rgba(7,16,13,.65);border:1px solid rgba(212,175,106,.32);
@@ -98,6 +99,19 @@
   #shuffleModal .shuffle-mark{display:block;width:44px;height:44px;margin:0 auto 16px;border:3px solid rgba(212,175,106,.25);border-top-color:var(--gold);border-radius:50%;animation:shuffleSpin .9s linear infinite}
   @keyframes shuffleSpin{to{transform:rotate(360deg)}}
   @keyframes shuffleFade{from{opacity:0}to{opacity:1}}
+  #betHistoryModal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;background:rgba(3,8,6,.78);backdrop-filter:blur(8px);user-select:text;-webkit-user-select:text}
+  #betHistoryModal.show{display:grid}
+  .history-card{width:min(760px,96vw);max-height:min(78vh,720px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(212,175,106,.55);border-radius:18px;background:#0a1712;box-shadow:0 24px 90px rgba(0,0,0,.65)}
+  .history-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(212,175,106,.2)}
+  .history-head h2{font:700 18px "Noto Serif SC",serif;letter-spacing:.16em;color:var(--gold)}
+  .history-close{font:inherit;font-size:20px;color:var(--ivory);background:transparent;border:0;cursor:pointer;padding:4px 8px}
+  .history-scroll{overflow:auto;padding:0 14px 14px}
+  .history-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  .history-table th,.history-table td{padding:11px 8px;text-align:left;border-bottom:1px solid rgba(244,236,216,.08);white-space:nowrap}
+  .history-table th{position:sticky;top:0;background:#0a1712;color:rgba(244,236,216,.58);font-weight:500}
+  .history-table td:last-child,.history-table th:last-child{text-align:right}
+  .history-win{color:var(--gold)} .history-loss{color:rgba(244,236,216,.55)} .history-pending{color:#8dc3ff}
+  .history-empty{padding:36px 12px;text-align:center;color:rgba(244,236,216,.55)}
 
   /* dock */
   .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:18px;
@@ -150,6 +164,8 @@
     .brand .mark{font-size:16px;letter-spacing:.12em}
     .meters{order:3;width:100%;justify-content:space-between}
     .meter{flex:1;align-items:center}
+    .meter.member b{max-width:78px;font-size:12px}
+    .tools{gap:5px}.tools .tbtn{padding:7px 9px;font-size:11px}
     #broadcast{top:118px}
     #broadcastText{font-size:15px}
     .dock{flex-direction:column;gap:10px;padding:10px;bottom:10px}
@@ -159,6 +175,7 @@
     .act.primary{font-size:15px;padding:10px 16px 10px 20px}
     #hint{display:none}
     #result .r-title{font-size:46px}
+    .history-card{max-height:82vh}.history-head{padding:12px 14px}.history-table{font-size:11px}.history-table th,.history-table td{padding:9px 5px}
   }
 </style>
 <script type="importmap">
@@ -180,6 +197,7 @@
       <span class="sub">VVIP168 ELECTRONIC BACCARAT · 八副牌</span>
     </div>
     <div class="meters">
+      <div class="meter member"><span>会员</span><b id="memberDisplay">-</b></div>
       <div class="meter bal"><span>余额</span><b id="balance">10,000</b></div>
       <div class="meter clock"><span>期号 · 倒计时</span><b id="roundClock">同步中</b></div>
       <div class="meter"><span>本局下注</span><b id="totalBet">0</b></div>
@@ -190,6 +208,7 @@
         <span id="voiceLabel">播报 开</span>
       </button>
       <button class="tbtn" id="roadBtn" aria-expanded="false" aria-controls="road">路单</button>
+      <button class="tbtn" id="historyBtn" aria-haspopup="dialog" aria-controls="betHistoryModal">投注历史</button>
     </div>
   </header>
 
@@ -214,6 +233,12 @@
   </aside>
 
   <div id="result" aria-hidden="true"><div class="r-title"></div><div class="r-sub"></div><div class="r-net"></div></div>
+  <div id="betHistoryModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle" aria-hidden="true">
+    <section class="history-card">
+      <header class="history-head"><h2 id="historyTitle">投注历史</h2><button type="button" class="history-close" id="historyClose" aria-label="关闭">×</button></header>
+      <div class="history-scroll"><table class="history-table"><thead><tr><th>期号 / 时间</th><th>项目</th><th>投注</th><th>状态</th><th>派彩</th></tr></thead><tbody id="historyRows"></tbody></table><div class="history-empty" id="historyEmpty" hidden>暂无投注记录</div></div>
+    </section>
+  </div>
   <div id="shuffleModal" role="status" aria-live="assertive" aria-hidden="true"><div class="shuffle-card"><span class="shuffle-mark" aria-hidden="true"></span><strong>正在洗牌</strong><small>已完成55局 · 洗牌后更新路单</small></div></div>
 
   <div id="hint">点击桌面区域下注 · 键盘 1–5 快速下注 · 空格发牌</div>
@@ -810,13 +835,36 @@ async function refreshAccount(){
     }
     balance=syncedBalance;
     currentServerBets=Array.isArray(d.memberBets)?d.memberBets:[];
+    const profile=d.profile||{};
+    $('memberDisplay').textContent=String(profile.nickname||profile.displayName||profile.name||memberName());
     restorePendingBets();
     balance=Math.max(0,syncedBalance-(confirmed?0:sumBets()));
+    renderBetHistory();
     if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.filter(x=>Number(x.issue)>=roadStartIssue).slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
     updateHUD();
   }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}finally{refreshingAccount=false;}
 }
 function betsTotal(){return sumBets();}
+function renderBetHistory(){
+  const body=$('historyRows'),empty=$('historyEmpty');
+  if(!body||!empty)return;
+  const targetNames={player:'闲',banker:'庄',tie:'和',pp:'闲对',bp:'庄对'};
+  const statusNames={PENDING:'待开奖',WIN:'中奖',LOSS:'未中奖',LOSE:'未中奖',REFUND:'已退还'};
+  const rows=[...currentServerBets].sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0)).slice(0,100);
+  body.replaceChildren();empty.hidden=rows.length>0;
+  for(const row of rows){
+    const tr=document.createElement('tr'),created=Date.parse(row.created_at||'');
+    const when=Number.isFinite(created)?new Date(created).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    const status=String(row.status||'PENDING').toUpperCase();
+    const values=[`第 ${row.issue} 期${when?` · ${when}`:''}`,targetNames[String(row.target)]||String(row.target),fmt(Number(row.amount||0)),statusNames[status]||status,fmt(Number(row.payout||0))];
+    values.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===3)td.className=status==='PENDING'?'history-pending':status==='WIN'?'history-win':'history-loss';tr.appendChild(td);});
+    body.appendChild(tr);
+  }
+}
+function setBetHistoryOpen(open){
+  const modal=$('betHistoryModal');modal.classList.toggle('show',open);modal.setAttribute('aria-hidden',String(!open));$('historyBtn').setAttribute('aria-expanded',String(open));
+  if(open){renderBetHistory();$('historyClose').focus();}
+}
 function restorePendingBets(){
   if(!roundIssue||state==='dealing'||state==='settling'||resolving)return;
   const pending=currentServerBets.filter(row=>Number(row.issue)===roundIssue&&row.status==='PENDING');
@@ -831,7 +879,7 @@ async function submitBets(){
   if(confirmed||state!=='betting'||!sumBets())return;
   if(serverNow()<opensAt||serverNow()>=closesAt-20000){showBroadcast('本期尚未开放或已封盘');return;}
   const entries=ZONES.filter(z=>bets[z.id]>0).map(z=>({id:`baccarat-${roundIssue}-${z.id}`,type:'baccarat_spot',target:z.id,amount:bets[z.id],odds:z.mult}));
-  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;localBetIssue=roundIssue;currentServerBets=entries.map(row=>({...row,issue:roundIssue,status:'PENDING',payout:0}));state='betting';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
+  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;localBetIssue=roundIssue;currentServerBets=entries.map(row=>({...row,issue:roundIssue,status:'PENDING',payout:0}));state='betting';updateHUD();renderBetHistory();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
 }
 async function resolveRound(){
   if(resolving||refreshingAccount||!roundIssue||serverNow()<closesAt)return;
@@ -854,7 +902,9 @@ async function resolveRound(){
     await showServerRound(result);
     results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});
     if(myIssue%55===0)await reshuffle();else drawRoads();
-    for(const z of ZONES)bets[z.id]=0;confirmed=false;localBetIssue=0;currentServerBets=currentServerBets.map(row=>Number(row.issue)===myIssue?{...row,status:'SETTLED'}:row);state='betting';
+    const settledById=new Map((settled.settled||[]).filter(x=>x.username===memberName()).map(x=>[String(x.id),x]));
+    for(const z of ZONES)bets[z.id]=0;confirmed=false;localBetIssue=0;currentServerBets=currentServerBets.map(row=>{const paid=settledById.get(String(row.id));return paid?{...row,status:paid.status,payout:Number(paid.payout||0)}:row;});state='betting';
+    renderBetHistory();
     updateHUD();if(payout>0)await announce(`恭喜您，派彩 ${fmt(payout)}`,{hold:900});
   }catch(e){showBroadcast(`开奖或结算同步失败：${e.message}`);}finally{resolving=false;}
 }
@@ -1220,7 +1270,11 @@ $('roadBtn').addEventListener('click', (e) => {
   e.currentTarget.setAttribute('aria-pressed', String(open));
   if (open) drawRoads();
 });
+$('historyBtn').addEventListener('click',()=>setBetHistoryOpen(true));
+$('historyClose').addEventListener('click',()=>setBetHistoryOpen(false));
+$('betHistoryModal').addEventListener('click',(e)=>{if(e.target===$('betHistoryModal'))setBetHistoryOpen(false);});
 window.addEventListener('keydown', (e) => {
+  if(e.key==='Escape'&&$('betHistoryModal').classList.contains('show'))setBetHistoryOpen(false);
   if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
   if (e.key >= '1' && e.key <= '5') placeBet(ZONE_BY[KEY_ORDER[+e.key - 1]]);
   else if (e.key === ' ') { e.preventDefault(); playRound(); }
