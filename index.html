@@ -142,193 +142,6 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .stage-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:900;color:var(--gold-light)}
 
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
-.studio-card{border-color:var(--border-gold);background:linear-gradient(180deg,rgba(17,24,39,.96),rgba(9,14,26,.98))}
-.bingo-studio{border-color:rgba(56,189,248,.42);background:radial-gradient(circle at 85% 15%,rgba(245,158,11,.12),transparent 42%),linear-gradient(180deg,rgba(15,23,42,.98),rgba(5,12,28,.99))}
-.l539-studio{border-color:rgba(16,185,129,.42);background:radial-gradient(circle at 85% 15%,rgba(16,185,129,.14),transparent 42%),linear-gradient(180deg,rgba(15,23,42,.98),rgba(5,18,22,.99))}
-.digit-studio{border-color:rgba(251,191,36,.48);background:radial-gradient(circle at 80% 18%,rgba(251,191,36,.18),transparent 45%),linear-gradient(180deg,rgba(24,24,42,.98),rgba(9,11,22,.99))}
-.studio-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.live-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.35)}
-.live-pill.idle{background:rgba(34,197,94,.14);color:#4ade80;border-color:rgba(34,197,94,.35)}
-.live-dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.2s infinite}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
-.countdown-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:10px;font-size:16px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(217,119,6,.18));color:#fef08a;border:1.5px solid #f59e0b;box-shadow:0 0 18px rgba(245,158,11,.32),inset 0 0 10px rgba(245,158,11,.12);font-family:monospace}
-.countdown-pill .cd-label{font-family:inherit;font-size:12px;color:#fde68a;font-weight:700}
-.countdown-pill .cd-time{font-size:20px;color:#fff;text-shadow:0 0 10px rgba(251,191,36,.75)}
-.countdown-pill.urgent{background:linear-gradient(135deg,rgba(239,68,68,.38),rgba(153,27,27,.32));color:#fee2e2;border-color:#ef4444;box-shadow:0 0 22px rgba(239,68,68,.55);animation:urgentBlink .9s infinite}
-.countdown-pill.urgent .cd-time{color:#fecaca}
-@keyframes urgentBlink{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
-.countdown-mini{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:rgba(245,158,11,.18);border:1px solid var(--gold);color:var(--gold-light);font-size:13px;font-weight:900;font-family:monospace}
-.studio-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:center}
-#marksixSection .studio-grid{grid-template-columns:minmax(280px,390px) minmax(0,1fr)}
-@media(max-width:820px){.studio-grid{grid-template-columns:1fr}#marksixSection .studio-grid{grid-template-columns:1fr}}
-.chamber-wrap{position:relative;width:260px;height:260px;margin:0 auto;border-radius:50%;padding:6px;background:radial-gradient(circle at 30% 25%,rgba(252,211,77,.55),rgba(245,158,11,.15) 45%,rgba(15,23,42,.95) 85%);box-shadow:0 0 32px rgba(245,158,11,.2),inset 0 0 28px rgba(0,0,0,.85)}
-.macau-cage-machine{position:relative;width:min(100%,390px);aspect-ratio:1;margin:0 auto;overflow:hidden;border-radius:18px;background:#020403;box-shadow:0 14px 38px rgba(0,0,0,.52),0 0 32px rgba(212,166,76,.16);isolation:isolate}
-.macau-cage-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-.macau-cage-canvas{position:absolute;left:23%;top:14%;width:54%;height:54%;z-index:2;border-radius:50%;background:transparent!important}
-.macau-cage-glass{position:absolute;left:21.5%;top:12.5%;width:57%;height:57%;z-index:3;pointer-events:none;border-radius:50%;border:1px solid rgba(255,226,158,.32);background:radial-gradient(ellipse at 31% 16%,rgba(255,255,255,.13),transparent 43%,rgba(255,255,255,.025) 72%,transparent 78%);box-shadow:inset 0 0 18px rgba(255,226,158,.12),0 0 15px rgba(245,190,85,.1)}
-.macau-cage-glass:before{content:"";position:absolute;inset:5% 8%;border-radius:50%;background:linear-gradient(118deg,transparent 35%,rgba(255,255,255,.22) 48%,rgba(255,255,255,.04) 55%,transparent 68%);opacity:0;transform:translateX(-26%) rotate(-12deg);pointer-events:none}
-.macau-cage-machine.is-drawing{box-shadow:0 14px 38px rgba(0,0,0,.52),0 0 42px rgba(245,190,85,.35)}.macau-cage-machine.is-drawing .macau-cage-glass:before{opacity:1;animation:macauGlassSweep 1.5s ease-in-out infinite alternate}@keyframes macauGlassSweep{to{transform:translateX(28%) rotate(12deg)}}
-.chamber-wrap.bingo-chamber{background:radial-gradient(circle at 30% 25%,rgba(125,211,252,.65),rgba(56,189,248,.22) 45%,rgba(245,158,11,.18) 72%,rgba(2,6,23,.98) 92%);box-shadow:0 0 38px rgba(56,189,248,.28),0 0 18px rgba(245,158,11,.22),inset 0 0 30px rgba(0,0,0,.9)}
-#bingoDrawCanvas{width:100%;height:100%;border-radius:50%;display:block;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.12),rgba(15,23,42,.75) 60%,rgba(2,6,23,.98))}
-.chamber-glass{pointer-events:none;position:absolute;inset:6px;border-radius:50%;background:radial-gradient(ellipse at 32% 18%,rgba(255,255,255,.28),rgba(255,255,255,.03) 38%,transparent 65%);border:1px solid rgba(255,255,255,.16)}
-.chamber-wrap.bingo-chamber{width:min(100%,460px);height:auto;aspect-ratio:3/2;border-radius:14px;padding:0;overflow:hidden;background-image:url('./assets/images/taiwan-bingo-machine.png'),url('./taiwan-bingo-machine.png');background-position:center,center;background-size:100% 100%,100% 100%;background-repeat:no-repeat,no-repeat;box-shadow:0 12px 28px rgba(2,12,50,.5)}
-.bingo-chamber #bingoDrawCanvas{position:absolute;left:35.3%;top:9.5%;width:41%;height:62%;border-radius:50%;background:transparent;z-index:2}
-.bingo-chamber .chamber-glass{display:none}
-.bingo-chamber.is-drawing{box-shadow:0 12px 34px rgba(2,12,50,.55),0 0 44px rgba(56,189,248,.45)}.bingo-chamber.is-drawing:after{content:"";position:absolute;left:34.3%;top:8%;width:43%;height:63%;z-index:3;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 72%,rgba(125,211,252,.7) 82%,rgba(255,255,255,.16) 87%,transparent 94%);-webkit-mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);mask:radial-gradient(ellipse,transparent 61%,#000 62% 64%,transparent 65%);filter:drop-shadow(0 0 8px rgba(56,189,248,.62));animation:bingoRotor 1.15s linear infinite}@keyframes bingoRotor{to{transform:rotate(360deg)}}
-
-.digit-reel-card{position:relative;width:276px;height:276px;margin:0 auto;border-radius:28px;background:radial-gradient(circle at 50% 18%,rgba(251,191,36,.28),transparent 58%),linear-gradient(160deg,#1f2438 0%,#0b0f1e 60%,#121526 100%);border:2px solid rgba(252,211,77,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 42px rgba(245,158,11,.26),inset 0 0 28px rgba(0,0,0,.78);overflow:hidden}
-.digit-reel-card::before{content:"";position:absolute;inset:8px;border-radius:22px;border:1px dashed rgba(252,211,77,.28);pointer-events:none}
-.d09-stage-lights{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none}
-.d09-led{width:8px;height:8px;border-radius:50%;background:#334155;box-shadow:inset 0 1px 2px rgba(0,0,0,.8);transition:.2s}
-.d09-led.on{background:#fbbf24;box-shadow:0 0 10px #fbbf24,0 0 18px rgba(245,158,11,.85)}
-.digit-reel-card.spinning .d09-led{animation:d09LedChase .36s steps(2,end) infinite alternate}
-@keyframes d09LedChase{0%{background:#fbbf24;box-shadow:0 0 10px #fbbf24}100%{background:#ef4444;box-shadow:0 0 10px #ef4444}}
-.d09-drum-wrap{position:relative;width:136px;height:136px;border-radius:26px;padding:6px;background:linear-gradient(180deg,#475569 0%,#0f172a 22%,#0f172a 78%,#475569 100%);box-shadow:inset 0 10px 22px rgba(0,0,0,.85),inset 0 -10px 22px rgba(0,0,0,.85),0 10px 24px rgba(0,0,0,.55);border:1.5px solid rgba(252,211,77,.65);overflow:hidden}
-.d09-drum-glass{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:22px;background:linear-gradient(180deg,rgba(7,11,20,.82) 0%,rgba(255,255,255,.14) 24%,rgba(255,255,255,.02) 50%,rgba(255,255,255,.08) 76%,rgba(7,11,20,.86) 100%)}
-.d09-drum-pointer{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;z-index:4;pointer-events:none;background:linear-gradient(90deg,#fbbf24,transparent 14%,transparent 86%,#fbbf24);box-shadow:0 0 8px rgba(251,191,36,.6)}
-.d09-drum-viewport{position:relative;width:100%;height:100%;overflow:hidden;border-radius:18px;background:#090d19}
-.d09-drum-track{display:flex;flex-direction:column;align-items:center;will-change:transform;transform:translateY(0)}
-.d09-slot-cell{width:100%;height:124px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:74px;font-weight:900;font-family:"DIN Alternate",monospace;background:linear-gradient(180deg,#fef9c3 0%,#fbbf24 52%,#b45309 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(245,158,11,.45));user-select:none}
-.ca28-drum-set{display:flex;justify-content:center;align-items:center;gap:10px;width:100%}
-.ca28-drum-wrap{position:relative;width:clamp(70px,25vw,110px);height:104px;flex:0 1 110px;border-radius:20px;padding:4px;background:linear-gradient(180deg,#475569 0%,#0f172a 22%,#0f172a 78%,#475569 100%);box-shadow:inset 0 8px 18px rgba(0,0,0,.85),inset 0 -8px 18px rgba(0,0,0,.85),0 8px 20px rgba(0,0,0,.5);border:1.5px solid rgba(252,211,77,.65);overflow:hidden}
-.ca28-slot-cell{width:100%;height:96px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:clamp(44px,13vw,62px);font-weight:900;font-family:"DIN Alternate",monospace;background:linear-gradient(180deg,#fff 0%,#fff 38%,#ff6464 39%,#c9182b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px rgba(255,255,255,.3)) drop-shadow(0 4px 9px rgba(220,38,38,.45));user-select:none}
-.ca28-drum-wrap .d09-drum-viewport{border-radius:14px}.ca28-drum-wrap .d09-drum-glass{border-radius:16px}.ca28-drum-wrap .d09-drum-pointer{background:linear-gradient(90deg,#fbbf24,transparent 16%,transparent 84%,#fbbf24)}
-.digit-reel-card.spinning .ca28-drum-track{filter:blur(1.2px)}
-.digit-reel-card.spinning .d09-drum-track{filter:blur(1.2px)}
-.digit-reel-card.locked{animation:d09LockPulse .65s ease-out;box-shadow:0 0 54px rgba(251,191,36,.52),inset 0 0 28px rgba(245,158,11,.18)}
-.ca28-result-ball{width:48px;height:48px;font-size:20px;animation:ca28Reveal .55s cubic-bezier(.2,.8,.2,1)}
-@keyframes ca28Reveal{0%{transform:scale(.45) rotate(-120deg);filter:blur(5px);opacity:.2}70%{transform:scale(1.16) rotate(8deg);filter:blur(0);opacity:1}100%{transform:scale(1) rotate(0)}}
-@keyframes d09LockPulse{0%{transform:scale(.96);box-shadow:0 0 18px rgba(251,191,36,.3)}45%{transform:scale(1.03);box-shadow:0 0 65px rgba(251,191,36,.7)}100%{transform:scale(1);box-shadow:0 0 42px rgba(245,158,11,.26)}}
-.d09-status-badge{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:rgba(245,158,11,.16);color:#fde68a;border:1px solid rgba(252,211,77,.42);letter-spacing:.6px}
-.digit-reel-sub{font-size:12px;color:var(--gold-light);font-weight:800;letter-spacing:1px}
-.d09-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.d09-tag{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:800;background:#0b1120;border:1px solid var(--border);color:#cbd5e1}
-.d09-tag.big{color:#fbbf24;border-color:rgba(251,191,36,.4)}
-.d09-tag.small{color:#38bdf8;border-color:rgba(56,189,248,.4)}
-.d09-tag.odd{color:#f87171;border-color:rgba(248,113,113,.4)}
-.d09-tag.even{color:#4ade80;border-color:rgba(74,222,128,.4)}
-
-.tray-box{display:flex;flex-direction:column;gap:12px}
-.tray-title{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
-.tray-slots{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:52px;padding:12px 14px;border-radius:12px;background:#070b14;border:1px solid var(--border)}
-.bingo-tray-slots{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;padding:12px;border-radius:12px;background:#050a16;border:1px solid rgba(56,189,248,.24)}
-@media(max-width:640px){.bingo-tray-slots{grid-template-columns:repeat(5,1fr)}}
-.slot-ball{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#f5fbff;border:1px solid rgba(190,239,255,.72);background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.96) 0 3%,rgba(255,255,255,.42) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#83dcff 0%,#318bc8 30%,#0b4b7d 62%,#031735 100%);box-shadow:inset 0 1px 3px rgba(255,255,255,.48),inset 0 -6px 12px rgba(0,5,20,.65),inset 0 0 0 2px rgba(205,246,255,.12);text-shadow:0 1px 2px rgba(0,0,0,.65);transform:scale(.92);opacity:.35;transition:.25s}
-.slot-ball.sm-slot{width:34px;height:34px;font-size:12px;margin:0 auto}
-.slot-ball.filled{transform:scale(1);opacity:1;animation:popBall .32s ease}
-@keyframes popBall{0%{transform:scale(.55)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
-.slot-ball.empty{background:radial-gradient(circle at 35% 25%,#243b55,#101827 70%);color:var(--muted);border-style:dashed;box-shadow:inset 0 2px 7px rgba(0,0,0,.45)}
-.bingo-tray-slots .slot-ball.bingo-ball,.ball.bingo-history-ball{width:42px;height:42px;aspect-ratio:1 / 1;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.48);background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.96) 0 4%,rgba(255,255,255,.34) 9%,transparent 25%),linear-gradient(145deg,var(--bingo-ball-light),var(--bingo-ball-dark));box-shadow:inset 0 -5px 8px rgba(0,0,0,.22),0 4px 8px rgba(15,23,42,.28)}
-.bingo-tray-slots .slot-ball.bingo-ball.sm-slot{width:34px;height:34px;font-size:12px}
-.bingo-tray-slots .slot-ball.bingo-range-01-20,.bingo-history-ball.bingo-range-01-20{--bingo-ball-light:#3b82f6;--bingo-ball-dark:#1d4ed8}
-.bingo-tray-slots .slot-ball.bingo-range-21-40,.bingo-history-ball.bingo-range-21-40{--bingo-ball-light:#22c55e;--bingo-ball-dark:#15803d}
-.bingo-tray-slots .slot-ball.bingo-range-41-60,.bingo-history-ball.bingo-range-41-60{--bingo-ball-light:#f97316;--bingo-ball-dark:#c2410c}
-.bingo-tray-slots .slot-ball.bingo-range-61-80,.bingo-history-ball.bingo-range-61-80{--bingo-ball-light:#ef4444;--bingo-ball-dark:#b91c1c}
-.bingo-tray-slots .slot-ball.bingo-super,.bingo-history-ball.bingo-super{--bingo-ball-light:#fde047;--bingo-ball-dark:#ca8a04;border-color:rgba(254,240,138,.9);box-shadow:0 0 8px rgba(234,179,8,.6),inset 0 -5px 8px rgba(120,53,15,.28),0 4px 10px rgba(120,53,15,.3)}
-.slot-ball.red,.slot-ball.blue,.slot-ball.green{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.96) 0 3%,rgba(255,255,255,.42) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#83dcff 0%,#318bc8 30%,#0b4b7d 62%,#031735 100%)}
-.slot-ball.gold{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.48) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#fff3ad 0%,#ffc928 32%,#bc7600 67%,#4c2b00 100%);outline:1px solid rgba(255,226,158,.95);color:#fff;text-shadow:0 1px 2px rgba(40,22,0,.75)}
-#marksixSection .slot-ball.red,#marksixSection .ball.red,.macau-history-ball.red{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#d5dce4 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#ffd9d4 0%,#f12832 30%,#760711 67%,#25030b 100%);border-color:rgba(255,210,208,.82);color:#080d12;text-shadow:none}
-#marksixSection .slot-ball.blue,#marksixSection .ball.blue,.macau-history-ball.blue{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#d5dce4 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#d9f4ff 0%,#087fe4 30%,#06285f 67%,#020918 100%);border-color:rgba(203,238,255,.86);color:#080d12;text-shadow:none}
-#marksixSection .slot-ball.yellow,#marksixSection .ball.yellow,.macau-history-ball.yellow{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#e6d7ac 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#fff6b8 0%,#ffc400 30%,#8e4e00 67%,#301900 100%);border-color:rgba(255,237,178,.9);color:#080d12;text-shadow:none}
-#marksixSection .slot-ball.green,#marksixSection .ball.green,.macau-history-ball.green{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#c7e1cf 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#d6ffdf 0%,#00b95d 30%,#034d2b 67%,#02190d 100%);border-color:rgba(203,255,224,.82);color:#080d12;text-shadow:none}
-#marksixSection .slot-ball.purple,#marksixSection .ball.purple,.macau-history-ball.purple{background:radial-gradient(circle at 50% 50%,#fff 0 33%,#ddd0e7 34% 38%,transparent 39%),radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.45) 5% 10%,transparent 20%),radial-gradient(ellipse at 34% 22%,#f3d8ff 0%,#a51bdf 30%,#420768 67%,#16031f 100%);border-color:rgba(238,210,255,.86);color:#080d12;text-shadow:none}
-#marksixSection .num-item .ball.red{background:linear-gradient(145deg,#bb6267,#85363c 58%,#64272e);border-color:#c88689;box-shadow:inset 0 1px 2px rgba(255,255,255,.16),inset 0 -4px 7px rgba(32,8,11,.2);text-shadow:none}
-#marksixSection .num-item .ball.green{background:linear-gradient(145deg,#5eaa82,#387556 58%,#295c43);border-color:#82bd9b;box-shadow:inset 0 1px 2px rgba(255,255,255,.16),inset 0 -4px 7px rgba(5,27,16,.22);text-shadow:none}
-#marksixSection .num-item .ball.blue{background:linear-gradient(145deg,#648fb2,#3d6688 58%,#2d4f6b);border-color:#88a9c3;box-shadow:inset 0 1px 2px rgba(255,255,255,.16),inset 0 -4px 7px rgba(5,17,30,.22);text-shadow:none}
-.ai-note{font-size:12px;color:#cbd5e1;background:rgba(30,41,59,.65);border-left:3px solid var(--gold);padding:9px 12px;border-radius:0 8px 8px 0}
-.ai-note.bingo-note{border-left-color:#38bdf8;background:rgba(15,23,42,.82)}
-.lottery-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}
-.balls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ball{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#f5fbff;border:1px solid rgba(190,239,255,.72);background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.96) 0 3%,rgba(255,255,255,.42) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#83dcff 0%,#318bc8 30%,#0b4b7d 62%,#031735 100%);box-shadow:inset 0 1px 3px rgba(255,255,255,.48),inset 0 -6px 12px rgba(0,5,20,.65),inset 0 0 0 2px rgba(205,246,255,.12);text-shadow:0 1px 2px rgba(0,0,0,.65);overflow:hidden}
-.ball.sm{width:28px;height:28px;font-size:12px}
-.ball.xs{width:26px;height:26px;font-size:11px;font-weight:800}
-.ball.red,.ball.blue,.ball.green{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.96) 0 3%,rgba(255,255,255,.42) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#83dcff 0%,#318bc8 30%,#0b4b7d 62%,#031735 100%)}
-.ball.gold{background:radial-gradient(ellipse at 30% 17%,rgba(255,255,255,.98) 0 3%,rgba(255,255,255,.48) 5% 9%,transparent 19%),radial-gradient(ellipse at 34% 22%,#baf4ff 0%,#55b6ed 30%,#126098 62%,#041b3d 100%);color:#fff;outline:1px solid rgba(255,226,158,.85)}
-.plus{color:var(--gold-light);font-size:20px;font-weight:900}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tab-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
-.tab-btn.active{background:var(--gold-grad);color:#070b14;border-color:transparent}
-.num-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.num-item{padding:10px 6px;border-radius:10px;border:1px solid var(--border);background:#0b1120;text-align:center;cursor:pointer}
-.num-item.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:rgba(245,158,11,.12)}
-.num-item .odds{font-size:11px;color:var(--muted);margin-top:4px}
-.bingo-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
-@media(max-width:640px){.bingo-board{grid-template-columns:repeat(5,1fr)}}
-.bingo-cell{width:100%;max-width:58px;height:58px;justify-self:center;padding:2px;border-radius:10px;border:1px solid #d5dbe4;background:linear-gradient(160deg,#fff 0%,#f1f5f9 100%);color:#111827;font-size:16px;font-weight:900;text-align:center;text-shadow:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 7px rgba(15,23,42,.16);cursor:pointer;transition:.16s}
-.bingo-cell.active{background:linear-gradient(155deg,#fff3bd 0%,#fbbf24 100%);color:#211600;border-color:#d89a06;box-shadow:0 0 0 1px rgba(245,158,11,.28),0 4px 12px rgba(245,158,11,.28),inset 0 1px 0 rgba(255,255,255,.8)}
-.l539-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
-@media(max-width:640px){.l539-board{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.l539-cell{width:100%;max-width:58px;height:58px;justify-self:center;padding:2px;border-radius:10px;border:1px solid #d5dbe4;background:linear-gradient(160deg,#fff 0%,#f1f5f9 100%);color:#111827;font-size:16px;font-weight:900;text-align:center;text-shadow:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 7px rgba(15,23,42,.16);cursor:pointer;transition:.16s}
-.l539-cell.active{background:linear-gradient(155deg,#fff3bd 0%,#fbbf24 100%);color:#211600;border-color:#d89a06;box-shadow:0 0 0 1px rgba(245,158,11,.28),0 4px 12px rgba(245,158,11,.28),inset 0 1px 0 rgba(255,255,255,.8)}
-.d09-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
-.d09-pick-cell{min-height:68px;padding:8px 4px;border:1px solid #d5dbe4;border-radius:9px;background:linear-gradient(160deg,#fff 0%,#f1f5f9 100%);color:#111827;font-size:23px;font-weight:900;text-align:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 7px rgba(15,23,42,.16);transition:.16s}
-.d09-pick-cell .d09-odds{display:block;margin-top:4px;color:#475569;font-size:10px;font-weight:800}
-.d09-pick-cell.active{border-color:#d89a06;background:linear-gradient(155deg,#fff3bd 0%,#fbbf24 100%);color:#211600;box-shadow:0 0 0 1px rgba(245,158,11,.28),0 4px 12px rgba(245,158,11,.3),inset 0 1px 0 rgba(255,255,255,.85)}
-.d09-history-cell{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border:1px solid #f8d66d;border-radius:5px;background:linear-gradient(155deg,#fff1a8 0%,#f4bb32 42%,#b87508 100%);color:#211400;font-size:12px;font-weight:900;box-shadow:inset 0 1px 2px rgba(255,255,255,.65),0 1px 3px rgba(0,0,0,.3)}
-.ca28-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
-.ca28-pick-cell{min-height:62px;padding:6px 4px;border:1px solid #d5dbe4;border-radius:9px;background:linear-gradient(160deg,#fff 0%,#f1f5f9 100%);color:#111827;font-size:19px;font-weight:900;text-align:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 7px rgba(15,23,42,.16);transition:.16s}
-.ca28-pick-cell .ca28-odds{display:block;margin-top:3px;color:#475569;font-size:9px;font-weight:800}
-.ca28-pick-cell.active{border-color:#d89a06;background:linear-gradient(155deg,#fff3bd 0%,#fbbf24 100%);color:#211600;box-shadow:0 0 0 1px rgba(245,158,11,.28),0 4px 12px rgba(245,158,11,.3),inset 0 1px 0 rgba(255,255,255,.85)}
-.ca28-history-cell{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-right:4px;border:1px solid #ff9a9a;border-radius:5px;background:linear-gradient(145deg,#fff 0%,#fff 43%,#ee3b4c 44%,#ad1025 100%);color:#7f1020;font-size:13px;font-weight:900;box-shadow:inset 0 1px 2px rgba(255,255,255,.72),0 1px 3px rgba(0,0,0,.3)}
-.pk10-studio{overflow:hidden;border:1px solid rgba(148,163,184,.22);background:radial-gradient(ellipse at 78% 0%,rgba(30,64,175,.2),transparent 43%),linear-gradient(145deg,#09111f,#060a12 66%,#0b1422)}
-.pk10-studio-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.pk10-brand{display:flex;align-items:center;gap:11px}.pk10-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#fef3c7,#f59e0b 56%,#92400e);color:#17100a;font-weight:1000;font-size:17px;box-shadow:0 5px 14px rgba(245,158,11,.24)}
-.pk10-title{font-size:16px;font-weight:900;letter-spacing:1.1px;color:#f8fafc}.pk10-kicker{font:700 9px/1.3 ui-monospace,Consolas,monospace;color:#94a3b8;letter-spacing:2px;margin-top:3px}
-.pk10-head-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.pk10-issue-chip{padding:7px 10px;border:1px solid rgba(148,163,184,.25);border-radius:9px;background:rgba(15,23,42,.74);color:#cbd5e1;font-size:11px}.pk10-issue-chip strong{color:#fbbf24;font:800 13px ui-monospace,Consolas,monospace}
-.pk10-stage{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:stretch}
-.pk10-track-panel{position:relative;overflow:hidden;padding:14px;border:1px solid rgba(148,163,184,.18);border-radius:14px;background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(3,7,15,.96));box-shadow:inset 0 1px rgba(255,255,255,.04)}
-.pk10-track-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#94a3b8;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:1.2px}.pk10-track-head strong{color:#e2e8f0;font-size:11px}
-.pk10-race-lanes{display:grid;gap:4px}.pk10-lane{height:35px;display:grid;grid-template-columns:56px minmax(0,1fr) 42px;align-items:center;gap:8px}.pk10-lane-label{font:800 9px ui-monospace,Consolas,monospace;color:#94a3b8;white-space:nowrap}.pk10-lane-label b{color:#e2e8f0;font-size:10px}
-.pk10-lane-track{height:30px;position:relative;overflow:hidden;border-radius:7px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 14px),linear-gradient(90deg,#0b1320,#111c2a 84%,#182333);border:1px solid rgba(148,163,184,.12)}
-.pk10-lane-track:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 45px,rgba(148,163,184,.11) 45px 47px);opacity:.58}
-.pk10-finish-line{position:absolute;z-index:1;top:0;bottom:0;right:11%;width:6px;background:repeating-linear-gradient(180deg,#f8fafc 0 4px,#111827 4px 8px);opacity:.75;box-shadow:0 0 8px rgba(255,255,255,.32)}
-.pk10-car{position:absolute;z-index:2;left:5px;top:4px;width:68px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:12px 15px 7px 7px;background:linear-gradient(180deg,var(--car-hi),var(--car-color) 52%,var(--car-low));border:1px solid rgba(255,255,255,.58);color:#fff;font:900 9px ui-monospace,Consolas,monospace;text-shadow:0 1px 2px #000;box-shadow:0 3px 6px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.65);transition:left var(--finish-time,1ms) var(--race-ease,cubic-bezier(.16,.72,.12,1)) var(--race-delay,0ms)}
-.pk10-car:before{content:"";position:absolute;left:23px;top:2px;width:20px;height:9px;border-radius:9px 9px 3px 3px;background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(148,213,255,.52));border:1px solid rgba(255,255,255,.44)}
-.pk10-car:after{content:"";position:absolute;left:10px;right:9px;bottom:-3px;height:4px;border-left:5px solid #05070b;border-right:5px solid #05070b;filter:drop-shadow(0 0 1px #fff)}
-.pk10-car span{position:relative;z-index:1;margin-top:-1px}.pk10-car.color-1{--car-color:#dc2626;--car-hi:#fb7185;--car-low:#7f1d1d}.pk10-car.color-2{--car-color:#2563eb;--car-hi:#93c5fd;--car-low:#1e3a8a}.pk10-car.color-3{--car-color:#059669;--car-hi:#6ee7b7;--car-low:#064e3b}.pk10-car.color-4{--car-color:#7c3aed;--car-hi:#c4b5fd;--car-low:#4c1d95}.pk10-car.color-5{--car-color:#d97706;--car-hi:#fde68a;--car-low:#78350f}.pk10-car.color-6{--car-color:#0891b2;--car-hi:#67e8f9;--car-low:#164e63}.pk10-car.color-7{--car-color:#e11d48;--car-hi:#fda4af;--car-low:#881337}.pk10-car.color-8{--car-color:#475569;--car-hi:#cbd5e1;--car-low:#1e293b}.pk10-car.color-9{--car-color:#16a34a;--car-hi:#86efac;--car-low:#14532d}.pk10-car.color-10{--car-color:#f59e0b;--car-hi:#fef3c7;--car-low:#92400e}
-.pk10-rank{display:grid;place-items:center;width:36px;height:23px;border:1px solid rgba(148,163,184,.18);border-radius:6px;background:#101927;color:#64748b;font:800 10px ui-monospace,Consolas,monospace}.pk10-rank.finished{color:#f8fafc;border-color:rgba(251,191,36,.46);background:linear-gradient(145deg,rgba(245,158,11,.3),rgba(120,53,15,.22));box-shadow:0 0 10px rgba(245,158,11,.13)}.pk10-rank.first{color:#111827;background:linear-gradient(145deg,#fef3c7,#f59e0b);border-color:#fef3c7}
-.pk10-race-status{margin-top:10px;display:flex;align-items:center;gap:7px;color:#94a3b8;font-size:10px}.pk10-race-status i{width:6px;height:6px;border-radius:50%;background:#64748b}.pk10-race-status.running i{background:#fb923c;box-shadow:0 0 8px #fb923c;animation:pk10Pulse .8s infinite alternate}.pk10-race-status.done{color:#fbbf24}.pk10-race-status.done i{background:#fbbf24;box-shadow:0 0 8px #fbbf24}@keyframes pk10Pulse{to{opacity:.35;transform:scale(.7)}}
-.pk10-podium{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid rgba(245,158,11,.22);border-radius:14px;background:radial-gradient(ellipse at 50% 0%,rgba(245,158,11,.14),transparent 58%),linear-gradient(160deg,#111722,#080c13)}.pk10-podium-title{font:800 10px ui-monospace,Consolas,monospace;color:#9ca3af;letter-spacing:1.3px;margin-bottom:2px}.pk10-podium-card{min-height:57px;display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:7px;padding:8px;border-radius:9px;border:1px solid rgba(148,163,184,.13);background:rgba(15,23,42,.64)}.pk10-podium-card.p1{border-color:rgba(251,191,36,.44);background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(15,23,42,.76))}.pk10-podium-medal{font-size:16px}.pk10-podium-car{font:900 16px ui-monospace,Consolas,monospace;color:#f8fafc}.pk10-podium-rank{font:700 9px ui-monospace,Consolas,monospace;color:#94a3b8}.pk10-podium-note{margin-top:auto;padding-top:8px;border-top:1px solid rgba(148,163,184,.12);color:#64748b;font-size:9px;line-height:1.5}
-.pk10-result-strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:12px}.pk10-result-cell{min-width:0;padding:7px 3px;border-radius:7px;border:1px solid rgba(148,163,184,.15);background:rgba(15,23,42,.76);text-align:center}.pk10-result-cell strong{display:block;color:#f8fafc;font:900 12px ui-monospace,Consolas,monospace}.pk10-result-cell small{display:block;margin-top:3px;color:#64748b;font:700 8px ui-monospace,Consolas,monospace}.pk10-result-cell.top1{border-color:rgba(251,191,36,.55);background:rgba(245,158,11,.15)}.pk10-result-cell.top1 strong{color:#fbbf24}
-.pk10-rules-note{font-size:11px;line-height:1.65;color:#94a3b8}.pk10-play-area{display:flex;flex-direction:column;gap:13px}.pk10-control-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.pk10-control-label{margin-right:3px;color:#94a3b8;font-size:11px;font-weight:700}.pk10-rank-select{min-width:45px;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:#0b1120;color:#e2e8f0;font-weight:800}.pk10-pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px}.pk10-pick{min-height:62px;border:1px solid #d5dbe4;border-radius:9px;background:linear-gradient(160deg,#fff,#f1f5f9);color:#111827;font-size:20px;font-weight:900;cursor:pointer;box-shadow:inset 0 1px #fff,0 3px 7px rgba(15,23,42,.16);transition:.16s}.pk10-pick small{display:block;margin-top:2px;color:#475569;font-size:9px}.pk10-pick.active{border-color:#d89a06;background:linear-gradient(155deg,#fff3bd,#fbbf24);color:#211600;box-shadow:0 0 0 1px rgba(245,158,11,.25),0 4px 12px rgba(245,158,11,.26)}.pk10-pick.active small{color:#483109}
-.pk10-poster-art{isolation:isolate;display:flex;align-items:center;justify-content:flex-end;padding:14px 18px;background:radial-gradient(ellipse at 72% 48%,rgba(14,165,233,.2),transparent 43%),linear-gradient(135deg,#081321,#101827 52%,#080c14)}
-.pk10-poster-art::after{background:linear-gradient(180deg,transparent 0%,rgba(4,8,15,.28) 72%,rgba(4,8,15,.9) 100%)}
-.pk10-poster-label{position:absolute;z-index:3;left:18px;top:14px;color:#fef3c7;font:1000 clamp(18px,4vw,35px)/.92 ui-monospace,Consolas,monospace;letter-spacing:-1px;text-shadow:0 2px 15px rgba(245,158,11,.28)}
-.pk10-poster-track{position:absolute;z-index:1;left:30%;right:0;top:8%;bottom:11%;display:grid;grid-template-rows:repeat(6,1fr);transform:skewY(-8deg);border-left:2px solid rgba(245,158,11,.75);border-right:3px solid rgba(248,250,252,.72);overflow:hidden}
-.pk10-poster-track i{border-bottom:1px solid rgba(148,163,184,.25);background:repeating-linear-gradient(90deg,transparent 0 27px,rgba(148,163,184,.11) 27px 29px)}
-.pk10-poster-car{position:absolute;z-index:2;right:15%;top:28%;width:38%;height:19%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.7);border-radius:20px 28px 10px 10px;background:linear-gradient(180deg,#fef3c7,#f59e0b 54%,#92400e);color:#111827;font:1000 15px ui-monospace,Consolas,monospace;box-shadow:inset 0 2px 3px rgba(255,255,255,.75),0 7px 16px rgba(0,0,0,.46);transform:skewY(-8deg)}
-.pk10-poster-car.second{right:25%;top:59%;width:30%;height:16%;background:linear-gradient(180deg,#bfdbfe,#2563eb 56%,#1e3a8a);color:#fff}
-.pk10-poster-glow{position:absolute;z-index:0;right:8%;top:20%;width:40%;height:60%;border-radius:50%;background:rgba(14,165,233,.16);filter:blur(22px)}
-.pk10-history-rank{display:inline-grid;place-items:center;min-width:27px;height:24px;margin:1px 2px;padding:0 4px;border:1px solid rgba(245,158,11,.25);border-radius:6px;background:rgba(15,23,42,.82);color:#e2e8f0;font:800 10px ui-monospace,Consolas,monospace}.pk10-history-rank:first-child{background:linear-gradient(145deg,#fef3c7,#f59e0b);color:#201707;border-color:#fef3c7}
-.pk10-track-panel{padding:16px;background:radial-gradient(ellipse at 50% 5%,rgba(14,165,233,.11),transparent 48%),linear-gradient(180deg,#101b2b 0%,#080e18 46%,#03060b 100%);box-shadow:inset 0 1px rgba(255,255,255,.07),0 14px 34px rgba(0,0,0,.3)}
-.pk10-track-panel:before{content:"";position:absolute;inset:0 0 auto;height:52px;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(125,211,252,.08) 35px 37px),linear-gradient(180deg,rgba(2,6,23,.8),transparent);pointer-events:none}
-.pk10-track-head{position:relative;z-index:3;margin-bottom:12px}.pk10-track-head strong{color:#f8fafc;letter-spacing:1.8px}.pk10-track-head span{color:#fbbf24}
-.pk10-broadcast-bar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-2px 0 11px;padding:8px 10px;border:1px solid rgba(125,211,252,.16);border-radius:8px;background:linear-gradient(90deg,rgba(8,47,73,.42),rgba(15,23,42,.72));color:#94a3b8;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:1px}.pk10-broadcast-bar strong{color:#e2e8f0}.pk10-start-lights{display:flex;gap:5px;padding:4px 8px;border-radius:99px;background:#02040a;border:1px solid rgba(148,163,184,.18)}.pk10-start-lights i{width:8px;height:8px;border-radius:50%;background:#341016;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}.pk10-start-lights i.on{background:#ef4444;box-shadow:0 0 9px #ef4444}.pk10-start-lights.go i{background:#22c55e;box-shadow:0 0 10px #22c55e}
-.pk10-lane{height:40px;grid-template-columns:58px minmax(0,1fr) 44px;gap:9px}.pk10-lane-track{height:34px;border-radius:5px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 16px),linear-gradient(90deg,#101a27,#172536 70%,#253343);box-shadow:inset 0 3px 8px rgba(0,0,0,.5),0 1px rgba(255,255,255,.04)}
-.pk10-lane-track:before{background:repeating-linear-gradient(90deg,transparent 0 57px,rgba(148,163,184,.15) 57px 59px);opacity:.7}.pk10-lane-track:after{content:"";position:absolute;left:0;right:13%;top:50%;height:1px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.42) 0 14px,transparent 14px 28px);opacity:.27}
-.pk10-finish-line{right:10%;width:8px;background:repeating-linear-gradient(180deg,#fff 0 5px,#101827 5px 10px);box-shadow:0 0 13px rgba(255,255,255,.68),0 0 24px rgba(56,189,248,.3)}
-.pk10-car{top:-1px;width:110px;height:36px;overflow:visible;border:0;background:transparent;clip-path:none;box-shadow:none;border-radius:0;color:#fff;--carWidth:110px}
-.pk10-car:before,.pk10-car:after{display:none}.pk10-car svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.65))}.pk10-car .car-body{stroke:#f8fafc;stroke-width:1.4}.pk10-car .car-highlight{fill:none;stroke:var(--car-accent);stroke-width:3;opacity:.98}.pk10-car .car-glass{stroke:rgba(255,255,255,.82);stroke-width:1}.pk10-car .car-wheel{fill:#03070c;stroke:#aeb9c6;stroke-width:1}.pk10-car .wheel-hub{stroke:#e2e8f0;stroke-width:.8}.pk10-car .car-wing,.pk10-car .car-stripe{fill:var(--car-accent);stroke:var(--car-accent);stroke-width:1}.pk10-car span{position:absolute;z-index:2;left:48%;top:62%;transform:translate(-50%,-50%);min-width:24px;padding:1px 3px;border-radius:3px;background:linear-gradient(180deg,#fff,#dbeafe);color:#10253a;font:1000 8px ui-monospace,Consolas,monospace;text-align:center;text-shadow:none;box-shadow:0 1px 3px rgba(0,0,0,.52)}
-.pk10-car.color-1{--car-accent:#dc2626;filter:drop-shadow(0 0 5px rgba(220,38,38,.3))}.pk10-car.color-2{--car-accent:#2563eb;filter:drop-shadow(0 0 5px rgba(37,99,235,.3))}.pk10-car.color-3{--car-accent:#16a34a;filter:drop-shadow(0 0 5px rgba(22,163,74,.3))}.pk10-car.color-4{--car-accent:#9333ea;filter:drop-shadow(0 0 5px rgba(147,51,234,.3))}.pk10-car.color-5{--car-accent:#d97706;filter:drop-shadow(0 0 5px rgba(217,119,6,.3))}.pk10-car.color-6{--car-accent:#0891b2;filter:drop-shadow(0 0 5px rgba(8,145,178,.3))}.pk10-car.color-7{--car-accent:#e11d48;filter:drop-shadow(0 0 5px rgba(225,29,72,.3))}.pk10-car.color-8{--car-accent:#475569;filter:drop-shadow(0 0 5px rgba(71,85,105,.32))}.pk10-car.color-9{--car-accent:#059669;filter:drop-shadow(0 0 5px rgba(5,150,105,.3))}.pk10-car.color-10{--car-accent:#ca8a04;filter:drop-shadow(0 0 5px rgba(202,138,4,.3))}
-.pk10-track-panel.racing .pk10-lane-track{background-position:0 0,0 0;animation:pk10TrackRush .34s linear infinite}.pk10-track-panel.racing .pk10-car{filter:drop-shadow(-18px 0 7px rgba(125,211,252,.24))}.pk10-track-panel.racing .pk10-finish-line{animation:pk10FinishFlash .48s ease-in-out infinite alternate}@keyframes pk10TrackRush{to{background-position:0 0,-58px 0}}@keyframes pk10FinishFlash{to{opacity:1;filter:brightness(1.6)}}
-.pk10-rank{width:39px;height:25px;border-radius:5px;font-size:10px;box-shadow:inset 0 1px rgba(255,255,255,.04)}.pk10-rank.first{box-shadow:0 0 15px rgba(251,191,36,.5),inset 0 1px #fff}
-.pk10-podium{position:relative;overflow:hidden;justify-content:center;gap:10px;padding:16px;border-color:rgba(245,158,11,.32);background:radial-gradient(ellipse at 50% 4%,rgba(245,158,11,.2),transparent 52%),linear-gradient(160deg,#151d2a,#070a10)}.pk10-podium:after{content:"";position:absolute;left:12%;right:12%;top:35px;height:1px;background:linear-gradient(90deg,transparent,rgba(245,158,11,.55),transparent)}.pk10-podium-title{position:relative;z-index:1;color:#fde68a;letter-spacing:2px}.pk10-podium-card{position:relative;z-index:1;min-height:62px;background:linear-gradient(120deg,rgba(30,41,59,.86),rgba(7,12,21,.92));box-shadow:inset 0 1px rgba(255,255,255,.05),0 4px 12px rgba(0,0,0,.24)}.pk10-podium-card.p1{border-color:rgba(251,191,36,.65);box-shadow:0 0 20px rgba(245,158,11,.1),inset 0 1px rgba(255,255,255,.09)}.pk10-podium-card.winner{animation:pk10WinnerGlow 1.3s ease-in-out infinite alternate}@keyframes pk10WinnerGlow{to{box-shadow:0 0 24px rgba(251,191,36,.32),inset 0 1px rgba(255,255,255,.12)}}
-.pk10-result-cell{padding:9px 3px;border-radius:6px;background:linear-gradient(150deg,rgba(30,41,59,.78),rgba(7,12,21,.9));box-shadow:inset 0 1px rgba(255,255,255,.04)}.pk10-result-cell.top1{box-shadow:0 0 15px rgba(245,158,11,.15),inset 0 1px rgba(255,255,255,.08)}
-.pk10-options-layout{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);align-items:start;gap:18px}.pk10-options-banner{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:#080b12;box-shadow:0 8px 24px rgba(0,0,0,.28)}.pk10-options-controls{min-width:0}.pk10-options-controls .tabs{margin-bottom:12px}
-@media(max-width:820px){.pk10-options-layout{grid-template-columns:1fr;gap:13px}.pk10-options-banner{max-height:280px;object-fit:cover}}
-.pk10-home-poster-wrap{aspect-ratio:16/9;background:#070b14;padding:0;display:block}.game-poster img.pk10-home-poster{object-fit:cover;object-position:center}.pk10-home-poster-wrap::after{display:none}
-@media(max-width:480px){.pk10-broadcast-bar{font-size:8px}.pk10-lane{height:37px;grid-template-columns:48px minmax(0,1fr) 35px;gap:5px}.pk10-car{width:68px;height:23px}.pk10-lane-track{height:32px}}
-@media(max-width:820px){.pk10-stage{grid-template-columns:1fr}.pk10-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.pk10-podium-title{grid-column:1/-1}.pk10-podium-card{grid-template-columns:22px 1fr;min-height:50px}.pk10-podium-rank{grid-column:2}.pk10-result-strip{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-width:480px){.pk10-track-panel{padding:9px}.pk10-lane{grid-template-columns:48px minmax(0,1fr) 35px;gap:5px}.pk10-car{width:82px;height:27px;--carWidth:82px}.pk10-lane-track{height:32px}.pk10-track-head{font-size:9px}.pk10-podium{gap:5px;padding:8px}.pk10-podium-card{padding:6px}.pk10-pick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.bingo-stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.bingo-stat-pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:#cbd5e1}
-.bingo-stat-pill strong{color:var(--gold-light)}
-.opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.opt-item{padding:14px 10px;border-radius:10px;border:1px solid var(--border);background:#0b1120;text-align:center;cursor:pointer}
-.opt-item.active{border-color:var(--gold);background:rgba(245,158,11,.14)}
-.opt-item .ball.crystal-pick{width:54px;height:54px;margin:0 auto 5px;font-size:22px}
-.bet-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(17,24,39,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border-gold);padding:12px 16px;z-index:60}
-.bet-bar-inner{max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{border-bottom:1px solid var(--border);padding:9px 8px;text-align:left}
 th{color:var(--muted);white-space:nowrap}
@@ -390,21 +203,6 @@ th{color:var(--muted);white-space:nowrap}
 .support-chat-compose{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
 .support-chat-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#080e19;color:#fff;font:inherit;font-size:13px;outline:none}
 .support-chat-compose textarea:focus{border-color:var(--gold)}
-.pk10-stage{grid-template-columns:minmax(0,1fr)}
-.pk10-podium{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
-#pk10Podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pk10-podium-card{grid-template-columns:26px minmax(0,1fr) auto;min-width:0}
-.pk10-podium-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:92px;text-align:center}
-.pk10-podium-vehicle{display:block;width:min(110px,100%);height:36px;position:relative;margin:0 auto}
-.pk10-podium-vehicle .pk10-car{position:relative;inset:auto;left:auto!important;top:auto;width:100%;height:100%;transition:none;flex:0 0 auto}
-.pk10-podium-card .pk10-podium-rank{font-size:10px}
-@media(max-width:820px){.pk10-podium{grid-template-columns:minmax(0,1fr)}.pk10-podium-card{grid-template-columns:20px minmax(0,1fr) auto;min-height:48px;gap:4px;padding:6px}.pk10-podium-medal{font-size:14px}.pk10-podium-car{font-size:14px}.pk10-podium-rank{grid-column:auto}}
-    .macau-cage-machine{width:min(100%,580px);aspect-ratio:1.28;}
-    .macau-cage-machine .macau-cage-art,.macau-cage-machine .macau-cage-canvas,.macau-cage-machine .macau-cage-glass{display:none}
-    .macau-cage-frame{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:18px;background:#060913;}
-      #marksixSection .studio-grid{grid-template-columns:minmax(0,1fr)!important}
-    #marksixSection .macau-cage-machine{width:100%;max-width:none;height:clamp(360px,58vw,720px);aspect-ratio:auto}
-    #marksixSection .studio-grid>.tray-box{display:none!important}
   </style>
 </head>
 <body>
@@ -624,172 +422,6 @@ th{color:var(--muted);white-space:nowrap}
     </button>
   </div>
 </div>
-
-<div id="gameStageWrap" style="display:none;flex-direction:column;gap:16px">
-  <div id="marksixSection" style="display:none;flex-direction:column;gap:16px">
-    <div class="card studio-card">
-      <div class="studio-head">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span class="live-pill idle" id="livePill"><span class="live-dot"></span><span id="liveStatusText">AI 直播待机</span></span>
-          <strong style="font-size:14px;color:var(--gold-light)">新澳门极速彩</strong>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)" id="broadcastIssueText">最新期号：-</span><span class="countdown-pill" id="roundCountdown"><span class="cd-label">⏳ 投注倒数</span><span class="cd-time" id="roundCountdownTime">02:00</span></span><button type="button" class="btn btn-dark" onclick="replayDrawBroadcast()">🎥 重播摇奖</button></div>
-      </div>
-      <div class="studio-grid">
-        <div class="macau-cage-machine" id="macauDrawMachine"><img class="macau-cage-art" src="./assets/images/macau-lottery-cage.webp" onerror="this.onerror=null;this.src='./macau-lottery-cage.webp'" alt="金绿色机械摇奖机"><canvas class="macau-cage-canvas" id="drawCanvas" width="248" height="248"></canvas><div class="macau-cage-glass"></div><iframe class="macau-cage-frame" id="macauDrawFrame" src="./marksix-3d-draw.html" title="新澳门六合彩 3D 开奖动画" allow="autoplay"></iframe></div>
-        <div class="tray-box">
-          <div class="tray-title"><span>出球轨道（6 个平码 + 1 个特码 · 全7球参与联动派彩）</span><span id="trayProgress" style="color:var(--gold-light);font-weight:700">已出 0 / 7</span></div>
-          <div class="tray-slots" id="traySlots"></div>
-          <div class="ai-note" id="aiCommentary">祝各位会员好运连连，中奖中不停</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="lottery-top">
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <div style="font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span>第 <strong id="curIssue" style="color:var(--gold-light);font-size:16px">-</strong> 期</span>
-            <span>·</span><span id="marketBadge" style="color:#4ade80;font-weight:800">开盘中</span>
-          </div>
-          <div id="walletStatusText" style="font-size:12px;color:#60a5fa">钱包状态：未绑定</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <div class="balls" id="latestBalls"></div><button class="btn btn-dark" onclick="openHistoryModal()">📜 查看历史</button>
-        </div>
-      </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-play="tema" onclick="switchPlay('tema')">特码直选</button>
-        <button class="tab-btn" data-play="normalHit" onclick="switchPlay('normalHit')">平码命中</button>
-        <button class="tab-btn" data-play="twoSides" onclick="switchPlay('twoSides')">两面盘</button>
-        <button class="tab-btn" data-play="totalSides" onclick="switchPlay('totalSides')">总和两面</button>
-        <button class="tab-btn" data-play="wave" onclick="switchPlay('wave')">波色</button>
-        <button class="tab-btn" data-play="zodiac" onclick="switchPlay('zodiac')">特肖</button>
-        <button class="tab-btn" data-play="combo2" onclick="switchPlay('combo2')">连码二中</button>
-      </div>
-      <div id="playArea"></div>
-    </div>
-  </div>
-
-  <div id="digit09Section" style="display:none;flex-direction:column;gap:16px">
-    <div class="card studio-card digit-studio">
-      <div class="studio-head">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span class="live-pill idle" id="d09LivePill"><span class="live-dot"></span><span id="d09LiveStatus">金钻滚轮就绪</span></span>
-          <strong style="font-size:15px;color:var(--gold-light)">金钻零九 · 0~9 专业滚轮开彩舱</strong>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn btn-live" onclick="replayDigit09Draw()">🎥 重播滚轮</button>
-          <span style="font-size:12px;color:var(--muted)">第 <strong id="d09CurIssue" style="color:var(--gold-light);font-size:15px">-</strong> 期</span>
-          <span class="countdown-pill" id="d09Countdown"><span class="cd-label">⏳ 开奖倒数</span><span class="cd-time" id="d09CountdownTime">00:45</span></span>
-        </div>
-      </div>
-      <div class="studio-grid">
-        <div class="digit-reel-card" id="d09ReelCard">
-          <div class="d09-stage-lights" id="d09StageLights">
-            <span class="d09-led on"></span><span class="d09-led"></span><span class="d09-led on"></span>
-            <span class="d09-led"></span><span class="d09-led on"></span><span class="d09-led"></span><span class="d09-led on"></span>
-          </div>
-          <span class="d09-status-badge" id="d09StatusBadge">等待开彩指令</span>
-          <div class="d09-drum-wrap">
-            <div class="d09-drum-glass"></div>
-            <div class="d09-drum-pointer"></div>
-            <div class="d09-drum-viewport">
-              <div class="d09-drum-track" id="d09DrumTrack"></div>
-            </div>
-          </div>
-          <div class="digit-reel-sub" id="d09LastMeta">上期 -</div>
-          <div class="d09-tags" id="d09LastTags"></div>
-        </div>
-        <div class="tray-box">
-          <div class="tray-title"><span>最近 10 期金钻号码</span><span id="d09HistoryStrip" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
-          <div class="ai-note" id="d09Commentary">滚轮解说：加密随机滚轮已校准，开奖时将执行加速旋转、减速阻尼与精准锁定特效。</div>
-          <div class="ai-note">玩法说明：定胆直选 9.5x、双号包中 4.75x、大小(5-9/0-4) 1.98x、单双 1.98x、冷门杀 1 码 1.06x；单注最高派彩 20,000 USDT。</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="tabs">
-        <button class="tab-btn active" data-d09="exact" onclick="switchDigit09Play('exact')">定胆直选 (9.5x)</button>
-        <button class="tab-btn" data-d09="pairAny" onclick="switchDigit09Play('pairAny')">双号包中 (4.75x)</button>
-        <button class="tab-btn" data-d09="bigSmall" onclick="switchDigit09Play('bigSmall')">两面大小 (1.98x)</button>
-        <button class="tab-btn" data-d09="oddEven" onclick="switchDigit09Play('oddEven')">两面单双 (1.98x)</button>
-        <button class="tab-btn" data-d09="kill" onclick="switchDigit09Play('kill')">冷门杀1码 (1.06x)</button>
-      </div>
-      <div id="digit09PlayArea"></div>
-    </div>
-  </div>
-
-  <div id="ca28Section" style="display:none;flex-direction:column;gap:16px">
-    <div class="card studio-card digit-studio">
-      <div class="studio-head">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span class="live-pill idle"><span class="live-dot"></span><span>站内独立开奖</span></span>
-          <strong style="font-size:15px;color:var(--gold-light)">加拿大28 · 三位数字和值</strong>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-size:12px;color:var(--muted)">第 <strong id="ca28CurIssue" style="color:var(--gold-light);font-size:15px">-</strong> 期</span>
-          <button type="button" class="btn btn-live" onclick="replayCa28Draw()">🎥 重播滚轮</button>
-          <span class="countdown-pill" id="ca28Countdown"><span class="cd-label">⏳ 开奖倒数</span><span class="cd-time" id="ca28CountdownTime">03:00</span></span>
-        </div>
-      </div>
-      <div class="digit-reel-card" id="ca28ReelCard" style="width:min(100%,500px);height:auto;min-height:250px;padding:20px 18px;gap:12px">
-        <div class="d09-stage-lights"><span class="d09-led on"></span><span class="d09-led"></span><span class="d09-led on"></span><span class="d09-led"></span><span class="d09-led on"></span><span class="d09-led"></span><span class="d09-led on"></span></div>
-        <span class="d09-status-badge" id="ca28StatusBadge">等待开奖指令</span>
-        <div class="ca28-drum-set">
-          <div class="ca28-drum-wrap"><div class="d09-drum-glass"></div><div class="d09-drum-pointer"></div><div class="d09-drum-viewport"><div class="d09-drum-track ca28-drum-track" id="ca28Drum0"></div></div></div>
-          <div class="ca28-drum-wrap"><div class="d09-drum-glass"></div><div class="d09-drum-pointer"></div><div class="d09-drum-viewport"><div class="d09-drum-track ca28-drum-track" id="ca28Drum1"></div></div></div>
-          <div class="ca28-drum-wrap"><div class="d09-drum-glass"></div><div class="d09-drum-pointer"></div><div class="d09-drum-viewport"><div class="d09-drum-track ca28-drum-track" id="ca28Drum2"></div></div></div>
-        </div>
-        <div class="digit-reel-sub" id="ca28LastMeta">上期 -</div>
-        <div style="font-size:14px;color:var(--muted)">和值 <strong id="ca28LastSum" style="color:var(--gold-light)">-</strong><span id="ca28LastTags" style="margin-left:10px"></span></div>
-      </div>
-      <div class="ai-note">规则：随机产生三个 0–9 数字，和值范围 0–27；0–13 为小，14–27 为大，奇数单、偶数双。和值赔率按常见 PC28 标准概率表，大小与单双固定 1.99x。</div>
-    </div>
-    <div class="card">
-      <div class="tabs">
-        <button class="tab-btn active" data-ca28="sum" onclick="switchCa28Play('sum')">和值直选</button>
-        <button class="tab-btn" data-ca28="bigSmall" onclick="switchCa28Play('bigSmall')">大小 (1.99x)</button>
-        <button class="tab-btn" data-ca28="oddEven" onclick="switchCa28Play('oddEven')">单双 (1.99x)</button>
-        <button class="tab-btn" data-ca28="combo" onclick="switchCa28Play('combo')">大小单双组合 (3.8x)</button>
-      </div>
-      <div id="ca28PlayArea"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3 style="font-size:15px;color:var(--gold-light);margin-bottom:10px">我的注单记录 (USDT)</h3>
-    <div style="overflow-x:auto">
-      <table><thead><tr><th>期号</th><th>彩种</th><th>玩法</th><th>号码/选项</th><th>赔率</th><th>金额 (USDT)</th><th>状态</th><th>派彩 (USDT)</th></tr></thead><tbody id="myBetsBody"></tbody></table>
-    </div>
-  </div>
-
-  <div class="card" id="historyInlineCard">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-      <h3 style="font-size:15px;color:var(--gold-light)" id="historyInlineTitle">📜 历史开奖记录</h3>
-      <button class="btn btn-dark" onclick="openHistoryModal()">展开全部记录</button>
-    </div>
-    <div style="overflow-x:auto">
-      <table><thead id="historyInlineHead"></thead><tbody id="historyInlineBody"></tbody></table>
-    </div>
-  </div>
-</div>
-</div>
-
-<div class="bet-bar" id="betBar" style="display:none">
-  <div class="bet-bar-inner">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px">
-      <span id="betBarGameLabel" style="color:var(--gold-light);font-weight:800">六合彩</span>
-      <span id="selSummary">已选 <strong id="selCount" style="color:var(--gold-light)">0</strong> 项</span>
-      <span class="countdown-mini" id="barCountdown">⏱ 02:00</span>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <input type="number" id="betAmount" value="100" min="1" step=".01" style="width:110px;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:#070b14;color:#fff">
-      <span style="font-size:12px;color:#4ade80;font-weight:700">USDT</span>
-      <button class="btn btn-gold" id="submitBetBtn" onclick="handleActiveSubmitBets()">确认下注</button>
-    </div>
-  </div>
 </div>
 </div>
 
@@ -1165,20 +797,9 @@ const TOTAL_SIDES=['总大','总小','总单','总双'];
 const FIRST_DEPOSIT_BONUS_RATE=.38;
 const ROUND_SECONDS=120,BINGO_ROUND_SECONDS=300,L539_ROUND_SECONDS=180,D09_ROUND_SECONDS=90,CA28_ROUND_SECONDS=180,PK10_ROUND_SECONDS=180;
 const STORAGE_KEY='marksix_vip_split_v1',SYNC_CHANNEL_NAME='marksix_sync_v1',SESSION_USER_KEY='marksix_front_user',ROUND_LOCK_KEY='marksix_round_lock_v1',ROUND_KEEP_COUNT=100;
-const BINGO_STAR_MULTIPLIERS={1:{1:2},2:{2:3,1:1},3:{3:20,2:2},4:{4:40,3:4,2:1},5:{5:300,4:20,3:2},6:{6:1000,5:40,4:8,3:1},7:{7:3200,6:120,5:12,4:2,3:1},8:{8:20000,7:800,6:40,5:8,4:1,0:1},9:{9:40000,8:4000,7:120,6:20,5:4,4:1,0:1},10:{10:200000,9:10000,8:1000,7:100,6:10,5:1,0:1}};
-const BINGO_ODDS={super:48,bigSmall:6,oddEven:6},L539_ODDS={car:7.35,star2:69,star3:840,noHit5:1.94,sumSides:1.95},D09_ODDS={exact:9.5,pairAny:4.75,bigSmall:1.98,oddEven:1.98,kill:1.06,maxPayoutPerBet:20000},PK10_POSITION_ODDS=9.7,PK10_TOP2_ODDS=43.6,PK10_DRAGON_TIGER_ODDS=1.98,PK10_SUM_ODDS=[43.6,43.6,21.8,21.8,14.5,14.5,10.9,10.9,8.7,10.9,10.9,14.5,14.5,21.8,21.8,43.6,43.6];
-const CA28_SIDE_ODDS=1.99,CA28_COMBO_ODDS=3.8,CA28_SUM_ODDS=[1000,333,166,100,66,48,36,28,22,18,16,15,14,13,13,14,15,16,18,22,28,36,48,66,100,166,333,1000];
 const pad=n=>n<10?'0'+n:String(n);
-const getWaveClass=n=>RED_WAVE.includes(Number(n))?'red':BLUE_WAVE.includes(Number(n))?'blue':'green';
 const getWaveLabel=n=>RED_WAVE.includes(Number(n))?'红波':BLUE_WAVE.includes(Number(n))?'蓝波':'绿波';
 const getZodiacLabel=n=>ZODIAC_NAMES[(Number(n)-1)%12]||'-';
-function generateBingoDrawNumbers(){const pool=Array.from({length:80},(_,i)=>i+1),nums=[];while(nums.length<20)nums.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return nums;}
-function generate539Numbers(){const pool=Array.from({length:39},(_,i)=>i+1),nums=[];while(nums.length<5)nums.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return nums;}
-function generateDigit09(){const buf=new Uint32Array(1);(window.crypto||window.msCrypto).getRandomValues(buf);return buf[0]%10;}
-function generateCa28Numbers(){return[generateDigit09(),generateDigit09(),generateDigit09()];}
-function getBingoStats(nums){const arr=Array.isArray(nums)?nums:[];const bigCount=arr.filter(n=>n>=41).length,smallCount=arr.filter(n=>n<=40).length,oddCount=arr.filter(n=>n%2!==0).length,evenCount=arr.filter(n=>n%2===0).length;return{bigCount,smallCount,oddCount,evenCount,bigSmall:bigCount>=13?'大':smallCount>=13?'小':'和',oddEven:oddCount>=13?'单':evenCount>=13?'双':'和',superNum:arr[19]??null};}
-function getBingoBallRangeClass(num,isSuper=false){if(isSuper)return'bingo-super';const n=Number(num);return n<=20?'bingo-range-01-20':n<=40?'bingo-range-21-40':n<=60?'bingo-range-41-60':'bingo-range-61-80';}
-
 const DEFAULT_STATE={
 issue:2026352,status:'OPEN',currentUser:null,
 bingoIssue:115072002,bingoHistory:[{issue:115072001,numbers:[3,7,11,15,19,22,26,31,34,38,42,45,49,53,58,61,66,70,75,68]}],
@@ -1328,35 +949,16 @@ if(res.ok){const rows=await res.json();if(rows[0]?.updated_at)lastUpdatedAt=rows
 return false;
 }catch{return false;}finally{pushing=false;}
 }
-async function resolveBingoDraw(){
-const res=await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/resolve_secure_bingo_draw`,{method:'POST',headers,body:'{}'},8000);
-if(!res.ok)throw new Error(`Bingo draw RPC HTTP ${res.status}`);
-return res.json();
-}
-async function resolveSecure539Draw(){
-const res=await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/resolve_secure_l539_draw`,{method:'POST',headers,body:'{}'},8000);
-if(!res.ok)throw new Error(`539 draw RPC HTTP ${res.status}`);
-return res.json();
-}
-async function resolveSecureD09Draw(){
-const res=await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/resolve_secure_d09_draw`,{method:'POST',headers,body:'{}'},8000);
-if(!res.ok)throw new Error(`D09 draw RPC HTTP ${res.status}`);
-return res.json();
-}
-return{pull,push,resolveBingoDraw,resolveSecure539Draw,resolveSecureD09Draw,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
+return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
 })();
 
 let state=loadState(),lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
 const walletRejectSyncedUsers=new Set();
 let lastTickerPrevIssue=null;
-let roundLeft=ROUND_SECONDS,bingoRoundLeft=BINGO_ROUND_SECONDS,l539RoundLeft=L539_ROUND_SECONDS,d09RoundLeft=D09_ROUND_SECONDS,ca28RoundLeft=CA28_ROUND_SECONDS,pk10RoundLeft=PK10_ROUND_SECONDS;
-let lastKnownIssue=state.issue,lastSettleAt=0,lastBingoSettleAt=0,last539SettleAt=0,lastD09SettleAt=0,lastCa28SettleAt=0,bingoDrawResolving=false,lastBingoResolveRequestAt=0,l539DrawResolving=false,last539ResolveRequestAt=0,d09DrawResolving=false,lastD09ResolveRequestAt=0;
-let authMode='reg',captchaAnswer=0,currentScreen='lobby',activeGame='marksix',currentPlay='tema',selectedTargets=new Set();
-let bingoPlay='star',bingoSelected=new Set(),p539Play='car',p539Selected=new Set(),d09Play='exact',d09Selected=new Set(),ca28Play='sum',ca28Selected=new Set(),pendingScreenshotData='',renderedCa28LastIssue=null,ca28AnimatingIssue=null,ca28Spinning=false,ca28DrumInitialized=false,ca28SpinTimers=[];
-let betSubmitting=false,txSubmitting=false,walletSubmitting=false;
+let authMode='reg',captchaAnswer=0,activeGame='marksix',pendingScreenshotData='';
+let txSubmitting=false,walletSubmitting=false;
 const pendingDepositApprovals=new Map();
 let supportChatTimer=null,supportChatBusy=false;
-let renderedBingoLastIssue=null,renderedBingoLastResultKey=null,rendered539LastIssue=null,renderedD09LastIssue=null,lastBetsSig='';
 const syncChannel=('BroadcastChannel'in window)?new BroadcastChannel(SYNC_CHANNEL_NAME):null;
 
 function saveState(syncCloud=true){
@@ -1465,7 +1067,6 @@ function logout(message='已安全退出'){
 stopAmbientMusic();
 const u=currentUsername();try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);}catch{}
 mutateState(s=>{if(s.currentUser===u)s.currentUser=null;});
-selectedTargets.clear();bingoSelected.clear();p539Selected.clear();d09Selected.clear();
 pauseLobbyCarousel();
 document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('show'));
 document.body.classList.add('guest-mode');document.getElementById('appView').style.display='block';closeAuthModal();
@@ -1476,10 +1077,7 @@ function enterApp(showBonus=true){
 const u=currentUsername(),snap=loadState();
 if(!u||!snap.users[u]){try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);}catch{}document.body.classList.add('guest-mode');document.getElementById('appView').style.display='block';closeAuthModal();backToLobby();return;}
 document.body.classList.remove('guest-mode');closeAuthModal();document.getElementById('appView').style.display='block';
-initGameThumbs();initD09DrumTrack();
-const latest=(snap.history||[])[0]||DEFAULT_STATE.history[0];
-broadcastState.sequence=[...(latest.normal||[]).slice(0,6),latest.special];broadcastState.revealed=[...broadcastState.sequence];broadcastState.issue=latest.issue;
-renderTray();syncLatestBallsWithBroadcast(latest);
+initGameThumbs();
 backToLobby();render();
 document.getElementById('bonusModal').classList.add('show');
 }
@@ -1487,16 +1085,14 @@ document.getElementById('bonusModal').classList.add('show');
 function setActiveFrontNav(key){document.querySelectorAll('.fnav-item').forEach(el=>el.classList.toggle('active',el.dataset.nav===key));}
 function handleFrontNav(key){
 if(key==='lobby'){backToLobby();return;}
-if(key==='pk10'){location.href='./pk10-racing.html';return;}
 if(['marksix','bingo','l539','digit09','ca28','pk10'].includes(key)){enterGame(key);return;}
 if(key==='wallet'){openWalletModal();return;}
 if(key==='tx'){openTxModal('DEPOSIT');return;}
 if(key==='history'){openActiveHistoryModal();return;}
 if(key==='replay'){
-  if(activeGame==='bingo')replayBingoBroadcast();
-  else if(activeGame==='digit09')replayDigit09Draw();
-  
-  else replayDrawBroadcast();
+  const latest=(loadState().history||DEFAULT_STATE.history)[0]||DEFAULT_STATE.history[0];
+  const numbers=[...(latest.normal||[]).slice(0,6),latest.special].join(',');
+  location.href=`./marksix-3d-draw.html?nums=${encodeURIComponent(numbers)}`;
   return;
 }
 if(key==='profile'){openProfileModal();return;}
@@ -1505,39 +1101,16 @@ if(key==='logout')logout();
 }
 
 function backToLobby(){
-  currentScreen='lobby';
   document.getElementById('lobbySection').style.display='flex';
-  document.getElementById('gameStageWrap').style.display='none';
-  document.getElementById('betBar').style.display='none';
   setActiveFrontNav('lobby');
   startLobbyCarousel();
 }
 function enterGame(game){
-if(game==='marksix'){location.href='./macau-lottery.html';return;}
-if(game==='pk10'){location.href='./pk10-racing.html';return;}
-if(game==='bingo'){location.href='./bingo-racing.html';return;}
-if(game==='l539'){location.href='./l539-racing.html';return;}
-if(game==='digit09'){location.href='./d09-racing.html';return;}
-if(game==='ca28'&&!currentUsername()){openAuthModal('login');showToast('请先登录后进入加拿大28');return;}
-if(game==='ca28'){location.href='./ca28-racing.html';return;}
-if(!currentUsername()){openAuthModal('reg');showToast('请先注册或登录后进入游戏');return;}
-currentScreen='game';activeGame=game;
-pauseLobbyCarousel();
-document.getElementById('lobbySection').style.display='none';document.getElementById('gameStageWrap').style.display='flex';document.getElementById('betBar').style.display='block';
-document.getElementById('marksixSection').style.display=game==='marksix'?'flex':'none';
-document.getElementById('digit09Section').style.display=game==='digit09'?'flex':'none';
-document.getElementById('ca28Section').style.display=game==='ca28'?'flex':'none';
-
-const barLabels={marksix:'六合彩',bingo:'台湾宾果',l539:'台湾539',digit09:'金钻零九',ca28:'加拿大28',pk10:'PK10 赛车'};
-document.getElementById('betBarGameLabel').textContent=barLabels[game]||barLabels.marksix;
-setActiveFrontNav(game);updateSelCount();updateCountdownUI(loadState().status);renderHistoryInline();
-renderCurrentGameBets();
-if(game==='marksix'){renderPlayArea();}
-if(game==='bingo'){renderedBingoLastIssue=null;renderBingoSection();}
-if(game==='l539'){rendered539LastIssue=null;render539Section();}
-if(game==='digit09'){renderedD09LastIssue=null;initD09DrumTrack();renderDigit09Section();}
-if(game==='ca28')renderCa28Section();
-
+const routes={marksix:'./macau-lottery.html',bingo:'./bingo-racing.html',l539:'./l539-racing.html',digit09:'./d09-racing.html',ca28:'./ca28-racing.html',pk10:'./pk10-racing.html'};
+const target=routes[game];
+if(!target)return;
+if(game==='ca28'&&!currentUsername()){openAuthModal('login');showToast('??????????28');return;}
+location.href=target;
 }
 
 function openProfileModal(){
@@ -1582,32 +1155,22 @@ function maskUsername(raw){const s=String(raw||'vip');return s.length<=2?s[0]+'*
 function renderTicker(issue){const track=document.getElementById('tickerTrack'),rng=createIssueSeededRng(issue),prefixes=['vip','u88','mac','金沙','濠江','旺财','极速','lucky','btc','trc'],plays=['特码直选','平码命中','总和两面','宾果3星','539全车','金钻定胆'],items=[],count=5+Math.floor(rng()*4);for(let i=0;i<count;i++)items.push({user:maskUsername(prefixes[Math.floor(rng()*prefixes.length)]+Math.floor(100+rng()*899)),play:plays[Math.floor(rng()*plays.length)],win:(120+rng()*9880).toFixed(2)});const html=items.map(x=>`<span class="ticker-item">上期 第 ${issue} 期 · <span class="ticker-user">${x.user}</span> 中 ${x.play} <span class="ticker-win">+${Number(x.win).toFixed(2)} USDT</span></span>`).join('');track.innerHTML=html+html;track.style.animationDuration=`${Math.max(18,count*4.5)}s`;}
 
 function buildHistoryTable(game,snap){
-if(game==='bingo'){const list=snap.bingoHistory||[];return{title:'📜 台湾宾果历史开奖记录',head:'<tr><th>期号</th><th>开奖号码 (20球)</th><th>超级奖号</th><th>大小 / 单双</th></tr>',body:list.length?list.map(row=>{const nums=row.numbers||[],st=getBingoStats(nums);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td style="min-width:240px">${nums.map((n,i)=>`<span class="ball xs bingo-history-ball ${getBingoBallRangeClass(n,i===19)}" style="display:inline-flex;margin:1px">${pad(n)}</span>`).join('')}</td><td><span class="ball sm bingo-history-ball bingo-super">${pad(st.superNum)}</span></td><td>${st.bigSmall} / ${st.oddEven}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
-if(game==='l539'){const list=snap.l539History||[];return{title:'📜 台湾今彩 539 历史开奖记录',head:'<tr><th>期号</th><th>开奖号码 (5球)</th><th>总和</th><th>大小 (100界)</th></tr>',body:list.length?list.map(row=>{const nums=row.numbers||[],sum=nums.reduce((a,b)=>a+b,0);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td>${nums.map(n=>`<span class="ball sm green" style="display:inline-flex;margin-right:4px">${pad(n)}</span>`).join('')}</td><td><strong>${sum}</strong></td><td>${sum>100?'大':sum<100?'小':'和'}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
-if(game==='digit09'){const list=snap.d09History||[];return{title:'📜 金钻零九历史开奖记录',head:'<tr><th>期号</th><th>开奖号码</th><th>大小</th><th>单双</th></tr>',body:list.length?list.map(row=>`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td><span class="d09-history-cell">${row.num}</span></td><td>${row.num>=5?'大':'小'}</td><td>${row.num%2===0?'双':'单'}</td></tr>`).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
-if(game==='ca28'){const list=snap.ca28History||[];return{title:'📜 加拿大28历史开奖记录',head:'<tr><th>期号</th><th>开奖号码</th><th>和值</th><th>大小 / 单双</th></tr>',body:list.length?list.map(row=>{const st=ca28Stats(row.numbers);return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td>${(row.numbers||[]).map(n=>`<span class="ca28-history-cell">${n}</span>`).join(' + ')}</td><td><strong>${st.sum}</strong></td><td>${st.bigSmall} / ${st.oddEven}</td></tr>`;}).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};}
-if(game==='pk10'){const list=snap.pk10History||[];return{title:'📜 PK10 赛车历史开奖记录',head:'<tr><th>期号</th><th>冠亚季军</th><th>完整名次（第1名 → 第10名）</th></tr>',body:list.length?list.map(row=>{const ranks=row.ranks||[];return`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td>${ranks.slice(0,3).map((car,i)=>`<span class="pk10-history-rank">${i+1}名 · ${pad(car)}</span>`).join(' ')}</td><td style="min-width:320px">${ranks.map((car,i)=>`<span class="pk10-history-rank">${pad(i+1)}:${pad(car)}</span>`).join('')}</td></tr>`;}).join(''):'<tr><td colspan="3">暂无记录</td></tr>'};}
-const list=snap.history||[];
-return{title:'📜 六合彩历史开奖记录',head:'<tr><th>期号</th><th>平码 (6球)</th><th>特码</th><th>波色 / 生肖</th></tr>',body:list.length?list.map(row=>`<tr><td><strong style="color:var(--gold-light)">${row.issue}</strong></td><td style="white-space:nowrap">${(row.normal||[]).map(n=>`<span class="ball sm macau-history-ball ${getMacauPaintColorClass(n)}" style="display:inline-flex">${pad(n)}</span>`).join(' ')}</td><td><span class="ball sm macau-history-ball gold" style="display:inline-flex;outline:2px solid #fcd34d">${pad(row.special)}</span></td><td>${getWaveLabel(row.special)} / ${getZodiacLabel(row.special)}</td></tr>`).join(''):'<tr><td colspan="4">暂无记录</td></tr>'};
+ const rows=game==='bingo'?(snap.bingoHistory||[]):game==='l539'?(snap.l539History||[]):game==='digit09'?(snap.d09History||[]):game==='ca28'?(snap.ca28History||[]):game==='pk10'?(snap.pk10History||[]):(snap.history||[]);
+ const title={bingo:'????????',l539:'??539????',digit09:'????????',ca28:'???28????',pk10:'PK10????'}[game]||'???????';
+ if(game==='bingo')return{title,head:'<tr><th>??</th><th>20?????</th><th>???</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>{const nums=r.numbers||[],big=nums.filter(n=>n>=41).length,small=nums.length-big,odd=nums.filter(n=>n%2).length,even=nums.length-odd;return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.map(pad).join(' ? ')}</td><td>${pad(nums[19]??0)}</td><td>${big>=13?'?':small>=13?'?':'?'} / ${odd>=13?'?':even>=13?'?':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
+ if(game==='l539')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>????</th></tr>',body:rows.length?rows.map(r=>{const nums=r.numbers||[],sum=nums.reduce((a,b)=>a+Number(b||0),0);return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.map(pad).join(' ? ')}</td><td>${sum}</td><td>${sum>100?'??':sum<100?'??':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
+ if(game==='digit09')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>??</th></tr>',body:rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.issue)}</td><td>${Number(r.num)}</td><td>${r.num>=5?'?':'?'}</td><td>${r.num%2===0?'?':'?'}</td></tr>`).join(''):'<tr><td colspan="4">????</td></tr>'};
+ if(game==='ca28')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>{const nums=(r.numbers||[]).map(Number),sum=nums.reduce((a,b)=>a+b,0);return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.join(' + ')}</td><td>${sum}</td><td>${sum>13?'?':sum<14?'?':'?'} / ${sum%2?'?':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
+ if(game==='pk10')return{title,head:'<tr><th>??</th><th>???</th><th>????</th></tr>',body:rows.length?rows.map(r=>{const ranks=r.ranks||[];return`<tr><td>${escapeHtml(r.issue)}</td><td>${ranks.slice(0,3).map(pad).join(' ? ')}</td><td>${ranks.map((n,i)=>`${i+1}:${pad(n)}`).join(' ? ')}</td></tr>`}).join(''):'<tr><td colspan="3">????</td></tr>'};
+ return{title,head:'<tr><th>??</th><th>??</th><th>???</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.issue)}</td><td>${(r.normal||[]).map(pad).join(' ? ')}</td><td>${pad(r.special)}</td><td>${getWaveLabel(r.special)} / ${getZodiacLabel(r.special)}</td></tr>`).join(''):'<tr><td colspan="4">????</td></tr>'};
 }
-function renderHistoryInline(){const t=buildHistoryTable(activeGame,loadState());document.getElementById('historyInlineTitle').textContent=t.title;document.getElementById('historyInlineHead').innerHTML=t.head;document.getElementById('historyInlineBody').innerHTML=t.body.split('</tr>').slice(0,5).join('</tr>');}
-function getVisibleUserBets(snap=loadState(),username=currentUsername(),currentGameOnly=currentScreen==='game'){
-let list=(snap.bets||[]).filter(b=>b.user===username);
-if(currentGameOnly){const wanted=activeGame;list=list.filter(b=>String(b.game||'marksix').toLowerCase()===wanted);}
-return list.slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+function getVisibleUserBets(snap=loadState(),username=currentUsername()){
+ return (snap.bets||[]).filter(b=>b.user===username).slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
 }
 function renderMyBetRows(mine){const ordered=mine.slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));return ordered.length?ordered.map(b=>`<tr><td>${escapeHtml(b.issue)}</td><td>${escapeHtml(b.gameName||'六合彩')}</td><td>${escapeHtml(b.typeName)}</td><td><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.odds)}</td><td>${Number(b.amount).toFixed(2)} USDT</td><td>${escapeHtml(b.status)}</td><td style="color:#4ade80">${Number(b.payout)>0?'+'+Number(b.payout).toFixed(2)+' USDT':'-'}</td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--muted)">暂无注单</td></tr>';}
-function renderCurrentGameBets(snap=loadState(),username=currentUsername()){
-const mine=getVisibleUserBets(snap,username,true),body=document.getElementById('myBetsBody');
-if(body)body.innerHTML=renderMyBetRows(mine);
-const modal=document.getElementById('historyModal');
-if(modal?.classList.contains('show')&&modal.dataset.content==='mybets')document.getElementById('historyModalBody').innerHTML=renderMyBetRows(mine);
-}
-function openMyBetsModal(){if(!currentUsername())return showToast('请先登录');const mine=getVisibleUserBets(loadState(),currentUsername(),currentScreen==='game'),modal=document.getElementById('historyModal'),gameName=currentScreen==='game'?({marksix:'六合彩',bingo:'台湾宾果',l539:'台湾539',digit09:'金钻零九',ca28:'加拿大28',pk10:'PK10 赛车'}[activeGame]||'当前游戏'):'全部彩种';modal.dataset.content='mybets';document.getElementById('historyModalTitle').textContent=`我的${gameName}注单记录 (USDT)`;document.getElementById('historyModalHead').innerHTML='<tr><th>期号</th><th>彩种</th><th>玩法</th><th>号码/选项</th><th>赔率</th><th>金额 (USDT)</th><th>状态</th><th>派彩 (USDT)</th></tr>';document.getElementById('historyModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
+function openMyBetsModal(){if(!currentUsername())return showToast('????');const mine=getVisibleUserBets(loadState(),currentUsername()),modal=document.getElementById('historyModal');modal.dataset.content='mybets';document.getElementById('historyModalTitle').textContent='?????? (USDT)';document.getElementById('historyModalHead').innerHTML='<tr><th>??</th><th>??</th><th>??</th><th>??/??</th><th>??</th><th>?? (USDT)</th><th>??</th><th>?? (USDT)</th></tr>';document.getElementById('historyModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
 function openActiveHistoryModal(){const t=buildHistoryTable(activeGame,loadState()),modal=document.getElementById('historyModal');modal.dataset.content='history';document.getElementById('historyModalTitle').textContent=t.title;document.getElementById('historyModalHead').innerHTML=t.head;document.getElementById('historyModalBody').innerHTML=t.body;modal.classList.add('show');}
 function openHistoryModal(){openActiveHistoryModal();}
-function openBingoHistoryModal(){const t=buildHistoryTable('bingo',loadState());document.getElementById('historyModalTitle').textContent=t.title;document.getElementById('historyModalHead').innerHTML=t.head;document.getElementById('historyModalBody').innerHTML=t.body;document.getElementById('historyModal').classList.add('show');}
-function open539HistoryModal(){const t=buildHistoryTable('l539',loadState());document.getElementById('historyModalTitle').textContent=t.title;document.getElementById('historyModalHead').innerHTML=t.head;document.getElementById('historyModalBody').innerHTML=t.body;document.getElementById('historyModal').classList.add('show');}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
 function openGameRules(game){const rules={
   marksix:{title:'极速六合彩 · 游戏说明',items:[['开奖方式','每期开奖 6 个平码和 1 个特别号码，号码范围为 1–49。'],['投注方式','可选择特码、平码、两面、总和、波色、生肖或连码；按所选玩法匹配开奖号码结算。']]},
@@ -1753,479 +1316,23 @@ else if(document.getElementById('txType')?.value==='WITHDRAW')syncTxFormMode();
 }
 }
 
-function switchPlay(play){currentPlay=play;selectedTargets.clear();document.querySelectorAll('#marksixSection .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.play===play));renderPlayArea();updateSelCount();}
-function toggleTarget(value){const key=String(value);if(selectedTargets.has(key))selectedTargets.delete(key);else{if(currentPlay==='combo2'&&!selectedTargets.has(key)&&selectedTargets.size>=2)return showToast('连码二中只需选 2 个号码');selectedTargets.add(key);}renderPlayArea();updateSelCount();}
-function renderPlayArea(){const area=document.getElementById('playArea'),odds=state.odds||DEFAULT_STATE.odds;if(currentPlay==='tema'||currentPlay==='normalHit'||currentPlay==='combo2'){const odd=currentPlay==='tema'?odds.tema:currentPlay==='normalHit'?odds.normalHit:odds.combo2;area.innerHTML=`<div class="num-grid">${Array.from({length:49},(_,i)=>i+1).map(n=>`<div class="num-item ${selectedTargets.has(String(n))?'active':''}" onclick="toggleTarget(${n})"><div class="ball ${getWaveClass(n)}" style="margin:0 auto;width:34px;height:34px;font-size:13px">${pad(n)}</div><div class="odds">${odd}</div></div>`).join('')}</div>`;return;}const list=currentPlay==='twoSides'?TWO_SIDES:currentPlay==='totalSides'?TOTAL_SIDES:currentPlay==='wave'?['红波','蓝波','绿波']:ZODIAC_NAMES,odd=currentPlay==='twoSides'?odds.twoSides:currentPlay==='totalSides'?odds.totalSides:currentPlay==='wave'?odds.wave:odds.zodiac;area.innerHTML=`<div class="opt-grid">${list.map(item=>`<div class="opt-item ${selectedTargets.has(item)?'active':''}" onclick="toggleTarget('${item}')"><div style="font-weight:800">${item}</div><div style="font-size:11px;color:var(--gold-light);margin-top:4px">赔率 ${odd}</div></div>`).join('')}</div>`;}
-async function submitBets(){const u=currentUsername(),snap=loadState(),user=snap.users[u];if(!user||snap.status!=='OPEN'||!isRoundBettingOpen(snap.round?.nextDrawAt)||!selectedTargets.size)return showToast('请先选号或等待开盘');if(currentPlay==='combo2'&&selectedTargets.size!==2)return showToast('连码二中请选择 2 个号码');const amount=Number(document.getElementById('betAmount').value);if(!Number.isFinite(amount)||amount<0.01)return showToast('金额无效');const total=amount*(currentPlay==='combo2'?1:selectedTargets.size);if(Number(user.balance||0)<total)return showToast('余额不足');let committed=false;mutateState(s=>{const acc=s.users?.[u];if(!acc||s.status!=='OPEN'||!isRoundBettingOpen(s.round?.nextDrawAt)||Number(acc.balance||0)<total)return;acc.balance=Number((Number(acc.balance||0)-total).toFixed(2));acc.updatedAt=Date.now();const o=s.odds||DEFAULT_STATE.odds,meta={tema:['特码',o.tema],normalHit:['平码命中',o.normalHit],twoSides:['两面',o.twoSides],totalSides:['总和两面',o.totalSides],wave:['波色',o.wave],zodiac:['特肖',o.zodiac],combo2:['连码二中',o.combo2]},[typeName,odd]=meta[currentPlay];s.bets=s.bets||[];if(currentPlay==='combo2'){const picks=[...selectedTargets].map(Number).sort((a,b)=>a-b);s.bets.unshift({id:crypto.randomUUID(),issue:s.issue,game:'marksix',gameName:'六合彩',user:u,type:'combo2',typeName,target:picks.map(pad).join(','),odds:odd,amount,status:'PENDING',payout:0});}else selectedTargets.forEach(t=>s.bets.unshift({id:crypto.randomUUID(),issue:s.issue,game:'marksix',gameName:'六合彩',user:u,type:currentPlay,typeName,target:t,odds:odd,amount,status:'PENDING',payout:0}));committed=true;});if(!committed)return showToast('余额或盘口状态已变化，请重试');selectedTargets.clear();renderPlayArea();render();showToast('六合彩下注已本地受理；云端同步状态请稍后确认');}
-
-function switchBingoPlay(play){bingoPlay=play;bingoSelected.clear();document.querySelectorAll('#bingoSection .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.bplay===play));renderBingoPlayArea();updateSelCount();}
-function toggleBingoNum(n){const k=String(n);if(bingoSelected.has(k))bingoSelected.delete(k);else{if(bingoPlay==='star'&&bingoSelected.size>=10)return showToast('最多 10 码');bingoSelected.add(k);}renderBingoPlayArea();updateSelCount();}
-function toggleBingoOpt(opt){if(bingoSelected.has(opt))bingoSelected.delete(opt);else bingoSelected.add(opt);renderBingoPlayArea();updateSelCount();}
-function renderBingoPlayArea(){const area=document.getElementById('bingoPlayArea');if(bingoPlay==='star'||bingoPlay==='super'){area.innerHTML=`<div class="bingo-board">${Array.from({length:80},(_,i)=>i+1).map(num=>`<button type="button" class="bingo-cell ${bingoSelected.has(String(num))?'active':''}" onclick="toggleBingoNum(${num})">${pad(num)}</button>`).join('')}</div>`;return;}const opts=bingoPlay==='bigSmall'?['大','小']:['单','双'],odd=bingoPlay==='bigSmall'?BINGO_ODDS.bigSmall:BINGO_ODDS.oddEven;area.innerHTML=`<div class="opt-grid">${opts.map(o=>`<div class="opt-item ${bingoSelected.has(o)?'active':''}" onclick="toggleBingoOpt('${o}')"><div style="font-weight:900;font-size:18px;color:var(--gold-light)">${o}</div><div style="font-size:12px;color:#4ade80;margin-top:6px">赔率 ${odd}</div></div>`).join('')}</div>`;}
-function renderBingoHeaderOnly(){
-const snap=loadState(),latest=(snap.bingoHistory||[])[0]||DEFAULT_STATE.bingoHistory[0];
-document.getElementById('bingoCurIssue').textContent=snap.bingoIssue;
-const resultKey=`${latest.issue}:${(latest.numbers||[]).join(',')}`;
-if(renderedBingoLastIssue!==latest.issue||renderedBingoLastResultKey!==resultKey){renderedBingoLastIssue=latest.issue;renderedBingoLastResultKey=resultKey;replayBingoBroadcast(latest,true);}
-}
-function renderBingoSection(){renderedBingoLastIssue=null;renderedBingoLastResultKey=null;renderBingoHeaderOnly();renderBingoPlayArea();}
-async function submitBingoBets(){const u=currentUsername(),snap=loadState(),user=snap.users[u];if(!user||snap.status!=='OPEN'||!isRoundBettingOpen(snap.bingoRound?.nextDrawAt)||!bingoSelected.size)return showToast('请先选号或等待开盘');const amount=Number(document.getElementById('betAmount').value),isStar=bingoPlay==='star',total=amount*(isStar?1:bingoSelected.size);if(!Number.isFinite(amount)||amount<0.01)return showToast('金额无效');if(Number(user.balance||0)<total)return showToast('余额不足');let committed=false;mutateState(s=>{const acc=s.users?.[u];if(!acc||s.status!=='OPEN'||!isRoundBettingOpen(s.bingoRound?.nextDrawAt)||Number(acc.balance||0)<total)return;acc.balance=Number((Number(acc.balance||0)-total).toFixed(2));acc.updatedAt=Date.now();s.bets=s.bets||[];if(isStar){const picks=[...bingoSelected].map(Number).sort((a,b)=>a-b);s.bets.unshift({id:crypto.randomUUID(),issue:s.bingoIssue,game:'bingo',gameName:'台湾宾果',user:u,type:'bingo_star',typeName:`${picks.length}星`,target:picks.map(pad).join(','),odds:'阶梯',amount,status:'PENDING',payout:0});}else if(bingoPlay==='super')bingoSelected.forEach(num=>s.bets.unshift({id:crypto.randomUUID(),issue:s.bingoIssue,game:'bingo',gameName:'台湾宾果',user:u,type:'bingo_super',typeName:'超级奖号',target:pad(Number(num)),odds:BINGO_ODDS.super,amount,status:'PENDING',payout:0}));else{const odd=bingoPlay==='bigSmall'?BINGO_ODDS.bigSmall:BINGO_ODDS.oddEven;bingoSelected.forEach(opt=>s.bets.unshift({id:crypto.randomUUID(),issue:s.bingoIssue,game:'bingo',gameName:'台湾宾果',user:u,type:bingoPlay==='bigSmall'?'bingo_bs':'bingo_oe',typeName:bingoPlay==='bigSmall'?'猜大小':'猜单双',target:opt,odds:odd,amount,status:'PENDING',payout:0}));}committed=true;});if(!committed)return showToast('余额或盘口状态已变化，请重试');bingoSelected.clear();renderBingoPlayArea();render();showToast('宾果下注已本地受理；云端同步状态请稍后确认');}
-
-function switch539Play(play){p539Play=play;p539Selected.clear();document.querySelectorAll('#l539Section .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.p539===play));render539PlayArea();updateSelCount();}
-function toggle539Num(n){const k=String(n);if(p539Selected.has(k))p539Selected.delete(k);else{const limit=p539Play==='car'?1:p539Play==='star2'?2:p539Play==='star3'?3:p539Play==='noHit5'?5:1;if(p539Selected.size>=limit)return showToast(`最多选 ${limit} 个`);p539Selected.add(k);}render539PlayArea();updateSelCount();}
-function toggle539Opt(opt){if(p539Selected.has(opt))p539Selected.delete(opt);else p539Selected.add(opt);render539PlayArea();updateSelCount();}
-function render539PlayArea(){const area=document.getElementById('l539PlayArea');if(p539Play==='sumSides'){area.innerHTML=`<div class="opt-grid">${['总大','总小','总单','总双'].map(o=>`<div class="opt-item ${p539Selected.has(o)?'active':''}" onclick="toggle539Opt('${o}')"><div style="font-weight:900;font-size:16px;color:var(--gold-light)">${o}</div><div style="font-size:12px;color:#4ade80;margin-top:6px">赔率 ${L539_ODDS.sumSides}</div></div>`).join('')}</div>`;return;}area.innerHTML=`<div class="l539-board">${Array.from({length:39},(_,i)=>i+1).map(n=>`<button type="button" class="l539-cell ${p539Selected.has(String(n))?'active':''}" onclick="toggle539Num(${n})">${pad(n)}</button>`).join('')}</div>`;}
-function render539HeaderOnly(){
-const snap=loadState(),latest=(snap.l539History||[])[0]||DEFAULT_STATE.l539History[0];
-document.getElementById('l539CurIssue').textContent=snap.l539Issue;
-if(rendered539LastIssue!==latest.issue){
-if(rendered539LastIssue!==null){replay539Broadcast();return;}
-rendered539LastIssue=latest.issue;
-document.getElementById('l539LastIssue').textContent=latest.issue;
-document.getElementById('l539LatestBalls').innerHTML=(latest.numbers||[]).map(n=>`<div class="slot-ball filled green">${pad(n)}</div>`).join('');
-}
-}
-let l539Broadcast={active:false,issue:null,timers:[],revealed:[]};
-function replay539Broadcast(){
-const latest=(loadState().l539History||[])[0]||DEFAULT_STATE.l539History[0];
-l539Broadcast.timers.forEach(clearTimeout);const seq=latest.numbers||[];
-l539Broadcast={active:true,issue:latest.issue,timers:[],revealed:[]};
-document.getElementById('l539LastIssue').textContent=latest.issue;
-document.getElementById('l539LatestBalls').innerHTML=Array.from({length:5},()=>'<div class="slot-ball empty">?</div>').join('');
-seq.forEach((num,i)=>l539Broadcast.timers.push(setTimeout(()=>{
-l539Broadcast.revealed.push(num);
-document.getElementById('l539LatestBalls').innerHTML=l539Broadcast.revealed.map(n=>`<div class="slot-ball filled green">${pad(n)}</div>`).join('');
-if(i===seq.length-1){l539Broadcast.active=false;rendered539LastIssue=latest.issue;}
-},(i+1)*1000)));
-}
-function render539Section(){rendered539LastIssue=null;render539HeaderOnly();render539PlayArea();}
-async function submit539Bets(){try{if(!await syncSecure539Round())return showToast('539开奖结果尚未同步，请稍后再试');}catch(error){console.error('Secure 539 bet sync failed:',error);return showToast('539开奖服务器暂时无法同步，请稍后再试');}const u=currentUsername(),snap=loadState(),user=snap.users[u];if(!user||snap.status!=='OPEN'||!isRoundBettingOpen(snap.l539Round?.nextDrawAt)||!p539Selected.size)return showToast('请先选号或等待开盘');const amount=Number(document.getElementById('betAmount').value),total=amount*(p539Play==='sumSides'?p539Selected.size:1);if(!Number.isFinite(amount)||amount<0.01)return showToast('金额无效');if(Number(user.balance||0)<total)return showToast('余额不足');let committed=false;mutateState(s=>{const acc=s.users?.[u];if(!acc||s.status!=='OPEN'||!isRoundBettingOpen(s.l539Round?.nextDrawAt)||Number(acc.balance||0)<total)return;acc.balance=Number((Number(acc.balance||0)-total).toFixed(2));acc.updatedAt=Date.now();s.bets=s.bets||[];if(p539Play==='sumSides')p539Selected.forEach(opt=>s.bets.unshift({id:crypto.randomUUID(),issue:s.l539Issue,game:'l539',gameName:'台湾539',user:u,type:'l539_sum',typeName:'总和两面',target:opt,odds:L539_ODDS.sumSides,amount,status:'PENDING',payout:0}));else{const picks=[...p539Selected].map(Number).sort((a,b)=>a-b),map={car:['独支全车',L539_ODDS.car],star2:['二星连碰',L539_ODDS.star2],star3:['三星连碰',L539_ODDS.star3],noHit5:['五不中',L539_ODDS.noHit5]},[typeName,odd]=map[p539Play];s.bets.unshift({id:crypto.randomUUID(),issue:s.l539Issue,game:'l539',gameName:'台湾539',user:u,type:'l539_'+p539Play,typeName,target:picks.map(pad).join(','),odds:odd,amount,status:'PENDING',payout:0});}committed=true;});if(!committed)return showToast('余额或盘口状态已变化，请重试');p539Selected.clear();render539PlayArea();render();showToast('539下注已本地受理；云端同步状态请稍后确认');}
-
-let d09Spinning=false,d09DrumInitialized=false;
-const D09_CELL_H=124;
-function initD09DrumTrack(){
-const track=document.getElementById('d09DrumTrack');if(!track||d09DrumInitialized)return;
-let html='';
-for(let r=0;r<6;r++){for(let n=0;n<10;n++){html+=`<div class="d09-slot-cell">${n}</div>`;}}
-track.innerHTML=html;d09DrumInitialized=true;
-}
-function updateD09ResultMeta(issue,num){
-document.getElementById('d09LastMeta').textContent=`上期 ${issue} · 号码 ${num}`;
-const isBig=num>=5,isOdd=num%2!==0;
-document.getElementById('d09LastTags').innerHTML=
-`<span class="d09-tag ${isBig?'big':'small'}">${isBig?'大 (5-9)':'小 (0-4)'}</span>`+
-`<span class="d09-tag ${isOdd?'odd':'even'}">${isOdd?'单数':'双数'}</span>`;
-}
-function setD09DrumStatic(num){
-initD09DrumTrack();
-const track=document.getElementById('d09DrumTrack');if(!track)return;
-track.style.transition='none';
-track.style.transform=`translateY(${-((10+Number(num))*D09_CELL_H)}px)`;
-}
-function playD09SpinAnimation(targetNum,issue,label='开奖中'){
-initD09DrumTrack();
-const card=document.getElementById('d09ReelCard'),track=document.getElementById('d09DrumTrack');
-const badge=document.getElementById('d09StatusBadge'),pill=document.getElementById('d09LivePill'),statusTxt=document.getElementById('d09LiveStatus');
-const note=document.getElementById('d09Commentary');
-if(!card||!track||d09Spinning)return;
-d09Spinning=true;
-card.classList.remove('locked');card.classList.add('spinning');
-if(pill)pill.classList.remove('idle');
-if(statusTxt)statusTxt.textContent=label;
-if(badge)badge.textContent='⚡ 高速滚轮摇号中…';
-if(note)note.textContent=`滚轮解说：第 ${issue} 期正在加速摇号，即将减速阻尼锁定最终数字…`;
-track.style.transition='none';
-track.style.transform='translateY(0px)';
-void track.offsetHeight;
-const finalIndex=40+Number(targetNum);
-track.style.transition='transform 2.65s cubic-bezier(0.12, 0.85, 0.14, 1)';
-track.style.transform=`translateY(${-(finalIndex*D09_CELL_H)}px)`;
-setTimeout(()=>{
-card.classList.remove('spinning');card.classList.add('locked');
-if(pill)pill.classList.add('idle');
-if(statusTxt)statusTxt.textContent='金钻滚轮就绪';
-if(badge)badge.textContent=`✓ 已锁定：${targetNum}`;
-updateD09ResultMeta(issue,targetNum);
-if(note)note.textContent=`滚轮解说：第 ${issue} 期已开出金钻号码 【${targetNum}】（${targetNum>=5?'大':'小'} / ${targetNum%2!==0?'单':'双'}）。`;
-track.style.transition='none';
-track.style.transform=`translateY(${-((10+Number(targetNum))*D09_CELL_H)}px)`;
-d09Spinning=false;
-},2720);
-}
-function replayDigit09Draw(){
-const latest=(loadState().d09History||[])[0]||DEFAULT_STATE.d09History[0];
-playD09SpinAnimation(latest.num,latest.issue,'重播开彩中');
-}
-
-function ca28Stats(numbers){const nums=(numbers||[]).map(Number),sum=nums.reduce((a,n)=>a+n,0);return{sum,bigSmall:sum>=14?'大':'小',oddEven:sum%2?'单':'双'};}
-function switchCa28Play(play){ca28Play=play;ca28Selected.clear();document.querySelectorAll('#ca28Section .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.ca28===play));renderCa28PlayArea();updateSelCount();}
-function toggleCa28Pick(value){const key=String(value);if(ca28Selected.has(key))ca28Selected.delete(key);else ca28Selected.add(key);renderCa28PlayArea();updateSelCount();}
-function renderCa28PlayArea(){const area=document.getElementById('ca28PlayArea');if(ca28Play==='sum'){area.innerHTML=`<div class="ca28-pick-grid">${Array.from({length:28},(_,n)=>`<button type="button" class="ca28-pick-cell ${ca28Selected.has(String(n))?'active':''}" onclick="toggleCa28Pick(${n})">${n}<span class="ca28-odds">${CA28_SUM_ODDS[n]}x</span></button>`).join('')}</div>`;return;}const opts=ca28Play==='bigSmall'?['大','小']:ca28Play==='oddEven'?['单','双']:['大单','大双','小单','小双'],odd=ca28Play==='combo'?CA28_COMBO_ODDS:CA28_SIDE_ODDS;area.innerHTML=`<div class="opt-grid">${opts.map(o=>`<div class="opt-item ${ca28Selected.has(o)?'active':''}" onclick="toggleCa28Pick('${o}')"><div style="font-weight:900;font-size:18px;color:var(--gold-light)">${o}</div><div style="font-size:12px;color:#4ade80;margin-top:6px">赔率 ${odd}x</div></div>`).join('')}</div>`;}
-const CA28_CELL_H=96;
-function initCa28Drums(){if(ca28DrumInitialized)return;for(let i=0;i<3;i++){const track=document.getElementById(`ca28Drum${i}`);if(track)track.innerHTML=Array.from({length:6},()=>Array.from({length:10},(_,n)=>`<div class="ca28-slot-cell">${n}</div>`).join('')).join('');}ca28DrumInitialized=true;}
-function setCa28DrumsStatic(numbers){initCa28Drums();(numbers||[0,0,0]).forEach((n,i)=>{const track=document.getElementById(`ca28Drum${i}`);if(track){track.style.transition='none';track.style.transform=`translateY(${-((10+Number(n))*CA28_CELL_H)}px)`;}});}
-function playCa28SpinAnimation(numbers,issue){if(ca28Spinning)return;initCa28Drums();ca28Spinning=true;ca28SpinTimers.forEach(clearTimeout);const card=document.getElementById('ca28ReelCard'),badge=document.getElementById('ca28StatusBadge');card.classList.remove('locked');card.classList.add('spinning');badge.textContent='三位滚轮准备启动';document.getElementById('ca28LastMeta').textContent=`第 ${issue} 期 · 正在开奖`;document.getElementById('ca28LastSum').textContent='开奖中';document.getElementById('ca28LastTags').textContent='';const finishDigit=i=>{const track=document.getElementById(`ca28Drum${i}`);track.style.transition='none';track.style.transform=`translateY(${-((10+Number(numbers[i]))*CA28_CELL_H)}px)`;if(i===2){card.classList.remove('spinning');card.classList.add('locked');badge.textContent=`✓ 已锁定：${numbers.join(' · ')}`;const st=ca28Stats(numbers);document.getElementById('ca28LastMeta').textContent=`上期 ${issue} · 开奖号码 ${numbers.join(' + ')}`;document.getElementById('ca28LastSum').textContent=st.sum;document.getElementById('ca28LastTags').innerHTML=`<span class="badge b-device">${st.bigSmall}</span> <span class="badge b-open">${st.oddEven}</span>`;ca28Spinning=false;ca28AnimatingIssue=null;}};const spinDigit=i=>{if(!ca28Spinning)return;const track=document.getElementById(`ca28Drum${i}`);badge.textContent=`第 ${i+1} 位滚轮旋转中`;track.style.transition='none';track.style.transform='translateY(0px)';void track.offsetHeight;track.style.transition='transform 2.65s cubic-bezier(0.12, 0.85, 0.14, 1)';track.style.transform=`translateY(${-(40+Number(numbers[i]))*CA28_CELL_H}px)`;ca28SpinTimers.push(setTimeout(()=>finishDigit(i),2720));};spinDigit(0);ca28SpinTimers.push(setTimeout(()=>spinDigit(1),3000),setTimeout(()=>spinDigit(2),6000));}
-function renderCa28HeaderOnly(allowAnim=false){const snap=loadState(),list=snap.ca28History||[],latest=list[0];document.getElementById('ca28CurIssue').textContent=snap.ca28Issue;initCa28Drums();if(!latest){document.getElementById('ca28LastMeta').textContent='上期 -';document.getElementById('ca28LastSum').textContent='-';document.getElementById('ca28LastTags').textContent='';setCa28DrumsStatic([0,0,0]);return;}if(ca28AnimatingIssue===latest.issue)return;const isNew=renderedCa28LastIssue!==null&&renderedCa28LastIssue!==latest.issue;renderedCa28LastIssue=latest.issue;const nums=latest.numbers||[0,0,0],st=ca28Stats(nums);if(isNew&&allowAnim){ca28AnimatingIssue=latest.issue;playCa28SpinAnimation(nums,latest.issue);return;}setCa28DrumsStatic(nums);document.getElementById('ca28StatusBadge').textContent='加拿大28滚轮就绪';document.getElementById('ca28LastMeta').textContent=`上期 ${latest.issue} · 开奖号码 ${nums.join(' + ')}`;document.getElementById('ca28LastSum').textContent=st.sum;document.getElementById('ca28LastTags').innerHTML=`<span class="badge b-device">${st.bigSmall}</span> <span class="badge b-open">${st.oddEven}</span>`;}
-function renderCa28Section(){const snap=loadState(),latest=(snap.ca28History||[])[0];renderedCa28LastIssue=latest?.issue??Number(snap.ca28Issue)-1;initCa28Drums();renderCa28HeaderOnly();renderCa28PlayArea();}
-function replayCa28Draw(){const latest=(loadState().ca28History||[])[0];if(!latest)return showToast('暂无加拿大28开奖记录');if(ca28Spinning)return showToast('滚轮正在开奖');ca28AnimatingIssue=latest.issue;playCa28SpinAnimation(latest.numbers||[0,0,0],latest.issue);}
-async function submitCa28Bets(){const u=currentUsername(),snap=loadState(),user=snap.users[u];if(!user||!ca28Selected.size)return showToast('请先选号或登录');if(!isRoundBettingOpen(snap.ca28Round?.nextDrawAt))return showToast('本期已封盘，请等待下期');const amount=Number(document.getElementById('betAmount').value),total=amount*ca28Selected.size;if(!Number.isFinite(amount)||amount<0.01)return showToast('金额无效');if(Number(user.balance||0)<total)return showToast('余额不足');let committed=false;mutateState(s=>{const acc=s.users?.[u];if(!acc||!isRoundBettingOpen(s.ca28Round?.nextDrawAt)||Number(acc.balance||0)<total)return;acc.balance=Number((Number(acc.balance||0)-total).toFixed(2));acc.updatedAt=Date.now();s.bets=s.bets||[];const meta=ca28Play==='sum'?['和值直选',null]:ca28Play==='bigSmall'?['猜大小',CA28_SIDE_ODDS]:ca28Play==='oddEven'?['猜单双',CA28_SIDE_ODDS]:['大小单双组合',CA28_COMBO_ODDS];for(const target of ca28Selected){const odds=ca28Play==='sum'?CA28_SUM_ODDS[Number(target)]:meta[1];s.bets.unshift({id:crypto.randomUUID(),issue:s.ca28Issue,game:'ca28',gameName:'加拿大28',user:u,type:'ca28_'+ca28Play,typeName:meta[0],target,odds,amount,status:'PENDING',payout:0});}committed=true;});if(!committed)return showToast('余额或盘口状态已变化，请重试');ca28Selected.clear();renderCa28PlayArea();render();showToast('加拿大28下注已受理');}
-
-function switchDigit09Play(play){d09Play=play;d09Selected.clear();document.querySelectorAll('#digit09Section .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.d09===play));renderDigit09PlayArea();updateSelCount();}
-function toggleD09Num(n){const k=String(n);if(d09Selected.has(k))d09Selected.delete(k);else{const limit=d09Play==='pairAny'?2:1;if(d09Selected.size>=limit)return showToast(`最多选 ${limit} 个`);d09Selected.add(k);}renderDigit09PlayArea();updateSelCount();}
-function toggleD09Opt(opt){if(d09Selected.has(opt))d09Selected.delete(opt);else d09Selected.add(opt);renderDigit09PlayArea();updateSelCount();}
-function renderDigit09PlayArea(){const area=document.getElementById('digit09PlayArea');if(d09Play==='bigSmall'||d09Play==='oddEven'){const opts=d09Play==='bigSmall'?['大','小']:['单','双'],odd=d09Play==='bigSmall'?D09_ODDS.bigSmall:D09_ODDS.oddEven;area.innerHTML=`<div class="opt-grid">${opts.map(o=>`<div class="opt-item ${d09Selected.has(o)?'active':''}" onclick="toggleD09Opt('${o}')"><div style="font-weight:900;font-size:18px;color:var(--gold-light)">${o}</div><div style="font-size:12px;color:#4ade80;margin-top:6px">赔率 ${odd}</div></div>`).join('')}</div>`;return;}const odd=d09Play==='exact'?D09_ODDS.exact:d09Play==='pairAny'?D09_ODDS.pairAny:D09_ODDS.kill;area.innerHTML=`<div class="d09-pick-grid">${Array.from({length:10},(_,n)=>`<button type="button" class="d09-pick-cell ${d09Selected.has(String(n))?'active':''}" onclick="toggleD09Num(${n})">${n}<span class="d09-odds">${odd}x</span></button>`).join('')}</div>`;}
-function renderDigit09HeaderOnly(allowAnim=false){
-const snap=loadState(),list=snap.d09History||DEFAULT_STATE.d09History,latest=list[0]||DEFAULT_STATE.d09History[0];
-document.getElementById('d09CurIssue').textContent=snap.d09Issue;
-if(renderedD09LastIssue!==latest.issue){
-const isNewRound=(renderedD09LastIssue!==null);
-renderedD09LastIssue=latest.issue;
-document.getElementById('d09HistoryStrip').innerHTML=list.slice(0,10).map(r=>`<span class="d09-history-cell">${r.num}</span>`).join('');
-if(allowAnim&&isNewRound&&currentScreen==='game'&&activeGame==='digit09'){
-playD09SpinAnimation(latest.num,latest.issue,'极速开彩中');
-}else if(!d09Spinning){setD09DrumStatic(latest.num);updateD09ResultMeta(latest.issue,latest.num);}
-}
-}
-function renderDigit09Section(){renderedD09LastIssue=null;renderDigit09HeaderOnly(false);renderDigit09PlayArea();}
-async function submitDigit09Bets(){const u=currentUsername(),snap=loadState(),user=snap.users[u];if(!user||snap.status!=='OPEN'||!isRoundBettingOpen(snap.d09Round?.nextDrawAt)||!d09Selected.size)return showToast('请先选号或等待开盘');const amount=Number(document.getElementById('betAmount').value),total=amount*(d09Play==='pairAny'?1:d09Selected.size);if(!Number.isFinite(amount)||amount<0.01)return showToast('金额无效');if(Number(user.balance||0)<total)return showToast('余额不足');let committed=false;mutateState(s=>{const acc=s.users?.[u];if(!acc||s.status!=='OPEN'||!isRoundBettingOpen(s.d09Round?.nextDrawAt)||Number(acc.balance||0)<total)return;acc.balance=Number((Number(acc.balance||0)-total).toFixed(2));acc.updatedAt=Date.now();s.bets=s.bets||[];if(d09Play==='pairAny'){const picks=[...d09Selected].map(Number).sort((a,b)=>a-b);s.bets.unshift({id:crypto.randomUUID(),issue:s.d09Issue,game:'digit09',gameName:'金钻零九',user:u,type:'d09_pairAny',typeName:'双号包中',target:picks.join(','),odds:D09_ODDS.pairAny,amount,status:'PENDING',payout:0});}else{const map={exact:['定胆直选',D09_ODDS.exact],bigSmall:['两面大小',D09_ODDS.bigSmall],oddEven:['两面单双',D09_ODDS.oddEven],kill:['冷门杀1码',D09_ODDS.kill]},[typeName,odd]=map[d09Play];d09Selected.forEach(t=>s.bets.unshift({id:crypto.randomUUID(),issue:s.d09Issue,game:'digit09',gameName:'金钻零九',user:u,type:'d09_'+d09Play,typeName,target:t,odds:odd,amount,status:'PENDING',payout:0}));}committed=true;});if(!committed)return showToast('余额或盘口状态已变化，请重试');d09Selected.clear();renderDigit09PlayArea();render();showToast('金钻零九下注已本地受理；云端同步状态请稍后确认');}
-
-async function handleActiveSubmitBets(){
-if(betSubmitting)return;
-const btn=document.getElementById('submitBetBtn');
-betSubmitting=true;if(btn)btn.disabled=true;
-try{
-if(activeGame==='ca28')await submitCa28Bets();
-else if(activeGame==='bingo')await submitBingoBets();
-else if(activeGame==='l539')await submit539Bets();
-else if(activeGame==='digit09')await submitDigit09Bets();
-
-else await submitBets();
-}finally{betSubmitting=false;if(btn)btn.disabled=false;}
-}
-function updateSelCount(){const count=activeGame==='bingo'?bingoSelected.size:activeGame==='l539'?p539Selected.size:activeGame==='digit09'?d09Selected.size:activeGame==='ca28'?ca28Selected.size:selectedTargets.size;document.getElementById('selSummary').innerHTML=`已选 <strong id="selCount" style="color:var(--gold-light)">${count}</strong> 项`;}
-function formatCountdown(sec){const n=Math.max(0,Math.floor(sec));return`${pad(Math.floor(n/60))}:${pad(n%60)}`;}
-function isRoundBettingOpen(nextDrawAt){return Number(nextDrawAt)-Date.now()>20000;}
-function formatBetCountdown(sec){return sec<=20?`\u5c01\u76d8 ${formatCountdown(sec)}`:formatCountdown(sec);}
-
-function updateCountdownUI(status){
-const msFmt=formatBetCountdown(roundLeft),bgFmt=formatBetCountdown(bingoRoundLeft),f539Fmt=formatBetCountdown(l539RoundLeft),d09Fmt=formatBetCountdown(d09RoundLeft),ca28Fmt=formatBetCountdown(ca28RoundLeft),pk10Fmt=formatBetCountdown(pk10RoundLeft);
-document.getElementById('roundCountdownTime').textContent=status!=='OPEN'?'已封盘':msFmt;
-const bingoCountdownTimeNode=document.getElementById('bingoCountdownTime');if(bingoCountdownTimeNode)bingoCountdownTimeNode.textContent=bgFmt;
-const l539CountdownTimeNode=document.getElementById('l539CountdownTime');if(l539CountdownTimeNode)l539CountdownTimeNode.textContent=f539Fmt;
-document.getElementById('d09CountdownTime').textContent=d09Fmt;
-document.getElementById('ca28CountdownTime').textContent=ca28Fmt;
-const pk10CountdownNode=document.getElementById('pk10CountdownTime');if(pk10CountdownNode)pk10CountdownNode.textContent=pk10Fmt;
-document.getElementById('roundCountdown')?.classList.toggle('urgent',status==='OPEN'&&roundLeft<=20);
-document.getElementById('bingoCountdown')?.classList.toggle('urgent',bingoRoundLeft<=20);
-document.getElementById('l539Countdown')?.classList.toggle('urgent',l539RoundLeft<=20);
-document.getElementById('d09Countdown')?.classList.toggle('urgent',d09RoundLeft<=20);
-document.getElementById('ca28Countdown')?.classList.toggle('urgent',ca28RoundLeft<=20);
-document.getElementById('pk10Countdown')?.classList.toggle('urgent',pk10RoundLeft<=20);
-document.getElementById('barCountdown').textContent=`⏱ ${activeGame==='bingo'?bgFmt:activeGame==='l539'?f539Fmt:activeGame==='digit09'?d09Fmt:activeGame==='ca28'?ca28Fmt:activeGame==='pk10'?pk10Fmt:(status!=='OPEN'?'已封盘':msFmt)}`;
-}
-function archiveSettledBets(s){
-  const issueByGame={marksix:Number(s.issue||0),bingo:Number(s.bingoIssue||0),l539:Number(s.l539Issue||0),digit09:Number(s.d09Issue||0),ca28:Number(s.ca28Issue||0),pk10:Number(s.pk10Issue||0)};
-  s.betArchive=s.betArchive||{};
-  s.bets=(s.bets||[]).filter(b=>{
-    const game=b.game||'marksix',current=issueByGame[game];
-    if(!Number.isFinite(current)||Number(b.issue)>=current-50||b.status==='PENDING')return true;
-    const user=String(b.user||'');if(!user)return true;
-    const a=s.betArchive[user]||(s.betArchive[user]={count:0,bet:0,payout:0});
-    a.count=Number(a.count||0)+1;a.bet=Number((Number(a.bet||0)+Number(b.amount||0)).toFixed(2));a.payout=Number((Number(a.payout||0)+Number(b.payout||0)).toFixed(2));
-    return false;
-  });
-}
-
-function settleSingleBetByResult(s,b,game,result){
-  if(!b||b.status!=='PENDING')return false;
-  const acc=s.users?.[b.user];if(!acc)return false;
-  if(game==='marksix'){
-    const normal=result.normal||[],special=Number(result.special),allBalls=[...normal,special];
-    const totalSum=allBalls.reduce((a,x)=>a+x,0),wave=getWaveLabel(special),zodiac=getZodiacLabel(special);
-    const sum=Math.floor(special/10)+(special%10),tail=special%10;
-    let win=false,refund=false;
-    if(b.type==='tema'&&Number(b.target)===special)win=true;
-    if(b.type==='normalHit'&&normal.includes(Number(b.target)))win=true;
-    if(b.type==='wave'&&b.target===wave)win=true;
-    if(b.type==='zodiac'&&b.target===zodiac)win=true;
-    if(b.type==='combo2'){const picks=String(b.target).split(',').map(Number);if(picks.length===2&&picks.every(n=>allBalls.includes(n)))win=true;}
-    if(b.type==='totalSides'){if(totalSum===175)refund=true;else if((b.target==='总大'&&totalSum>175)||(b.target==='总小'&&totalSum<175)||(b.target==='总单'&&totalSum%2!==0)||(b.target==='总双'&&totalSum%2===0))win=true;}
-    if(b.type==='twoSides'){if(special===49)refund=true;else if((b.target==='特大'&&special>=25)||(b.target==='特小'&&special<=24)||(b.target==='特单'&&special%2!==0)||(b.target==='特双'&&special%2===0)||(b.target==='合单'&&sum%2!==0)||(b.target==='合双'&&sum%2===0)||(b.target==='尾大'&&tail>=5)||(b.target==='尾小'&&tail<=4))win=true;}
-    if(refund){b.status='REFUND';b.payout=Number(b.amount||0);acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else if(win){b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  if(game==='bingo'){
-    const numbers=result.numbers||[],numSet=new Set(numbers),st=getBingoStats(numbers);
-    let mul=0;
-    if(b.type==='bingo_star'){const picks=String(b.target).split(',').map(Number).filter(Number.isFinite);mul=Number((BINGO_STAR_MULTIPLIERS[picks.length]||{})[picks.filter(n=>numSet.has(n)).length]||0);}
-    else if(b.type==='bingo_super'&&Number(b.target)===Number(st.superNum))mul=BINGO_ODDS.super;
-    else if(b.type==='bingo_bs'&&b.target===st.bigSmall)mul=BINGO_ODDS.bigSmall;
-    else if(b.type==='bingo_oe'&&b.target===st.oddEven)mul=BINGO_ODDS.oddEven;
-    if(mul>0){b.status='WIN';b.payout=Number((Number(b.amount||0)*mul).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  if(game==='l539'){
-    const numbers=result.numbers||[],numSet=new Set(numbers),sum=numbers.reduce((a,x)=>a+x,0);
-    let mul=0,refund=false;
-    if(b.type==='l539_sum'){if(sum===100)refund=true;else if((b.target==='总大'&&sum>100)||(b.target==='总小'&&sum<100)||(b.target==='总单'&&sum%2!==0)||(b.target==='总双'&&sum%2===0))mul=L539_ODDS.sumSides;}
-    else{const picks=String(b.target).split(',').map(Number).filter(Number.isFinite),hits=picks.filter(n=>numSet.has(n)).length;if(b.type==='l539_car'&&hits===1)mul=L539_ODDS.car;if(b.type==='l539_star2'&&hits===2)mul=L539_ODDS.star2;if(b.type==='l539_star3'&&hits===3)mul=L539_ODDS.star3;if(b.type==='l539_noHit5'&&hits===0)mul=L539_ODDS.noHit5;}
-    if(refund){b.status='REFUND';b.payout=Number(b.amount||0);acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else if(mul>0){b.status='WIN';b.payout=Number((Number(b.amount||0)*mul).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  if(game==='digit09'){
-    const winNum=Number(result.num);let mul=0;
-    if(b.type==='d09_exact'&&Number(b.target)===winNum)mul=D09_ODDS.exact;
-    if(b.type==='d09_kill'&&Number(b.target)!==winNum)mul=D09_ODDS.kill;
-    if(b.type==='d09_bigSmall'&&((b.target==='大'&&winNum>=5)||(b.target==='小'&&winNum<=4)))mul=D09_ODDS.bigSmall;
-    if(b.type==='d09_oddEven'&&((b.target==='单'&&winNum%2!==0)||(b.target==='双'&&winNum%2===0)))mul=D09_ODDS.oddEven;
-    if(b.type==='d09_pairAny'){const picks=String(b.target).split(',').map(Number);if(picks.includes(winNum))mul=D09_ODDS.pairAny;}
-    if(mul>0){b.status='WIN';b.payout=Number(Math.min(Number(b.amount||0)*mul,D09_ODDS.maxPayoutPerBet).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  if(game==='ca28'){
-    const st=ca28Stats(result.numbers||[]);let win=false;
-    if(b.type==='ca28_sum')win=Number(b.target)===st.sum;
-    if(b.type==='ca28_bigSmall')win=String(b.target)===st.bigSmall;
-    if(b.type==='ca28_oddEven')win=String(b.target)===st.oddEven;
-    if(b.type==='ca28_combo')win=String(b.target)===`${st.bigSmall}${st.oddEven}`;
-    if(win){b.status='WIN';b.payout=Number((Number(b.amount||0)*Number(b.odds||1)).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  if(game==='pk10'){
-    const ranks=(result.ranks||[]).map(Number);let mul=0;
-    if(b.type==='pk10_position'){const [pos,car]=String(b.target).split(':').map(Number);if(ranks[pos-1]===car)mul=Number(b.odds)||PK10_POSITION_ODDS;}
-    else if(b.type==='pk10_top2'){const picks=String(b.target).split(',').map(Number),topTwo=ranks.slice(0,2);if(picks.length===2&&picks.every(n=>topTwo.includes(n)))mul=Number(b.odds)||PK10_TOP2_ODDS;}
-    else if(b.type==='pk10_sum'){const sum=Number(ranks[0])+Number(ranks[1]);if(Number(b.target)===sum)mul=Number(b.odds)||PK10_SUM_ODDS[sum-3]||1;}
-    else if(b.type==='pk10_dt'){const [pos,side]=String(b.target).split(':'),rank=Number(pos),front=Number(ranks[rank-1]),back=Number(ranks[10-rank]),resultSide=front>back?'龙':'虎';if(side===resultSide)mul=Number(b.odds)||PK10_DRAGON_TIGER_ODDS;}
-    if(mul>0){b.status='WIN';b.payout=Number((Number(b.amount||0)*mul).toFixed(2));acc.balance=Number((Number(acc.balance||0)+b.payout).toFixed(2));acc.updatedAt=Date.now();}
-    else{b.status='LOSE';b.payout=0;}
-    return true;
-  }
-  return false;
-}
-
-function reconcilePendingBets(s){
-  let changed=false;
-  const msMap=new Map((s.history||[]).map(h=>[Number(h.issue),h]));
-  const bgMap=new Map((s.bingoHistory||[]).map(h=>[Number(h.issue),h]));
-  const f539Map=new Map((s.l539History||[]).map(h=>[Number(h.issue),h]));
-  const d09Map=new Map((s.d09History||[]).map(h=>[Number(h.issue),h]));
-  const ca28Map=new Map((s.ca28History||[]).map(h=>[Number(h.issue),h]));
-  const pk10Map=new Map((s.pk10History||[]).map(h=>[Number(h.issue),h]));
-  (s.bets||[]).forEach(b=>{
-    if(b.status!=='PENDING')return;
-    const game=b.game||'marksix',iss=Number(b.issue);
-    const res=game==='bingo'?bgMap.get(iss):game==='l539'?f539Map.get(iss):game==='digit09'?d09Map.get(iss):game==='ca28'?ca28Map.get(iss):game==='pk10'?pk10Map.get(iss):msMap.get(iss);
-    if(res&&settleSingleBetByResult(s,b,game,res))changed=true;
-  });
-  return changed;
-}
-
-function settleAndAdvanceRound(expectedIssue,expectedDrawAt){
-if(Date.now()-lastSettleAt<3000)return false;let advanced=false;
-mutateState(s=>{
-const alreadyDrawn=(s.history||[]).some(h=>Number(h.issue)===Number(expectedIssue));
-if(alreadyDrawn){s.issue=Math.max(Number(s.issue),Number(expectedIssue)+1);s.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};reconcilePendingBets(s);advanced=true;return;}
-const drawAt=Number(s.round?.nextDrawAt||0);
-if(Number(s.issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;
-const pool=Array.from({length:49},(_,i)=>i+1),special=pool.splice(Math.floor(Math.random()*pool.length),1)[0],normal=[];
-while(normal.length<6)normal.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-const rec={issue:s.issue,normal,special};
-(s.bets||[]).forEach(b=>{if((b.game&&b.game!=='marksix')||Number(b.issue)!==Number(s.issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'marksix',rec);});
-s.history.unshift(rec);s.issue+=1;s.status='OPEN';s.round={nextDrawAt:Date.now()+ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastSettleAt=Date.now();
-});
-if(advanced){lastKnownIssue=loadState().issue;render();}return advanced;
-}
-
-function settleAndAdvanceBingoRound(expectedIssue,expectedDrawAt){
-if(bingoDrawResolving||Date.now()-lastBingoResolveRequestAt<1500)return false;
-lastBingoResolveRequestAt=Date.now();bingoDrawResolving=true;
-LotteryCloud.resolveBingoDraw().then(result=>{
-const issue=Number(result?.status==='drawn'?result.issue:result?.lastResultIssue);
-const numbers=result?.status==='drawn'?result.result:result?.lastResult;
-if(Number.isInteger(issue)&&Array.isArray(numbers))applySecureBingoDraw(issue,numbers,result.nextIssue||result.issue,result.closesAt);
-else if(result?.status==='waiting'&&Number.isFinite(Date.parse(result.closesAt))){
-state=loadState();state.bingoIssue=Number(result.issue)||state.bingoIssue;state.bingoRound={nextDrawAt:Date.parse(result.closesAt)};saveState(false);
-}
-}).catch(error=>console.error('Secure Bingo draw sync failed:',error)).finally(()=>{bingoDrawResolving=false;});
-return false;
-}
-function applySecureBingoDraw(issue,numbers,nextIssue,closesAt){
-const drawIssue=Number(issue),seq=Array.isArray(numbers)?numbers.map(Number):[],next=Number(nextIssue),closeMs=Date.parse(closesAt);
-if(!Number.isInteger(drawIssue)||seq.length!==20||new Set(seq).size!==20||seq.some(n=>!Number.isInteger(n)||n<1||n>80))return false;
-mutateState(s=>{
-const rec={issue:drawIssue,numbers:seq};s.bingoHistory=s.bingoHistory||[];
-const index=s.bingoHistory.findIndex(h=>Number(h.issue)===drawIssue);
-if(index>=0){if(JSON.stringify(s.bingoHistory[index].numbers)!==JSON.stringify(seq))console.error('Secure Bingo corrected a conflicting local result',drawIssue);s.bingoHistory[index]=rec;}
-else s.bingoHistory.unshift(rec);
-(s.bets||[]).forEach(b=>{if(b.game==='bingo'&&Number(b.issue)===drawIssue&&b.status==='PENDING')settleSingleBetByResult(s,b,'bingo',rec);});
-s.bingoIssue=Number.isInteger(next)&&next>drawIssue?next:Math.max(Number(s.bingoIssue)||0,drawIssue+1);
-s.bingoRound={nextDrawAt:Number.isFinite(closeMs)?closeMs:Date.now()+BINGO_ROUND_SECONDS*1000};
-archiveSettledBets(s);
-});
-lastBingoSettleAt=Date.now();render();return true;
-}
-
-function settleAndAdvance539Round(expectedIssue,expectedDrawAt){
-if(l539DrawResolving||Date.now()-last539ResolveRequestAt<1500)return false;
-last539ResolveRequestAt=Date.now();l539DrawResolving=true;
-syncSecure539Round().catch(error=>console.error('Secure 539 draw sync failed:',error)).finally(()=>{l539DrawResolving=false;});
-return false;
-}
-async function syncSecure539Round(){last539ResolveRequestAt=Date.now();
-const result=await LotteryCloud.resolveSecure539Draw();
-const issue=Number(result?.status==='drawn'?result.issue:result?.lastResultIssue);
-const numbers=result?.status==='drawn'?result.result:result?.lastResult;
-if(Number.isInteger(issue)&&Array.isArray(numbers))applySecure539Draw(issue,numbers,result.nextIssue||result.issue,result.closesAt);
-else if(result?.status==='waiting'&&Number.isFinite(Date.parse(result.closesAt))){
-state=loadState();const currentIssue=Number(result.issue)||state.l539Issue,closeMs=Date.parse(result.closesAt);
-if(Number(state.l539Issue)!==currentIssue||Number(state.l539Round?.nextDrawAt)!==closeMs){state.l539Issue=currentIssue;state.l539Round={nextDrawAt:closeMs};saveState(false);render();}
-}
-return result?.status==='drawn'||result?.status==='waiting';
-}
-function applySecure539Draw(issue,numbers,nextIssue,closesAt){
-const drawIssue=Number(issue),seq=Array.isArray(numbers)?numbers.map(Number):[],next=Number(nextIssue),closeMs=Date.parse(closesAt);
-if(!Number.isInteger(drawIssue)||seq.length!==5||new Set(seq).size!==5||seq.some(n=>!Number.isInteger(n)||n<1||n>39))return false;
-const snapshot=loadState(),existing=(snapshot.l539History||[]).find(h=>Number(h.issue)===drawIssue),hasPending=(snapshot.bets||[]).some(b=>b.game==='l539'&&Number(b.issue)===drawIssue&&b.status==='PENDING');
-const targetIssue=Number.isInteger(next)&&next>drawIssue?next:drawIssue+1,targetClose=Number.isFinite(closeMs)?closeMs:Date.now()+L539_ROUND_SECONDS*1000;
-const sameNumbers=existing&&JSON.stringify((existing.numbers||[]).map(Number))===JSON.stringify(seq);
-if(sameNumbers&&!hasPending&&Number(snapshot.l539Issue)===targetIssue&&Number(snapshot.l539Round?.nextDrawAt)===targetClose)return false;
-mutateState(s=>{
-const rec={issue:drawIssue,numbers:seq};s.l539History=Array.isArray(s.l539History)?s.l539History:[];
-const index=s.l539History.findIndex(h=>Number(h.issue)===drawIssue);
-if(index>=0){if(JSON.stringify((s.l539History[index].numbers||[]).map(Number))!==JSON.stringify(seq))console.error('Secure 539 corrected a conflicting local result',drawIssue);s.l539History[index]=rec;}
-else s.l539History.unshift(rec);
-(s.bets||[]).forEach(b=>{if(b.game==='l539'&&Number(b.issue)===drawIssue&&b.status==='PENDING')settleSingleBetByResult(s,b,'l539',rec);});
-s.l539History=s.l539History.slice(0,ROUND_KEEP_COUNT);s.l539Issue=targetIssue;s.l539Round={nextDrawAt:targetClose};archiveSettledBets(s);
-});
-last539SettleAt=Date.now();render();return true;
-}
-
-function settleAndAdvanceD09Round(){
-if(d09DrawResolving||Date.now()-lastD09ResolveRequestAt<1500)return false;
-lastD09ResolveRequestAt=Date.now();d09DrawResolving=true;
-syncSecureD09Round().catch(error=>console.error('Secure D09 draw sync failed:',error)).finally(()=>{d09DrawResolving=false;});
-return false;
-}
-async function syncSecureD09Round(){
-lastD09ResolveRequestAt=Date.now();
-const result=await LotteryCloud.resolveSecureD09Draw();
-const rawIssue=result?.status==='drawn'?result.issue:result?.lastResultIssue,rawNumber=result?.status==='drawn'?result.result:result?.lastResult;
-const issue=Number(rawIssue),number=Number(rawNumber);
-if(rawIssue!==null&&rawIssue!==undefined&&rawNumber!==null&&rawNumber!==undefined&&Number.isInteger(issue)&&Number.isInteger(number)&&number>=0&&number<=9)applySecureD09Draw(issue,number,result.nextIssue||result.issue,result.closesAt);
-else if(result?.status==='waiting'&&Number.isFinite(Date.parse(result.closesAt))){
-state=loadState();const maxHistoryIssue=Math.max(0,...(state.d09History||[]).map(h=>Number(h.issue)||0)),currentIssue=Math.max(Number(result.issue)||state.d09Issue,maxHistoryIssue+1,Number(state.d09Issue)||0),closeMs=Date.parse(result.closesAt);
-if(Number(state.d09Issue)!==currentIssue||Number(state.d09Round?.nextDrawAt)!==closeMs){state.d09Issue=currentIssue;state.d09Round={nextDrawAt:closeMs};saveState(false);render();}
-}
-return result?.status==='drawn'||result?.status==='waiting';
-}
-function applySecureD09Draw(issue,number,nextIssue,closesAt){
-const drawIssue=Number(issue),num=Number(number),next=Number(nextIssue),closeMs=Date.parse(closesAt);
-if(!Number.isInteger(drawIssue)||!Number.isInteger(num)||num<0||num>9)return false;
-const snapshot=loadState(),existing=(snapshot.d09History||[]).find(h=>Number(h.issue)===drawIssue),hasPending=(snapshot.bets||[]).some(b=>b.game==='digit09'&&Number(b.issue)===drawIssue&&b.status==='PENDING');
-const maxHistoryIssue=Math.max(0,...(snapshot.d09History||[]).map(h=>Number(h.issue)||0));
-const targetIssue=Math.max(Number.isInteger(next)&&next>0?next:0,drawIssue+1,maxHistoryIssue+1,Number(snapshot.d09Issue)||0),targetClose=Number.isFinite(closeMs)?closeMs:Date.now()+D09_ROUND_SECONDS*1000;
-if(existing&&Number(existing.num)===num&&!hasPending&&Number(snapshot.d09Issue)===targetIssue&&Number(snapshot.d09Round?.nextDrawAt)===targetClose)return false;
-mutateState(s=>{
-const rec={issue:drawIssue,num};s.d09History=Array.isArray(s.d09History)?s.d09History:[];
-const index=s.d09History.findIndex(h=>Number(h.issue)===drawIssue);
-if(index>=0){if(Number(s.d09History[index].num)!==num)console.error('Secure D09 corrected a conflicting local result',drawIssue);s.d09History[index]=rec;}else s.d09History.unshift(rec);
-(s.bets||[]).forEach(b=>{if(b.game==='digit09'&&Number(b.issue)===drawIssue&&b.status==='PENDING')settleSingleBetByResult(s,b,'digit09',rec);});
-s.d09History=s.d09History.slice(0,ROUND_KEEP_COUNT);s.d09Issue=targetIssue;s.d09Round={nextDrawAt:targetClose};archiveSettledBets(s);
-});
-lastD09SettleAt=Date.now();render();return true;
-}
-
-function settleAndAdvanceCa28Round(expectedIssue,expectedDrawAt){if(Date.now()-lastCa28SettleAt<3000)return false;let advanced=false;mutateState(s=>{if((s.ca28History||[]).some(h=>Number(h.issue)===Number(expectedIssue))){s.ca28Issue=Math.max(Number(s.ca28Issue),Number(expectedIssue)+1);s.ca28Round={nextDrawAt:Date.now()+CA28_ROUND_SECONDS*1000};reconcilePendingBets(s);advanced=true;return;}const drawAt=Number(s.ca28Round?.nextDrawAt||0);if(Number(s.ca28Issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;const rec={issue:s.ca28Issue,numbers:generateCa28Numbers()};(s.bets||[]).forEach(b=>{if(b.game!=='ca28'||Number(b.issue)!==Number(s.ca28Issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'ca28',rec);});s.ca28History=s.ca28History||[];s.ca28History.unshift(rec);s.ca28History=s.ca28History.slice(0,ROUND_KEEP_COUNT);s.ca28Issue+=1;s.ca28Round={nextDrawAt:Date.now()+CA28_ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastCa28SettleAt=Date.now();});if(advanced)render();return advanced;}
-
-function ensureRoundClock(){const snap=loadState(),now=Date.now();let dirty=false;state=snap;[['round',ROUND_SECONDS],['bingoRound',BINGO_ROUND_SECONDS],['l539Round',L539_ROUND_SECONDS],['d09Round',D09_ROUND_SECONDS],['ca28Round',CA28_ROUND_SECONDS]].forEach(([k,sec])=>{const due=Number(snap[k]?.nextDrawAt||0);if(!snap[k]||!Number.isFinite(due)||due<=0||(due-now)>sec*1000){state[k]={nextDrawAt:now+sec*1000};dirty=true;}});if(dirty)saveState(false);}
-function withRoundLock(task){if(navigator.locks?.request)return navigator.locks.request('marksix-round-advance-v1',{mode:'exclusive'},task);const owner=`${Date.now()}-${Math.random().toString(16).slice(2)}`;let lock;try{lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(lock&&lock.expiresAt>Date.now())return Promise.resolve(false);localStorage.setItem(ROUND_LOCK_KEY,JSON.stringify({owner,expiresAt:Date.now()+5000}));lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(!lock||lock.owner!==owner)return Promise.resolve(false);}catch{return Promise.resolve(false);}return Promise.resolve().then(task).finally(()=>{try{const latest=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(latest?.owner===owner)localStorage.removeItem(ROUND_LOCK_KEY);}catch{}});}
-function startRoundCountdown(){ensureRoundClock();const tick=async()=>{try{await withRoundLock(async()=>{const snap=loadState(),now=Date.now();const msDue=Number(snap.round?.nextDrawAt||0);roundLeft=Math.max(0,Math.ceil((msDue-now)/1000));if(snap.status==='OPEN'&&msDue<=now)settleAndAdvanceRound(snap.issue,msDue);const bgDue=Number(snap.bingoRound?.nextDrawAt||0);bingoRoundLeft=Math.max(0,Math.ceil((bgDue-now)/1000));if(bgDue<=now)settleAndAdvanceBingoRound(snap.bingoIssue,bgDue);const f539Due=Number(snap.l539Round?.nextDrawAt||0);l539RoundLeft=Math.max(0,Math.ceil((f539Due-now)/1000));if(f539Due<=now||last539ResolveRequestAt===0||now-last539ResolveRequestAt>=5000)settleAndAdvance539Round(snap.l539Issue,f539Due);const d09Due=Number(snap.d09Round?.nextDrawAt||0);d09RoundLeft=Math.max(0,Math.ceil((d09Due-now)/1000));if(d09Due<=now||lastD09ResolveRequestAt===0||now-lastD09ResolveRequestAt>=5000)settleAndAdvanceD09Round();const ca28Due=Number(snap.ca28Round?.nextDrawAt||0);ca28RoundLeft=Math.max(0,Math.ceil((ca28Due-now)/1000));if(ca28Due<=now)settleAndAdvanceCa28Round(snap.ca28Issue,ca28Due);const latestSnap=loadState();const hasUnsettled=(latestSnap.bets||[]).some(b=>{if(b.status!=='PENDING')return false;const g=b.game||'marksix',iss=Number(b.issue),hist=g==='bingo'?latestSnap.bingoHistory:g==='l539'?latestSnap.l539History:g==='digit09'?latestSnap.d09History:g==='ca28'?latestSnap.ca28History:g==='pk10'?latestSnap.pk10History:latestSnap.history;return(hist||[]).some(h=>Number(h.issue)===iss);});if(hasUnsettled){mutateState(s=>{reconcilePendingBets(s);});render();}updateCountdownUI(snap.status);});}catch{}};tick();setInterval(tick,250);}
-
-const canvas=document.getElementById('drawCanvas'),ctx=canvas.getContext('2d'),CX=canvas.width/2,CY=canvas.height/2,CHAMBER_R=112,BALL_R=15.5;
-const simNumbers=Array.from({length:49},(_,i)=>i+1).sort(()=>Math.random()-.5).slice(0,16);
-const simBalls=simNumbers.map((num,i)=>{const angle=i/16*Math.PI*2,dist=Math.random()*(CHAMBER_R-BALL_R-14);return{num,x:CX+Math.cos(angle)*dist,y:CY+Math.sin(angle)*dist,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,rotation:Math.random()*Math.PI*2};});
-let broadcastState={active:false,sequence:[],revealed:[],issue:null,timers:[],spotlightNum:null,spotlightAlpha:0,spotlightSpecial:false,flight:null};
-function getMacauPaintColorClass(num){return['red','blue','yellow','green','purple'][(Math.max(1,Number(num)||1)-1)%5];}
-function macauBallPalette(num,special=false,macauWaveColors=false){
-if(macauWaveColors){if(special)return['#fff6c7','#ffc928','#8a4b08','#fff0a5'];return{red:['#ffd9d4','#f12832','#760711','#ffd0c8'],blue:['#d9f4ff','#087fe4','#06285f','#bcecff'],yellow:['#fff6b8','#ffc400','#8e4e00','#fff0a5'],green:['#d6ffdf','#00b95d','#034d2b','#c5ffd6'],purple:['#f3d8ff','#a51bdf','#420768','#eed3ff']}[getMacauPaintColorClass(num)];}
-return special?['#f2fdff','#78d5ff','#0c4b83','#c6f5ff']:['#e9fbff','#55a9dd','#0b4d82','#aeeeff'];
-}
-function drawMacauBall(targetCtx,x,y,r,num,special=false,rotation=0,alpha=1,macauWaveColors=false){
-const c=targetCtx||ctx,palette=macauWaveColors==='bingo'?getBingoBallStyle({num,isGold:special}):macauBallPalette(num,special,macauWaveColors),[light,mid,dark,trim]=palette;c.save();c.globalAlpha=alpha;c.translate(x,y);c.rotate(rotation);
-c.save();c.translate(r*.12,r*.78);c.scale(1,.28);const shadow=c.createRadialGradient(0,0,0,0,0,r);shadow.addColorStop(0,'rgba(0,0,0,.42)');shadow.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=shadow;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.restore();
-const sphere=c.createRadialGradient(-r*.4,-r*.48,r*.06,r*.12,r*.16,r*1.18);sphere.addColorStop(0,'#f7feff');sphere.addColorStop(.13,light);sphere.addColorStop(.5,mid);sphere.addColorStop(.84,dark);sphere.addColorStop(1,'#020b1b');c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle=sphere;c.fill();c.lineWidth=Math.max(1,r*.075);c.strokeStyle='rgba(174,237,255,.85)';c.stroke();
-const rimR=r*.84;c.beginPath();c.arc(0,0,rimR,0,Math.PI*2);c.fillStyle=trim;c.fill();c.beginPath();c.arc(0,0,r*.78,0,Math.PI*2);const face=c.createRadialGradient(-r*.2,-r*.25,1,0,0,r*.78);face.addColorStop(0,'#fff');face.addColorStop(.78,'#effaff');face.addColorStop(1,'#bdd9e9');c.fillStyle=face;c.fill();
-c.beginPath();c.arc(0,0,r*.78,0,Math.PI*2);c.lineWidth=Math.max(.7,r*.035);c.strokeStyle='rgba(25,67,101,.62)';c.stroke();c.fillStyle='#07192b';c.font=`900 ${Math.max(7,r*.68)}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(pad(num),0,r*.015);
-c.beginPath();c.ellipse(-r*.31,-r*.47,r*.2,r*.075,-.65,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.78)';c.fill();c.beginPath();c.ellipse(r*.35,r*.32,r*.11,r*.045,-.55,0,Math.PI*2);c.fillStyle='rgba(255,255,255,.22)';c.fill();c.beginPath();c.arc(0,0,r*.97,-2.35,-.55);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=Math.max(.7,r*.035);c.stroke();c.restore();
-}
-function resolveBallCollisions(balls,radius,restitution=.8){for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,min=radius*2;if(d2>=min*min)continue;const d=Math.sqrt(d2)||.001,nx=dx/d,ny=dy/d,overlap=(min-d)*.5;a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel<0){const impulse=-(1+restitution)*rel*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;}}}
-function drawBallFlight(targetCtx,flight,cx,cy,chamberRadius,isBingo=false){if(!flight)return;const elapsed=performance.now()-flight.startedAt,p=Math.min(1,elapsed/flight.duration),ease=1-Math.pow(1-p,2.4),x=cx+Math.sin(ease*Math.PI*.82)*(isBingo?12:18),y=cy+ease*chamberRadius*.76,r=(isBingo?24:27)*(1-ease*.42),glow=targetCtx.createRadialGradient(x,y,2,x,y,r*2.2);glow.addColorStop(0,isBingo?'rgba(125,211,252,.6)':'rgba(255,218,141,.62)');glow.addColorStop(1,'rgba(0,0,0,0)');targetCtx.fillStyle=glow;targetCtx.beginPath();targetCtx.arc(x,y,r*2.2,0,Math.PI*2);targetCtx.fill();drawMacauBall(targetCtx,x,y,r,flight.num,flight.special,ease*5.5,Math.max(.15,1-p*.75),isBingo?'bingo':true);if(p>=1)flight.done=true;}
-function stepPhysics(){
-if(currentScreen==='game'&&activeGame==='marksix'){
-const boost=broadcastState.active?2.45:.42,maxSpeed=broadcastState.active?8.8:2.1;
-for(const b of simBalls){b.vy+=broadcastState.active?.08:.03;b.vx+=(Math.random()-.5)*boost;b.vy+=(Math.random()-.5)*boost-(broadcastState.active?.14:.02);const speed=Math.hypot(b.vx,b.vy);if(speed>maxSpeed){b.vx=b.vx/speed*maxSpeed;b.vy=b.vy/speed*maxSpeed;}b.x+=b.vx;b.y+=b.vy;const dx=b.x-CX,dy=b.y-CY,dist=Math.hypot(dx,dy),limit=CHAMBER_R-BALL_R;if(dist>limit){const nx=dx/(dist||1),ny=dy/(dist||1);b.x=CX+nx*limit;b.y=CY+ny*limit;const dot=b.vx*nx+b.vy*ny;b.vx=(b.vx-2*dot*nx)*.92;b.vy=(b.vy-2*dot*ny)*.92;}}
-ctx.clearRect(0,0,canvas.width,canvas.height);
-resolveBallCollisions(simBalls,BALL_R,.84);simBalls.slice().sort((a,b)=>a.y-b.y).forEach(b=>{b.rotation+=(Math.abs(b.vx)+Math.abs(b.vy))*.012;const depth=.85+Math.max(0,Math.min(1,(b.y-(CY-CHAMBER_R))/(CHAMBER_R*2)))*.28;drawMacauBall(ctx,b.x,b.y,BALL_R*depth,b.num,false,b.rotation,1,true);});
-if(broadcastState.flight){drawBallFlight(ctx,broadcastState.flight,CX,CY,CHAMBER_R,false);if(broadcastState.flight.done)broadcastState.flight=null;}
-}
-requestAnimationFrame(stepPhysics);
-}
-requestAnimationFrame(stepPhysics);
-
-function syncLatestBallsWithBroadcast(latest){const el=document.getElementById('latestBalls');if(!el||!latest)return;const seq=broadcastState.issue===latest.issue?(broadcastState.active?broadcastState.revealed:broadcastState.sequence):[...(latest.normal||[]).slice(0,6),latest.special];el.innerHTML=(seq||[]).slice(0,6).map((n,i)=>`<div class="ball ${i===6?'gold':getMacauPaintColorClass(n)}">${pad(n)}</div>`).join('')+(seq.length>=7?`<span class="plus">+</span><div class="ball gold">${pad(seq[6])}</div>`:'');}
-function renderTray(){document.getElementById('trayProgress').textContent=`已出 ${broadcastState.revealed.length} / 7`;document.getElementById('traySlots').innerHTML=Array.from({length:7},(_,i)=>{const n=broadcastState.revealed[i];return n==null?`<div class="slot-ball empty">${i===6?'特':'?'}</div>`:`<div class="slot-ball filled ${i===6?'gold':getMacauPaintColorClass(n)}">${pad(n)}</div>`;}).join('');}
-function replayDrawBroadcast(){const latest=loadState().history[0]||DEFAULT_STATE.history[0],machine=document.getElementById('macauDrawMachine');broadcastState.timers.forEach(clearTimeout);const seq=[...(latest.normal||[]).slice(0,6),latest.special];const drawFrame=document.getElementById('macauDrawFrame');if(drawFrame)drawFrame.src=`./marksix-3d-draw.html?nums=${encodeURIComponent(seq.join(','))}`;broadcastState={active:true,sequence:seq,revealed:[],issue:latest.issue,timers:[],spotlightNum:null,spotlightAlpha:0,spotlightSpecial:false,flight:null};machine?.classList.add('is-drawing');document.getElementById('liveStatusText').textContent='金色摇奖机启动 · 水晶球正在混合';renderTray();seq.forEach((num,i)=>{broadcastState.timers.push(setTimeout(()=>{broadcastState.revealed.push(num);broadcastState.spotlightNum=num;broadcastState.spotlightAlpha=1;broadcastState.spotlightSpecial=i===6;broadcastState.flight={num,special:i===6,startedAt:performance.now(),duration:740};renderTray();syncLatestBallsWithBroadcast(latest);if(i===6){broadcastState.timers.push(setTimeout(()=>{broadcastState.active=false;machine?.classList.remove('is-drawing');document.getElementById('liveStatusText').textContent='本期开奖完成 · 号码已锁定';},740));}},Math.round(7260*(i+1)/seq.length)));});}
-function replayBingoBroadcast(latestArg,force=false){
-const latest=latestArg||((loadState().bingoHistory||[])[0]||DEFAULT_STATE.bingoHistory[0]);
-if(!Array.isArray(latest?.numbers)||latest.numbers.length!==20)return;
-location.href='./bingo-racing.html';
-}
-
 function render(){
-state=loadState();if(state.issue!==lastKnownIssue)lastKnownIssue=state.issue;
-const prev=getPreviousIssueNumber(state);if(prev!==lastTickerPrevIssue){lastTickerPrevIssue=prev;renderTicker(prev);}
-const u=currentUsername(),user=state.users[u];if(!user)return;
+state=loadState();
+const prev=getPreviousIssueNumber(state);
+if(prev!==lastTickerPrevIssue){lastTickerPrevIssue=prev;renderTicker(prev);}
+const u=currentUsername(),user=state.users[u];
+if(!user)return;
 notifyApprovedDeposits(state,u);
-document.getElementById('hdrUser').textContent=u;document.getElementById('hdrRole').textContent=user.role||'VIP1';document.getElementById('hdrBalance').textContent=formatUsdt(user.balance);
-document.getElementById('curIssue').textContent=state.issue;
-const latestDrawIssue=(state.history||DEFAULT_STATE.history)[0]?.issue??'-';document.getElementById('broadcastIssueText').textContent=`最新期号：${latestDrawIssue}`;
-const badge=document.getElementById('marketBadge');badge.textContent=state.status==='OPEN'?'开盘中':'已封盘';badge.style.color=state.status==='OPEN'?'#4ade80':'#f87171';
-updateCountdownUI(state.status);
-document.getElementById('walletStatusText').textContent=user.walletPending?.address?`钱包状态：审核中 ${user.walletPending.network} (${user.walletPending.address})`:user.wallet?.address?`钱包状态：已绑定 ${user.wallet.network} (${user.wallet.address})`:user.walletRejectReason?`钱包状态：已拒绝（${user.walletRejectReason}）`:'钱包状态：未绑定';
+document.getElementById('hdrUser').textContent=u;
+document.getElementById('hdrRole').textContent=user.role||'VIP1';
+document.getElementById('hdrBalance').textContent=formatUsdt(user.balance);
 checkWalletRejectPopup(u,user);
 if(document.getElementById('profileModal').classList.contains('show'))openProfileModal();
 if(document.getElementById('txModal').classList.contains('show'))syncTxFormMode();
-
-if(currentScreen==='game'){
-if(activeGame==='marksix'){
-const latest=(state.history||DEFAULT_STATE.history)[0]||DEFAULT_STATE.history[0];
-if(!broadcastState.active){
-if(broadcastState.issue!==latest.issue&&broadcastState.issue!=null)replayDrawBroadcast();
-else{broadcastState.sequence=[...(latest.normal||[]).slice(0,6),latest.special];broadcastState.revealed=[...broadcastState.sequence];broadcastState.issue=latest.issue;renderTray();syncLatestBallsWithBroadcast(latest);}
+const historyModal=document.getElementById('historyModal');
+if(historyModal.classList.contains('show')&&historyModal.dataset.content==='mybets'){
+ document.getElementById('historyModalBody').innerHTML=renderMyBetRows(getVisibleUserBets(state,u));
 }
-}else if(activeGame==='bingo')renderBingoHeaderOnly();
-else if(activeGame==='l539')render539HeaderOnly();
-else if(activeGame==='digit09')renderDigit09HeaderOnly(true);
-else if(activeGame==='ca28')renderCa28HeaderOnly(true);
-
-renderHistoryInline();updateSelCount();
-}
-
-const mine=getVisibleUserBets(state,u,currentScreen==='game');
-const sig=`${currentScreen==='game'?activeGame:'all'}|${mine.map(b=>`${b.id}:${b.issue}:${b.status}:${b.payout}:${b.target}:${b.createdAt||0}`).join('|')}`;
-if(sig!==lastBetsSig){
-lastBetsSig=sig;
-document.getElementById('myBetsBody').innerHTML=renderMyBetRows(mine);
-}
-const historyModal=document.getElementById('historyModal');if(historyModal.classList.contains('show')&&historyModal.dataset.content==='mybets')document.getElementById('historyModalBody').innerHTML=renderMyBetRows(getVisibleUserBets(state,u,currentScreen==='game'));
 }
 
 function onExternalChange(){const raw=localStorage.getItem(STORAGE_KEY)||'';if(raw&&raw!==lastRawSnapshot){lastRawSnapshot=raw;if(document.getElementById('appView').style.display==='block')render();}}
@@ -2237,19 +1344,17 @@ setInterval(()=>{onExternalChange();if(!LotteryCloud.isPushing())LotteryCloud.pu
 window.addEventListener('error',()=>{const b=document.getElementById('authSubmitBtn');if(b)b.disabled=false;});
 window.addEventListener('unhandledrejection',()=>{const b=document.getElementById('authSubmitBtn');if(b)b.disabled=false;});
 
-initGameThumbs();initD09DrumTrack();refreshCaptcha();switchAuthTab('reg');
+initGameThumbs();refreshCaptcha();switchAuthTab('reg');
 const refParam=new URLSearchParams(location.search).get('ref');
 if(refParam){const invEl=document.getElementById('authInviteCode');if(invEl)invEl.value=refParam.trim().toUpperCase();}
 const initialSnap=loadState();lastTickerPrevIssue=getPreviousIssueNumber(initialSnap);renderTicker(lastTickerPrevIssue);
 if(!localStorage.getItem(STORAGE_KEY)){state=cloneDefault();saveState(false);}
-ensureRoundClock();
 const savedUser=currentUsername();
 if(savedUser&&loadState().users[savedUser]){
   enterApp(false);
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
 }else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
-startRoundCountdown();
 let ambientOn=false,ambientCurrentTrack='';
 const AMBIENT_PLAYLIST=[
   './ambient-music.mp3',
@@ -2323,63 +1428,7 @@ setTimeout(()=>{if(document.getElementById('appView')?.style.display==='block')d
   };
 })();
 </script>
-<script>
-(() => {
-  const modalId = 'vip168-bet-success-modal';
-  const showBetReceipt = bets => {
-    let overlay = document.getElementById(modalId);
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = modalId;
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(8,15,30,.68);display:flex;align-items:center;justify-content:center;padding:18px;';
-      const panel = document.createElement('section');
-      panel.style.cssText = 'width:min(560px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;color:#172033;box-shadow:0 20px 60px #0005;font-family:inherit;';
-      const title = document.createElement('h2'); title.textContent = '投注提交成功'; title.style.cssText = 'margin:0 0 8px;font-size:22px;';
-      const note = document.createElement('p'); note.textContent = '本次投注已受理，以下是投注内容和下注单号。'; note.style.cssText = 'margin:0 0 16px;color:#667085;';
-      const list = document.createElement('div'); list.dataset.role = 'bets';
-      const close = document.createElement('button'); close.type = 'button'; close.textContent = '知道了'; close.style.cssText = 'width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;background:#1769ff;color:#fff;font-size:16px;font-weight:700;cursor:pointer;';
-      close.addEventListener('click', () => overlay.remove());
-      panel.append(title, note, list, close); overlay.append(panel);
-      overlay.addEventListener('click', event => { if (event.target === overlay) overlay.remove(); });
-      document.body.append(overlay);
-    }
-    const list = overlay.querySelector('[data-role="bets"]'); list.replaceChildren();
-    bets.forEach((bet, index) => {
-      const card = document.createElement('article');
-      card.style.cssText = 'padding:13px;margin:10px 0;border:1px solid #e5eaf2;border-radius:12px;background:#f8faff;';
-      const addRow = (label, value) => {
-        const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin:5px 0;align-items:flex-start;';
-        const key = document.createElement('strong'); key.textContent = label; key.style.cssText = 'min-width:76px;';
-        const val = document.createElement('span'); val.textContent = String(value ?? ''); val.style.cssText = 'overflow-wrap:anywhere;';
-        row.append(key, val); card.append(row);
-      };
-      addRow('游戏', bet.gameName || bet.game || '');
-      addRow('投注内容', [bet.typeName, bet.target].filter(Boolean).join('：'));
-      addRow('投注金额', Number(bet.amount || 0).toFixed(2));
-      addRow('下注单号', bet.id || `第${index + 1}单`);
-      list.append(card);
-    });
-  };
-  const wrapSubmit = (name, game) => {
-    const original = window[name];
-    if (typeof original !== 'function') return;
-    window[name] = async function(...args) {
-      const username = typeof currentUsername === 'function' ? currentUsername() : '';
-      const before = new Set((loadState()?.bets || []).filter(b => b.user === username).map(b => String(b.id)));
-      const result = await original.apply(this, args);
-      const created = (loadState()?.bets || []).filter(b => b.user === username && !before.has(String(b.id)) && String(b.game || '') === game);
-      if (created.length) showBetReceipt(created.slice().reverse());
-      return result;
-    };
-  };
-  wrapSubmit('submitBets', 'marksix');
-  wrapSubmit('submitBingoBets', 'bingo');
-  wrapSubmit('submit539Bets', 'l539');
-  wrapSubmit('submitDigit09Bets', 'digit09');
-  wrapSubmit('submitCa28Bets', 'ca28');
-  
-})();
-</script>
+
 </html>
 
 
