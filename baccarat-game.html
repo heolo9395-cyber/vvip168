@@ -90,6 +90,14 @@
   #result .r-sub{margin-top:6px;font-size:14px;letter-spacing:.2em;color:rgba(244,236,216,.8)}
   #result .r-net{margin-top:8px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
   .win{color:var(--gold)} .lose{color:rgba(244,236,216,.58)}
+  #shuffleModal{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:20px;background:rgba(3,8,6,.72);backdrop-filter:blur(7px)}
+  #shuffleModal.show{display:grid;animation:shuffleFade .25s ease-out}
+  #shuffleModal .shuffle-card{min-width:min(340px,90vw);padding:30px 34px;text-align:center;border:1px solid rgba(212,175,106,.72);border-radius:20px;background:radial-gradient(ellipse at top,rgba(69,42,16,.96),rgba(9,20,15,.98) 70%);box-shadow:0 20px 70px rgba(0,0,0,.6),inset 0 0 28px rgba(212,175,106,.08)}
+  #shuffleModal strong{display:block;color:var(--gold);font:900 28px "Noto Serif SC",serif;letter-spacing:.18em}
+  #shuffleModal small{display:block;margin-top:12px;color:rgba(244,236,216,.76);font-size:13px;letter-spacing:.08em}
+  #shuffleModal .shuffle-mark{display:block;width:44px;height:44px;margin:0 auto 16px;border:3px solid rgba(212,175,106,.25);border-top-color:var(--gold);border-radius:50%;animation:shuffleSpin .9s linear infinite}
+  @keyframes shuffleSpin{to{transform:rotate(360deg)}}
+  @keyframes shuffleFade{from{opacity:0}to{opacity:1}}
 
   /* dock */
   .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:18px;
@@ -206,6 +214,7 @@
   </aside>
 
   <div id="result" aria-hidden="true"><div class="r-title"></div><div class="r-sub"></div><div class="r-net"></div></div>
+  <div id="shuffleModal" role="status" aria-live="assertive" aria-hidden="true"><div class="shuffle-card"><span class="shuffle-mark" aria-hidden="true"></span><strong>正在洗牌</strong><small>已完成55局 · 洗牌后更新路单</small></div></div>
 
   <div id="hint">点击桌面区域下注 · 键盘 1–5 快速下注 · 空格发牌</div>
 
@@ -842,7 +851,8 @@ async function resolveRound(){
     roundIssue=Number(draw.nextIssue||draw.issue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
     if(!hadOwnBets){for(const z of ZONES)bets[z.id]=0;}
     await showServerRound(result);
-    results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});drawRoads();
+    results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});
+    if(myIssue%55===0)await reshuffle();else drawRoads();
     for(const z of ZONES)bets[z.id]=0;confirmed=false;localBetIssue=0;currentServerBets=currentServerBets.map(row=>Number(row.issue)===myIssue?{...row,status:'SETTLED'}:row);state='betting';
     updateHUD();if(payout>0)await announce(`恭喜您，派彩 ${fmt(payout)}`,{hold:900});
   }catch(e){showBroadcast(`开奖或结算同步失败：${e.message}`);}finally{resolving=false;}
@@ -1006,9 +1016,15 @@ function showResult(winner, pv, bv, net, pairs) {
 /* ---------------- Round ---------------- */
 async function reshuffle() {
   state = 'shuffling'; updateHUD();
-  await announce('牌靴已用完，正在洗牌，开始新的牌靴');
-  shoe = buildShoe(); discardCount = 0; discardStack.scale.y = 0.001;
-  results = []; drawRoads(); updateHUD();
+  const modal=$('shuffleModal');modal.classList.add('show');modal.setAttribute('aria-hidden','false');
+  try{
+    await sleep(2400);
+    shoe = buildShoe(); discardCount = 0; discardStack.scale.y = 0.001;
+    drawRoads();
+  }finally{
+    modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
+    state='betting';updateHUD();
+  }
 }
 async function playRound() {
   greet();
