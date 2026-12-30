@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>VVIP168电子百家乐</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -174,7 +174,7 @@
   }
   @media (min-width:901px){ #roadBtn{display:none} }
   @media (max-width:640px){
-    .topbar{padding:10px 10px 20px;gap:8px}
+    .topbar{padding:calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 20px calc(10px + env(safe-area-inset-left, 0px));gap:8px}
     .brand .mark{font-size:16px;letter-spacing:.12em}
     .meters{order:3;width:100%;justify-content:space-between}
     .meter{flex:1;align-items:center}
@@ -183,7 +183,7 @@
     #broadcast{top:118px}
     #broadcastText{font-size:15px}
     #app{height:auto;min-height:100svh;overflow:visible}
-    .game-stage{height:42vh;min-height:270px;max-height:420px;flex:none}
+    .game-stage{height:42vh;height:42svh;min-height:270px;max-height:420px;flex:none}
     .betting-panel{padding:8px 9px calc(10px + env(safe-area-inset-bottom))}
     .betting-head{font-size:13px;margin-bottom:6px}.betting-head small{font-size:10px}
     .bet-zone-grid{gap:5px;margin-bottom:7px}
@@ -232,6 +232,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path id="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
         <span id="voiceLabel">播报 开</span>
       </button>
+      <button class="tbtn" id="musicBtn" aria-pressed="true" aria-label="背景音乐开关">♫ <span id="musicLabel">音乐 开</span></button>
       <button class="tbtn" id="roadBtn" aria-expanded="false" aria-controls="road">路单</button>
       <button class="tbtn" id="historyBtn" aria-haspopup="dialog" aria-controls="betHistoryModal">投注历史</button>
     </div>
@@ -241,6 +242,7 @@
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h1l5 4V5L6 9H5a2 2 0 0 0-2 2z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>
     <span id="broadcastText">欢迎光临 VVIP168电子百家乐</span>
   </div>
+  <audio id="baccaratMusic" src="./shinobi_striker_lobby.mp3" autoplay loop preload="auto" playsinline></audio>
 
   <aside id="road" aria-label="路单">
     <div class="road-head"><h2>路 单</h2><small id="roundNo">期号同步中</small></div>
@@ -291,6 +293,35 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const baccaratMusic = $('baccaratMusic');
+const musicBtn = $('musicBtn');
+const musicLabel = $('musicLabel');
+let musicEnabled = localStorage.getItem('baccaratMusicEnabled') !== 'false';
+baccaratMusic.volume = 0.28;
+function syncMusicButton() {
+  musicBtn.setAttribute('aria-pressed', String(musicEnabled));
+  musicLabel.textContent = musicEnabled ? (baccaratMusic.paused ? '音乐 点播' : '音乐 开') : '音乐 关';
+}
+async function startBaccaratMusic() {
+  if (!musicEnabled || !baccaratMusic.paused) return;
+  try { await baccaratMusic.play(); } catch { syncMusicButton(); }
+}
+syncMusicButton();
+void startBaccaratMusic();
+document.addEventListener('pointerdown', (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('#musicBtn')) void startBaccaratMusic();
+}, { passive: true });
+document.addEventListener('keydown', (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('#musicBtn')) void startBaccaratMusic();
+});
+baccaratMusic.addEventListener('play', syncMusicButton);
+baccaratMusic.addEventListener('pause', syncMusicButton);
+musicBtn.addEventListener('click', () => {
+  musicEnabled = !musicEnabled;
+  localStorage.setItem('baccaratMusicEnabled', String(musicEnabled));
+  if (musicEnabled) void startBaccaratMusic(); else baccaratMusic.pause();
+  syncMusicButton();
+});
 const CN = ['零','一','二','三','四','五','六','七','八','九'];
 const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 const COL = { gold:'#d4af6a', ivory:'#f4ecd8', red:'#c8453a', blue:'#3a7bd5', ink:'#07100d' };
