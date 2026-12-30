@@ -307,9 +307,16 @@ Deno.serve(async (req) => {
         const { data: rows, error: historyError } = await db.from('secure_baccarat_draws').select('issue,result').order('issue',{ascending:false}).limit(100);
         if (historyError) throw historyError;
         baccaratHistory = rows || [];
-        const {data: betRows,error:betError}=await db.from('member_game_bets').select('id,issue,bet_type,target,amount,status,payout,created_at').eq('username',member).eq('game','baccarat').order('created_at',{ascending:false}).limit(100);
-        if(betError)throw betError;
-        memberBets=betRows||[];
+        const pendingRows:any[]=[];
+        for(let from=0;;from+=1000){
+          const {data:page,error:pendingError}=await db.from('member_game_bets').select('id,issue,bet_type,target,amount,status,payout,created_at').eq('username',member).eq('game','baccarat').eq('status','PENDING').order('issue',{ascending:true}).range(from,from+999);
+          if(pendingError)throw pendingError;
+          pendingRows.push(...(page||[]));
+          if(!page||page.length<1000)break;
+        }
+        const {data:recentRows,error:recentError}=await db.from('member_game_bets').select('id,issue,bet_type,target,amount,status,payout,created_at').eq('username',member).eq('game','baccarat').order('created_at',{ascending:false}).limit(100);
+        if(recentError)throw recentError;
+        memberBets=[...new Map([...(pendingRows||[]),...(recentRows||[])].map((row:any)=>[String(row.id),row])).values()];
       }
       return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), opensAt: round.opens_at, closesAt: round.closes_at } : null, rouletteHistory, baccaratHistory, memberBets, serverNow: new Date().toISOString() });
     }
@@ -344,18 +351,24 @@ Deno.serve(async (req) => {
         if(issue!==Number(round.current_issue)||Date.now()<Date.parse(round.opens_at)||Date.now()>=Date.parse(round.closes_at)-20000)
           return reply(409,{code:'round_changed',error:'本期尚未开放或已封盘',currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:items.map((b:any)=>String(b?.id||''))});
       }
+      const baccaratTargets=new Set<string>();
       for(const item of items){
         const id=text(item?.id,100),type=text(item?.type,40),target=text(item?.target,128),amount=Number(item?.amount),odds=expectedOdds(game,type,target,secureOdds);
         if(!id||!type||!target||!Number.isFinite(amount)||amount<0.01||!Number.isFinite(odds)||odds<=0)return reply(400,{error:'æŠ•æ³¨å†…å®¹æˆ–èµ”çŽ‡æ— æ•ˆ'});
+        if(game==='baccarat'){
+          const cap=target==='player'||target==='banker'?10000:1000;
+          if(baccaratTargets.has(target)||amount>cap)return reply(400,{error:'百家乐单项金额超过限额或下注位置重复'});
+          baccaratTargets.add(target);
+        }
         canonical.push({id,type,target,amount,odds});
         if (game === 'horse_racing' && (type === 'exacta' || type === 'trifecta')) secureOdds[`horse_${type}_total`] = Number(secureOdds[`horse_${type}_total`] || 0) + amount;
       }
       const ids=canonical.map(b=>b.id);
-      const {data:already,error:alreadyError}=await db.from('member_game_bets').select('id,username').in('id',ids);
+      const {data:already,error:alreadyError}=await db.from('member_game_bets').select('id,username,status,payout').in('id',ids);
       if(alreadyError)throw alreadyError;
       if ((already || []).some((row: any) => row.username !== member)) return reply(409, { error: 'æŠ•æ³¨ç¼–å·å†²çª' });
       const alreadyIds=new Set((already||[]).map((row:any)=>String(row.id))),fresh=canonical.filter(b=>!alreadyIds.has(b.id));
-      if(!fresh.length){const {data:account,error}=await db.from('member_accounts').select('balance').eq('username',member).single();if(error)throw error;return reply(200,{ok:true,balance:Number(account.balance),duplicate:true,bets:canonical.map(b=>({id:b.id,status:'PENDING',payout:0}))});}
+      if(!fresh.length){const {data:account,error}=await db.from('member_accounts').select('balance').eq('username',member).single();if(error)throw error;const rows=new Map((already||[]).map((row:any)=>[String(row.id),row]));return reply(200,{ok:true,balance:Number(account.balance),duplicate:true,bets:canonical.map(b=>{const row=rows.get(b.id);return{id:b.id,status:row?.status||'PENDING',payout:Number(row?.payout||0)};})});}
       if (game==='marksix'||game==='ca28') {
         const {data:round,error}=await db.from('member_secure_rounds').select('current_issue,closes_at').eq('game',game).maybeSingle();
         if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
@@ -394,7 +407,8 @@ Deno.serve(async (req) => {
       if(game==='baccarat') {
         const {data,error}=await db.rpc('member_resolve_baccarat_draw',{p_result:secureBaccaratResult()});
         if(error)throw error;
-        return reply(200,{...data,result:data?.result?{...data.result,player:(data.result.player||[]).map((c:any)=>`${c.r}|${c.s}`),banker:(data.result.banker||[]).map((c:any)=>`${c.r}|${c.s}`)}:undefined,lastResult:data?.lastResult,serverNow:data?.serverNow||new Date().toISOString()});
+        const cardCodes=(result:any)=>result?{...result,player:(result.player||[]).map((c:any)=>`${c.r}|${c.s}`),banker:(result.banker||[]).map((c:any)=>`${c.r}|${c.s}`)}:undefined;
+        return reply(200,{...data,result:cardCodes(data?.result),lastResult:cardCodes(data?.lastResult),serverNow:data?.serverNow||new Date().toISOString()});
       }
       if(game!=='marksix'&&game!=='ca28')return reply(400,{error:'ä¸æ”¯æŒçš„å¼€å¥–æ¸¸æˆ'});
       const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
@@ -418,9 +432,14 @@ Deno.serve(async (req) => {
       else if(game==='baccarat'){const {data,error}=await db.from('secure_baccarat_draws').select('result').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.result;}
       else return reply(409,{error:'è¯¥æ¸¸æˆå°šæœªæŽ¥å…¥æœåŠ¡ç«¯å¯ä¿¡å¼€å¥–ç»“ç®—'});
       if(raw==null)return reply(409,{error:'æœåŠ¡ç«¯å°šæ— è¯¥æœŸå¯ä¿¡å¼€å¥–ç»“æžœ'});
-      const {data:bets,error:betError}=await db.from('member_game_bets').select('id,username,bet_type,target,odds,amount').eq('game',game).eq('issue',issue).eq('status','PENDING').limit(5000);
-      if(betError)throw betError;
-      const results=(bets||[]).map((bet:any)=>calculatePayout(game,bet,raw)).filter(Boolean);
+      const bets:any[]=[];
+      for(let from=0;;from+=1000){
+        const {data:page,error:betError}=await db.from('member_game_bets').select('id,username,bet_type,target,odds,amount').eq('game',game).eq('issue',issue).eq('status','PENDING').order('id').range(from,from+999);
+        if(betError)throw betError;
+        bets.push(...(page||[]));
+        if(!page||page.length<1000)break;
+      }
+      const results=bets.map((bet:any)=>calculatePayout(game,bet,raw)).filter(Boolean);
       const {data:settled,error:settleError}=await db.rpc('member_settle_game_bets',{p_game:game,p_issue:issue,p_results:results});
       if(settleError)throw settleError;
       if((settled||[]).length){

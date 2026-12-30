@@ -718,7 +718,7 @@ let discardCount = 0;
 let cardMeshes = [];
 let results = [];
 let greeted = false;
-let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false, currentServerBets = [];
+let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false, refreshingAccount = false, currentServerBets = [], localBetIssue = 0;
 
 const rand = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 function buildShoe() {
@@ -785,15 +785,28 @@ async function memberCall(action, values = {}) {
 }
 function serverNow(){return Date.now()+serverOffsetMs;}
 async function refreshAccount(){
+  if(refreshingAccount)return;
+  refreshingAccount=true;
   const sent=Date.now();
   try{
-    const d=await memberCall('balance',{game:'baccarat'}); serverOffsetMs=Date.parse(d.serverNow)-(sent+Date.now())/2;
-    balance=Number(d.balance||0); if(d.round){roundIssue=Number(d.round.issue);opensAt=Date.parse(d.round.opensAt);closesAt=Date.parse(d.round.closesAt);}
+    const d=await memberCall('balance',{game:'baccarat'});
+    if(resolving)return;
+    serverOffsetMs=Date.parse(d.serverNow)-(sent+Date.now())/2;
+    let syncedBalance=Number(d.balance||0);
+    if(d.round&&!resolving){
+      const staleIssues=[...new Set((d.memberBets||[]).filter(row=>row.status==='PENDING'&&Number(row.issue)<Number(d.round.issue)).map(row=>Number(row.issue)))];
+      for(const issue of staleIssues){try{const settled=await memberCall('game_settle',{game:'baccarat',issue});syncedBalance=Number(settled.balance??syncedBalance);const payout=(settled.settled||[]).filter(row=>row.username===memberName()).reduce((sum,row)=>sum+Number(row.payout||0),0);if(payout>0)announce(`恭喜您，百家乐补结算派彩 ${fmt(payout)}`,{hold:900});}catch(e){console.warn('baccarat stale settlement retry',issue,e);}}
+      roundIssue=Number(d.round.issue);opensAt=Date.parse(d.round.opensAt);closesAt=Date.parse(d.round.closesAt);
+      const hasCurrentPending=(d.memberBets||[]).some(row=>Number(row.issue)===roundIssue&&row.status==='PENDING');
+      if(localBetIssue&&localBetIssue!==roundIssue&&!hasCurrentPending){for(const z of ZONES){bets[z.id]=0;rebuildStack(z);}confirmed=false;betHistory=[];localBetIssue=0;}
+    }
+    balance=syncedBalance;
     currentServerBets=Array.isArray(d.memberBets)?d.memberBets:[];
     restorePendingBets();
+    balance=Math.max(0,syncedBalance-(confirmed?0:sumBets()));
     if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
     updateHUD();
-  }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}
+  }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}finally{refreshingAccount=false;}
 }
 function betsTotal(){return sumBets();}
 function restorePendingBets(){
@@ -802,34 +815,38 @@ function restorePendingBets(){
   if(!pending.length)return;
   for(const z of ZONES)bets[z.id]=0;
   for(const row of pending){const zone=ZONE_BY[String(row.target)];if(zone)bets[zone.id]+=Number(row.amount||0);}
+  for(const z of ZONES)rebuildStack(z);
   confirmed=true;lastBets={...bets};betHistory=[];state='betting';
+  localBetIssue=roundIssue;
   showBroadcast(`第 ${roundIssue} 期已恢复服务端确认下注`);
 }
 async function submitBets(){
   if(confirmed||state!=='betting'||!sumBets())return;
   if(serverNow()<opensAt||serverNow()>=closesAt-20000){showBroadcast('本期尚未开放或已封盘');return;}
   const entries=ZONES.filter(z=>bets[z.id]>0).map(z=>({id:`baccarat-${roundIssue}-${z.id}`,type:'baccarat_spot',target:z.id,amount:bets[z.id],odds:z.mult}));
-  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;currentServerBets=entries.map(row=>({...row,issue:roundIssue,status:'PENDING',payout:0}));state='betting';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
+  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;localBetIssue=roundIssue;currentServerBets=entries.map(row=>({...row,issue:roundIssue,status:'PENDING',payout:0}));state='betting';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
 }
 async function resolveRound(){
-  if(resolving||!roundIssue||serverNow()<closesAt)return;
+  if(resolving||refreshingAccount||!roundIssue||serverNow()<closesAt)return;
   resolving=true;
   try{
-    const draw=await memberCall('draw_resolve',{game:'baccarat'});
+    const requestedIssue=roundIssue;
+    const draw=await memberCall('draw_resolve',{game:'baccarat',issue:requestedIssue});
     const received=Date.now();serverOffsetMs=Date.parse(draw.serverNow)-received;
-    if(draw.status!=='drawn'){if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);return;}
-    if(Number(draw.issue)!==roundIssue)return;
-    const result=draw.result; const myIssue=roundIssue;
+    let result,myIssue=requestedIssue;
+    if(draw.status==='drawn'&&Number(draw.issue)===requestedIssue)result=draw.result;
+    else if(draw.status==='waiting'&&Number(draw.lastResultIssue)===requestedIssue&&draw.lastResult)result=draw.lastResult;
+    else {if(draw.issue)roundIssue=Number(draw.issue);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);return;}
     const issueBets=currentServerBets.filter(row=>Number(row.issue)===myIssue&&row.status==='PENDING');
     const hadOwnBets=issueBets.length>0;
     if(!betsTotal()&&hadOwnBets){for(const row of issueBets){const zone=ZONE_BY[String(row.target)];if(zone)bets[zone.id]+=Number(row.amount||0);}confirmed=true;}
     let payout=0;
     const settled=await memberCall('game_settle',{game:'baccarat',issue:myIssue});balance=Number(settled.balance??balance);payout=(settled.settled||[]).filter(x=>x.username===memberName()).reduce((s,x)=>s+Number(x.payout||0),0);
-    roundIssue=Number(draw.nextIssue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
+    roundIssue=Number(draw.nextIssue||draw.issue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
     if(!hadOwnBets){for(const z of ZONES)bets[z.id]=0;}
     await showServerRound(result);
     results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});drawRoads();
-    for(const z of ZONES)bets[z.id]=0;confirmed=false;currentServerBets=currentServerBets.map(row=>Number(row.issue)===myIssue?{...row,status:'SETTLED'}:row);state='betting';
+    for(const z of ZONES)bets[z.id]=0;confirmed=false;localBetIssue=0;currentServerBets=currentServerBets.map(row=>Number(row.issue)===myIssue?{...row,status:'SETTLED'}:row);state='betting';
     updateHUD();if(payout>0)await announce(`恭喜您，派彩 ${fmt(payout)}`,{hold:900});
   }catch(e){showBroadcast(`开奖或结算同步失败：${e.message}`);}finally{resolving=false;}
 }
@@ -888,6 +905,7 @@ function placeBet(z, amount = selectedChip) {
   if (state !== 'betting' || confirmed || serverNow() < opensAt || serverNow() >= closesAt - 20000) return;
   if (balance < amount) { showBroadcast('余额不足，请选择较小筹码'); return; }
   if (bets[z.id] + amount > z.max) { showBroadcast(`${z.name} 限红 ${fmt(z.max)}`); return; }
+  if(!sumBets())localBetIssue=roundIssue;
   bets[z.id] += amount; balance -= amount;
   betHistory.push({ id: z.id, amount });
   rebuildStack(z, true); sfxChip(); updateHUD();
@@ -901,7 +919,7 @@ function undoBet() {
 function clearBets() {
   if (state !== 'betting' || confirmed) return;
   for (const z of ZONES) { balance += bets[z.id]; bets[z.id] = 0; rebuildStack(z); }
-  betHistory = []; updateHUD();
+  betHistory = []; localBetIssue=0; updateHUD();
 }
 function rebet() {
   if (state !== 'betting' || confirmed || serverNow() < opensAt || serverNow() >= closesAt - 20000 || !lastBets || sumBets() > 0 || sumBets(lastBets) > balance) return;
@@ -911,6 +929,7 @@ function rebet() {
     betHistory.push({ id: z.id, amount: lastBets[z.id] });
     rebuildStack(z, true);
   }
+  localBetIssue=roundIssue;
   sfxChip(); updateHUD();
 }
 
