@@ -41,6 +41,7 @@ async function secureRound(game: string) {
     const { data, error } = await db.from('secure_race_rounds').select('current_issue,closes_at').eq('game', key).maybeSingle();
     return { data, error };
   }
+  if (game === 'roulette') return await db.from('secure_roulette_rounds').select('current_issue,closes_at').eq('game', 'roulette').maybeSingle();
   return { data: null, error: null };
 }
 async function savePayload(payload: Record<string, any>) {
@@ -59,6 +60,12 @@ const l539Odds = { car: 7.35, star2: 69, star3: 840, noHit5: 1.94, sumSides: 1.9
 const d09Odds = { exact: 9.5, pairAny: 4.75, bigSmall: 1.98, oddEven: 1.98, kill: 1.06 };
 const pk10Sums = [43.6,43.6,21.8,21.8,14.5,14.5,10.9,10.9,8.7,10.9,10.9,14.5,14.5,21.8,21.8,43.6,43.6];
 function expectedOdds(game: string, type: string, target: string, secureOdds: Record<string, number>) {
+  if (game === 'roulette' && type === 'roulette_spot') {
+    const numbers = target.split(',').map(Number);
+    if (!numbers.length || numbers.some((n, i) => !Number.isInteger(n) || n < 0 || n > 36 || numbers.indexOf(n) !== i)) return 0;
+    const count = numbers.length;
+    return count === 1 ? 36 : count === 2 ? 18 : count === 3 ? 12 : count === 4 ? 9 : count === 6 ? 6 : count === 12 ? 3 : count === 18 ? 2 : 0;
+  }
   if (game === 'bingo') {
     if (type === 'bingo_star') return 200000;
     if (type === 'bingo_super') return 48;
@@ -116,7 +123,8 @@ const zodiac=['é©¬','è›‡','é¾™','å…”','è™Ž','ç‰›','é�
 function calculatePayout(game: string, bet: any, raw: any) {
   const target=String(bet.target),type=String(bet.bet_type),amount=Number(bet.amount),odds=Number(bet.odds);
   let multiplier=0,refund=false;
-  if(game==='bingo') { const nums=(raw||[]).map(Number),set=new Set(nums),st=bingoStats(nums); if(type==='bingo_star'){const picks=target.split(',').map(Number),hits=picks.filter(n=>set.has(n)).length;multiplier=bingoStar[String(picks.length)]?.[String(hits)]||0;} else if(type==='bingo_super'&&Number(target)===st.superNum)multiplier=48;else if(type==='bingo_bs'&&target===st.bigSmall)multiplier=6;else if(type==='bingo_oe'&&target===st.oddEven)multiplier=6; }
+  if(game==='roulette') { const picks=target.split(',').map(Number); if(type==='roulette_spot'&&picks.includes(Number(raw))) multiplier=odds; }
+  else if(game==='bingo') { const nums=(raw||[]).map(Number),set=new Set(nums),st=bingoStats(nums); if(type==='bingo_star'){const picks=target.split(',').map(Number),hits=picks.filter(n=>set.has(n)).length;multiplier=bingoStar[String(picks.length)]?.[String(hits)]||0;} else if(type==='bingo_super'&&Number(target)===st.superNum)multiplier=48;else if(type==='bingo_bs'&&target===st.bigSmall)multiplier=6;else if(type==='bingo_oe'&&target===st.oddEven)multiplier=6; }
   else if(game==='l539') { const nums=(raw||[]).map(Number),sum=nums.reduce((a,n)=>a+n,0);if(type==='l539_sum'){if(sum===100)refund=true;else if((target==='æ€»å¤§'&&sum>100)||(target==='æ€»å°'&&sum<100)||(target==='æ€»å•'&&sum%2)||(target==='æ€»åŒ'&&sum%2===0))multiplier=1.95;}else{const picks=target.split(',').map(Number),hits=picks.filter(n=>nums.includes(n)).length;if(type==='l539_car'&&hits===1)multiplier=7.35;if(type==='l539_star2'&&hits===2)multiplier=69;if(type==='l539_star3'&&hits===3)multiplier=840;if(type==='l539_noHit5'&&hits===0)multiplier=1.94;} }
   else if(game==='digit09') { const n=Number(raw);if(type==='d09_exact'&&Number(target)===n)multiplier=9.5;if(type==='d09_kill'&&Number(target)!==n)multiplier=1.06;if(type==='d09_bigSmall'&&((target==='å¤§'&&n>=5)||(target==='å°'&&n<=4)))multiplier=1.98;if(type==='d09_oddEven'&&((target==='å•'&&n%2)||(target==='åŒ'&&n%2===0)))multiplier=1.98;if(type==='d09_pairAny'&&target.split(',').map(Number).includes(n))multiplier=4.75; }
   else if(game==='ca28') { const nums=(raw||[]).map(Number),sum=nums.reduce((a,n)=>a+n,0),bs=sum>=14?'å¤§':'å°',oe=sum%2?'å•':'åŒ';if(type==='ca28_sum'&&Number(target)===sum)multiplier=odds;if(type==='ca28_bigSmall'&&target===bs)multiplier=odds;if(type==='ca28_oddEven'&&target===oe)multiplier=odds;if(type==='ca28_combo'&&target===`${bs}${oe}`)multiplier=odds; }
@@ -290,6 +298,12 @@ Deno.serve(async (req) => {
         secureOdds.horse_exacta_total = (existingBets || []).filter((row: any) => row.bet_type === 'exacta').reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
         secureOdds.horse_trifecta_total = (existingBets || []).filter((row: any) => row.bet_type === 'trifecta').reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
       }
+      if (game === 'roulette') {
+        const { data: round, error: roundError } = await secureRound(game);
+        if (roundError || !round) return reply(503,{error:'轮盘期号暂不可用'});
+        if (issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)
+          return reply(409,{code:'round_changed',error:'本期已封盘，请等下一期',currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:items.map((b:any)=>String(b?.id||''))});
+      }
       for(const item of items){
         const id=text(item?.id,100),type=text(item?.type,40),target=text(item?.target,128),amount=Number(item?.amount),odds=expectedOdds(game,type,target,secureOdds);
         if(!id||!type||!target||!Number.isFinite(amount)||amount<0.01||!Number.isFinite(odds)||odds<=0)return reply(400,{error:'æŠ•æ³¨å†…å®¹æˆ–èµ”çŽ‡æ— æ•ˆ'});
@@ -306,6 +320,8 @@ Deno.serve(async (req) => {
         const {data:round,error}=await db.from('member_secure_rounds').select('current_issue,closes_at').eq('game',game).maybeSingle();
         if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
         if(issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{code:'round_changed',error:`期号已同步到第 ${round.current_issue} 期，本次下注未扣款，请按当前期重新下注`,currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:fresh.map((bet:any)=>bet.id)});
+      } else if (game === 'roulette') {
+        // The round was checked above against the same server-managed round row.
       } else {
         const table=game==='bingo'?'secure_bingo_rounds':game==='l539'?'secure_l539_rounds':game==='digit09'?'secure_d09_rounds':game==='pk10'||game==='horse_racing'?'secure_race_rounds':'';
         if(!table)return reply(400,{error:'æ¸¸æˆæš‚ä¸æ”¯æŒæœåŠ¡ç«¯æŠ•æ³¨'});
@@ -327,6 +343,12 @@ Deno.serve(async (req) => {
     }
     if(action==='draw_resolve'){
       const game=text(body.game,24);
+      if(game==='roulette') {
+        const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
+        const {data,error}=await db.rpc('member_resolve_roulette_draw',{p_result:randomBelow(37)});
+        if(error)throw error;
+        return reply(200,{...data,result:data?.result==null?undefined:Number(data.result),lastResult:data?.lastResult==null?undefined:Number(data.lastResult)});
+      }
       if(game!=='marksix'&&game!=='ca28')return reply(400,{error:'ä¸æ”¯æŒçš„å¼€å¥–æ¸¸æˆ'});
       const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
       let result:any;
@@ -345,6 +367,7 @@ Deno.serve(async (req) => {
       else if(game==='digit09'){const {data,error}=await db.from('secure_d09_draws').select('number').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.number;}
       else if(game==='pk10'||game==='horse_racing'){const {data,error}=await db.from('secure_race_draws').select('result').eq('game',game==='horse_racing'?'horse':'pk10').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.result;}
       else if(game==='marksix'||game==='ca28'){const {data,error}=await db.from('member_secure_draws').select('result').eq('game',game).eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.result;}
+      else if(game==='roulette'){const {data,error}=await db.from('secure_roulette_draws').select('number').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.number;}
       else return reply(409,{error:'è¯¥æ¸¸æˆå°šæœªæŽ¥å…¥æœåŠ¡ç«¯å¯ä¿¡å¼€å¥–ç»“ç®—'});
       if(raw==null)return reply(409,{error:'æœåŠ¡ç«¯å°šæ— è¯¥æœŸå¯ä¿¡å¼€å¥–ç»“æžœ'});
       const {data:bets,error:betError}=await db.from('member_game_bets').select('id,username,bet_type,target,odds,amount').eq('game',game).eq('issue',issue).eq('status','PENDING').limit(5000);
