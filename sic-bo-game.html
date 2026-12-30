@@ -517,6 +517,21 @@
     </div>
 
     <!-- ==================== 核心脚本与平台 API ==================== -->
+
+    <div id="sicbo-win-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-labelledby="sicbo-win-title">
+        <section class="w-full max-w-sm rounded-3xl border-2 border-yellow-300/80 bg-gradient-to-b from-[#3c2506] via-[#17120b] to-[#090b0a] p-7 text-center shadow-[0_0_60px_rgba(245,196,81,.4)]">
+            <div class="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full border border-yellow-200 bg-yellow-400/15 text-4xl text-yellow-300">&#127881;</div>
+            <h2 id="sicbo-win-title" class="font-casino text-2xl font-black tracking-wider text-yellow-300">&#x606D;&#x559C;&#x4E2D;&#x5956;!</h2>
+            <p id="sicbo-win-issue" class="mt-2 text-sm text-yellow-100/75"></p>
+            <div class="mt-4 rounded-2xl border border-yellow-400/30 bg-black/40 px-4 py-3">
+                <div class="text-xs text-yellow-100/65">&#x672C;&#x671F;&#x6D3E;&#x5F69;</div>
+                <div class="mt-1 font-casino text-3xl font-black text-yellow-300">&#x20AE; <span id="sicbo-win-amount">0.00</span></div>
+                <div class="text-xs text-yellow-100/65">USDT</div>
+            </div>
+            <button id="btn-close-sicbo-win" type="button" class="mt-5 w-full rounded-xl bg-gradient-to-r from-yellow-500 to-amber-300 px-4 py-2.5 font-bold text-black">&#x7EE7;&#x7EED;&#x6E38;&#x620F;</button>
+        </section>
+    </div>
+
     <script>
         /**
          * 1. Web Audio API 音效与 Web Speech API 语音播报
@@ -1372,6 +1387,15 @@
                 root.appendChild(item);
             });
         }
+        let sicboWinTimer = 0;
+        function showSicBoWinNotice(issue, payout) {
+            const modal = document.getElementById('sicbo-win-modal');
+            document.getElementById('sicbo-win-issue').textContent = `\u7B2C ${issue} \u671F \u00B7 \u606D\u559C\u8D62\u5F97`;
+            document.getElementById('sicbo-win-amount').textContent = Number(payout).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            modal.classList.replace('hidden', 'flex');
+            clearTimeout(sicboWinTimer);
+            sicboWinTimer = setTimeout(() => modal.classList.replace('flex', 'hidden'), 7000);
+        }
         async function refreshSicBoMember() {
             if (sicboRefreshBusy || game.resolving) return;
             sicboRefreshBusy = true;
@@ -1456,6 +1480,7 @@
                 const nextIssue=Number(draw.status==='drawn'?draw.nextIssue:draw.issue),nextClose=Number(draw.closesAt)||game.closesAt+90000;
                 game.roundId=String(nextIssue);game.opensAt=nextClose-90000;game.closesAt=nextClose;
                 window.SicBoAPI.showResult(dice,payout,()=>{
+                    if(payout>0)showSicBoWinNotice(issue,payout);
                     game.confirmed=false;game.submitting=false;game.bets={};game.betHistory=[];
                     const now=sicboServerNow(),status=now<game.opensAt?'WAITING':now<game.closesAt-20000?'OPEN':'LOCKED';
                     window.SicBoAPI.setRoundInfo({roundId:nextIssue,opensAt:game.opensAt,closesAt:game.closesAt,status,countdown:Math.max(0,Math.ceil((game.closesAt-now)/1000))});
@@ -1472,6 +1497,8 @@
         document.getElementById('btn-bet-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('hidden','flex'));
         document.getElementById('btn-close-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('flex','hidden'));
         document.getElementById('bet-history-modal').addEventListener('click',event=>{if(event.target.id==='bet-history-modal')document.getElementById('bet-history-modal').classList.replace('flex','hidden');});
+        document.getElementById('btn-close-sicbo-win').addEventListener('click',()=>{clearTimeout(sicboWinTimer);document.getElementById('sicbo-win-modal').classList.replace('flex','hidden');});
+        document.getElementById('sicbo-win-modal').addEventListener('click',event=>{if(event.target.id==='sicbo-win-modal'){clearTimeout(sicboWinTimer);event.currentTarget.classList.replace('flex','hidden');}});
         window.addEventListener('load',()=>{void refreshSicBoMember();setInterval(renderSicBoClock,500);setInterval(refreshSicBoMember,5000);});
 
 
