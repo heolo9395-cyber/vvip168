@@ -8,6 +8,20 @@
 
   const username = () => sessionStorage.getItem('marksix_front_user') || localStorage.getItem('marksix_front_user') || '';
   const token = () => sessionStorage.getItem(TOKEN_KEY) || '';
+  const roundFields = {
+    marksix: ['issue', 'round'], ca28: ['ca28Issue', 'ca28Round'], bingo: ['bingoIssue', 'bingoRound'],
+    l539: ['l539Issue', 'l539Round'], digit09: ['d09Issue', 'd09Round'], pk10: ['pk10Issue', 'pk10Round'],
+    horse_racing: ['horseIssue', 'horseRound'],
+  };
+  const pageGame = () => ({'bingo-racing.html':'bingo','ca28-racing.html':'ca28','d09-racing.html':'digit09','horse-racing.html':'horse_racing','l539-racing.html':'l539','pk10-racing.html':'pk10','macau-lottery.html':'marksix'})[location.pathname.split('/').pop()] || '';
+  function applyRound(payload, game, round) {
+    const fields = roundFields[game], issue = Number(round?.issue), closesAt = Date.parse(round?.closesAt);
+    if (!fields || !Number.isSafeInteger(issue) || issue < 1 || !Number.isFinite(closesAt)) return false;
+    const changed = Number(payload[fields[0]]) !== issue || Number(payload[fields[1]]?.nextDrawAt || 0) !== closesAt;
+    payload[fields[0]] = issue;
+    payload[fields[1]] = { nextDrawAt: closesAt };
+    return changed;
+  }
   async function service(action, values = {}) {
     const auth = token();
     if (!auth) throw new Error('会员登录已过期，请重新登录');
@@ -17,7 +31,7 @@
       body: JSON.stringify({ action, username: username(), ...values }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok === false) throw new Error(data.error || `会员服务请求失败 (${response.status})`);
+    if (!response.ok || data.ok === false) { const error = new Error(data.error || `会员服务请求失败 (${response.status})`); error.status = response.status; error.data = data; throw error; }
     return data;
   }
   function displayBalance(value) {
@@ -57,8 +71,11 @@
   async function synchronize(payload) {
     const user = username();
     if (!user || !token() || !payload?.users?.[user]) return;
-    const account = await service('balance');
+    const activeGame = pageGame();
+    const account = await service('balance', activeGame ? { game: activeGame } : {});
     displayBalance(account.balance);
+    if (activeGame && account.round) applyRound(payload, activeGame, account.round);
+    payload.users[user].balance = Number(account.balance || 0);
     payload.users[user].rebateBalance = Number(account.rebateBalance || 0);
 
     const bets = Array.isArray(payload.bets) ? payload.bets : [];
@@ -73,8 +90,19 @@
     for (const group of groups.values()) {
       const pending = group.bets.filter(bet => bet.status === 'PENDING');
       if (pending.length) {
-        const placed = await service('wager_submit', { game: group.game, issue: group.issue, bets: pending });
-        displayBalance(placed.balance);
+        try {
+          const placed = await service('wager_submit', { game: group.game, issue: group.issue, bets: pending });
+          displayBalance(placed.balance);
+          payload.users[user].balance = Number(placed.balance || 0);
+        } catch (error) {
+          if (error.data?.code === 'round_changed') {
+            applyRound(payload, group.game, { issue: error.data.currentIssue, closesAt: error.data.closesAt });
+            const rejected = new Set((error.data.rejectedBetIds || []).map(String));
+            payload.bets = (payload.bets || []).filter(bet => !rejected.has(String(bet?.id || '')));
+            payload.users[user].balance = Number(account.balance || 0);
+          }
+          throw error;
+        }
       }
       const hasClientSettlement = group.bets.some(bet => bet.status && bet.status !== 'PENDING');
       if (!hasClientSettlement) continue;
@@ -114,6 +142,7 @@
         catch (error) {
           const u = username();
           if (u && parsed.payload?.users?.[u] && confirmedBalance !== null) parsed.payload.users[u].balance = confirmedBalance;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.payload)); } catch {}
           const notify = window.showToast || window.toast;
           if (typeof notify === 'function') notify(error.message || '服务端余额同步失败，投注未提交');
           return new Response(JSON.stringify({ error: 'member_balance_sync_failed' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
@@ -129,16 +158,20 @@
     if (refreshTask) return refreshTask;
     refreshTask = (async () => {
       try {
-        const result = await service('balance');
+        const game = pageGame();
+        const result = await service('balance', game ? { game } : {});
         displayBalance(result.balance);
         const payload = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         removeSharedPasswords(payload);
         const account = payload.users?.[username()];
+        let changed = false;
         if (account && (Number(account.balance) !== Number(result.balance) || Number(account.rebateBalance || 0) !== Number(result.rebateBalance || 0))) {
           account.balance = Number(result.balance);
           account.rebateBalance = Number(result.rebateBalance || 0);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          changed = true;
         }
+        if (game && result.round && applyRound(payload, game, result.round)) changed = true;
+        if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch {}
     })().finally(() => { refreshTask = null; });
     return refreshTask;

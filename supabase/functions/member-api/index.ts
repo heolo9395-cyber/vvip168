@@ -19,6 +19,30 @@ async function legacyPayload() {
   if (error) throw error;
   return data?.payload || {};
 }
+async function secureRound(game: string) {
+  if (game === 'marksix' || game === 'ca28') {
+    const { data, error } = await db.from('member_secure_rounds').select('current_issue,closes_at').eq('game', game).maybeSingle();
+    return { data, error };
+  }
+  if (game === 'bingo') {
+    const { data, error } = await db.from('secure_bingo_rounds').select('current_issue,closes_at').eq('game', game).maybeSingle();
+    return { data, error };
+  }
+  if (game === 'l539') {
+    const { data, error } = await db.from('secure_l539_rounds').select('current_issue,closes_at').eq('game', game).maybeSingle();
+    return { data, error };
+  }
+  if (game === 'digit09') {
+    const { data, error } = await db.from('secure_d09_rounds').select('current_issue,closes_at').eq('game', game).maybeSingle();
+    return { data, error };
+  }
+  if (game === 'pk10' || game === 'horse_racing') {
+    const key = game === 'horse_racing' ? 'horse' : game;
+    const { data, error } = await db.from('secure_race_rounds').select('current_issue,closes_at').eq('game', key).maybeSingle();
+    return { data, error };
+  }
+  return { data: null, error: null };
+}
 async function savePayload(payload: Record<string, any>) {
   if (payload.users && typeof payload.users === 'object') for (const user of Object.values(payload.users) as any[]) if (user && typeof user === 'object') delete user.password;
   const { error } = await db.from('lottery_state').upsert({ id: 'marksix_vip_split_v1', payload, updated_at: new Date().toISOString() }, { onConflict: 'id' });
@@ -243,7 +267,9 @@ Deno.serve(async (req) => {
       const { data: rebateData, error: rebateError } = await db.rpc('member_get_wager_rebate', { p_username: member });
       if (rebateError) throw rebateError;
       const rebateBalance = Number(rebateData || 0);
-      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {} });
+      const game = text(body.game, 24), { data: round, error: roundError } = await secureRound(game);
+      if (roundError) throw roundError;
+      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), closesAt: round.closes_at } : null });
     }
     if (action === 'rebate_claim') {
       const { data, error } = await db.rpc('member_claim_wager_rebate', { p_username: member });
@@ -279,14 +305,14 @@ Deno.serve(async (req) => {
       if (game==='marksix'||game==='ca28') {
         const {data:round,error}=await db.from('member_secure_rounds').select('current_issue,closes_at').eq('game',game).maybeSingle();
         if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
-        if(issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{error:'æœ¬æœŸå·²å°ç›˜æˆ–æœŸå·å·²å˜åŒ–'});
+        if(issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{code:'round_changed',error:`期号已同步到第 ${round.current_issue} 期，本次下注未扣款，请按当前期重新下注`,currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:fresh.map((bet:any)=>bet.id)});
       } else {
         const table=game==='bingo'?'secure_bingo_rounds':game==='l539'?'secure_l539_rounds':game==='digit09'?'secure_d09_rounds':game==='pk10'||game==='horse_racing'?'secure_race_rounds':'';
         if(!table)return reply(400,{error:'æ¸¸æˆæš‚ä¸æ”¯æŒæœåŠ¡ç«¯æŠ•æ³¨'});
         const key=game==='horse_racing'?'horse':game;
         const {data:round,error}=await db.from(table).select('current_issue,closes_at').eq('game',key).maybeSingle();
         if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
-        if(Number(round.current_issue)!==issue||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{error:'æœ¬æœŸå·²å°ç›˜æˆ–æœŸå·å·²å˜åŒ–'});
+        if(Number(round.current_issue)!==issue||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{code:'round_changed',error:`期号已同步到第 ${round.current_issue} 期，本次下注未扣款，请按当前期重新下注`,currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:fresh.map((bet:any)=>bet.id)});
       }
       const stableRequestId=`wager-${await sha256(`${game}:${issue}:${fresh.map(b=>b.id).sort().join('|')}`)}`;
       const {data:placed,error:placeError}=await db.rpc('member_place_game_bets',{p_username:member,p_game:game,p_issue:issue,p_request_id:stableRequestId,p_bets:fresh});
