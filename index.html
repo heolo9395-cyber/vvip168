@@ -302,7 +302,6 @@ th{color:var(--muted);white-space:nowrap}
     <button type="button" class="fnav-item" data-nav="wallet" onclick="handleFrontNav('wallet')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8h15a3 3 0 0 1 3 3v2h-6a2 2 0 0 1 0-4h6M16 11h.01"/><path d="M6 5V3h11"/></svg><span class="nav-label">绑定钱包</span></button>
     <button type="button" class="fnav-item" data-nav="tx" onclick="handleFrontNav('tx')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3"/><path d="M8 12h8"/></svg><span class="nav-label">充提中心</span></button>
     <button type="button" class="fnav-item" onclick="openSupportChat()"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span class="nav-label">客服消息</span></button>
-    <button type="button" class="fnav-item" data-nav="history" onclick="handleFrontNav('history')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M4 5v4h4"/></svg><span class="nav-label">历史开奖</span></button>
     <button type="button" class="fnav-item" data-nav="mybets" onclick="handleFrontNav('mybets')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14v17l-7-4-7 4v-17Z"/><path d="M8.5 8h7M8.5 11.5h7"/></svg><span class="nav-label">我的注单</span></button>
     <button type="button" class="fnav-item" data-nav="replay" onclick="handleFrontNav('replay')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 5.3M4 5v6h6"/><path d="m10 9 5 3-5 3V9Z"/></svg><span class="nav-label">重播开彩</span></button>
     <button type="button" class="fnav-item" data-nav="profile" onclick="handleFrontNav('profile')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="nav-label">会员资料</span></button>
@@ -425,9 +424,9 @@ th{color:var(--muted);white-space:nowrap}
 </div>
 </div>
 
-<div class="modal-bg" id="historyModal"><div class="modal modal-lg">
-  <h3><span id="historyModalTitle">📜 历史开奖记录</span><button class="btn btn-dark" onclick="closeModal('historyModal')">关闭</button></h3>
-  <div style="overflow-x:auto"><table><thead id="historyModalHead"></thead><tbody id="historyModalBody"></tbody></table></div>
+<div class="modal-bg" id="myBetsModal"><div class="modal modal-lg">
+  <h3><span id="myBetsModalTitle">我的注单记录</span><button class="btn btn-dark" onclick="closeModal('myBetsModal')">关闭</button></h3>
+  <div style="overflow-x:auto"><table><thead id="myBetsModalHead"></thead><tbody id="myBetsModalBody"></tbody></table></div>
 </div></div>
 
 <div class="modal-bg" id="gameRulesModal"><div class="modal">
@@ -789,17 +788,12 @@ drawLuxuryPoster('art539',{bg0:'#065f46',bg1:'#091826',glow:'rgba(16,185,129,.38
 drawLuxuryPoster('artDigit09',{bg0:'#311042',bg1:'#0c1224',glow:'rgba(251,191,36,.38)',bLight:'#fde047',bMid:'#d97706',bDark:'#78350f',badge:'0-9 极速',title:'金钻零九',sub:'DIAMOND 0-9 BONUS',tagline:'定胆 9.5x · 杀1码 · 双号包中',balls:[[545,165,24,'03',false],[655,145,24,'07',false],[695,215,36,'09',true]]});
 }
 
-const RED_WAVE=[1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
-const BLUE_WAVE=[3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
-const ZODIAC_NAMES=['马','蛇','龙','兔','虎','牛','鼠','猪','狗','鸡','猴','羊'];
 const TWO_SIDES=['特大','特小','特单','特双','合单','合双','尾大','尾小'];
 const TOTAL_SIDES=['总大','总小','总单','总双'];
 const FIRST_DEPOSIT_BONUS_RATE=.38;
 const ROUND_SECONDS=120,BINGO_ROUND_SECONDS=300,L539_ROUND_SECONDS=180,D09_ROUND_SECONDS=90,CA28_ROUND_SECONDS=180,PK10_ROUND_SECONDS=180;
 const STORAGE_KEY='marksix_vip_split_v1',SYNC_CHANNEL_NAME='marksix_sync_v1',SESSION_USER_KEY='marksix_front_user',ROUND_LOCK_KEY='marksix_round_lock_v1',ROUND_KEEP_COUNT=100;
 const pad=n=>n<10?'0'+n:String(n);
-const getWaveLabel=n=>RED_WAVE.includes(Number(n))?'红波':BLUE_WAVE.includes(Number(n))?'蓝波':'绿波';
-const getZodiacLabel=n=>ZODIAC_NAMES[(Number(n)-1)%12]||'-';
 const DEFAULT_STATE={
 issue:2026352,status:'OPEN',currentUser:null,
 bingoIssue:115072002,bingoHistory:[{issue:115072001,numbers:[3,7,11,15,19,22,26,31,34,38,42,45,49,53,58,61,66,70,75,68]}],
@@ -955,7 +949,7 @@ return{pull,push,subscribe:fn=>subs.add(fn),isPushing:()=>pushing};
 let state=loadState(),lastRawSnapshot=localStorage.getItem(STORAGE_KEY)||'';
 const walletRejectSyncedUsers=new Set();
 let lastTickerPrevIssue=null;
-let authMode='reg',captchaAnswer=0,activeGame='marksix',pendingScreenshotData='';
+let authMode='reg',captchaAnswer=0,pendingScreenshotData='';
 let txSubmitting=false,walletSubmitting=false;
 const pendingDepositApprovals=new Map();
 let supportChatTimer=null,supportChatBusy=false;
@@ -1088,7 +1082,6 @@ if(key==='lobby'){backToLobby();return;}
 if(['marksix','bingo','l539','digit09','ca28','pk10'].includes(key)){enterGame(key);return;}
 if(key==='wallet'){openWalletModal();return;}
 if(key==='tx'){openTxModal('DEPOSIT');return;}
-if(key==='history'){openActiveHistoryModal();return;}
 if(key==='replay'){
   const latest=(loadState().history||DEFAULT_STATE.history)[0]||DEFAULT_STATE.history[0];
   const numbers=[...(latest.normal||[]).slice(0,6),latest.special].join(',');
@@ -1154,23 +1147,12 @@ function createIssueSeededRng(seed){let x=(Number(seed)||2026351)*2654435761>>>0
 function maskUsername(raw){const s=String(raw||'vip');return s.length<=2?s[0]+'***':s.slice(0,2)+'***'+s.slice(-2);}
 function renderTicker(issue){const track=document.getElementById('tickerTrack'),rng=createIssueSeededRng(issue),prefixes=['vip','u88','mac','金沙','濠江','旺财','极速','lucky','btc','trc'],plays=['特码直选','平码命中','总和两面','宾果3星','539全车','金钻定胆'],items=[],count=5+Math.floor(rng()*4);for(let i=0;i<count;i++)items.push({user:maskUsername(prefixes[Math.floor(rng()*prefixes.length)]+Math.floor(100+rng()*899)),play:plays[Math.floor(rng()*plays.length)],win:(120+rng()*9880).toFixed(2)});const html=items.map(x=>`<span class="ticker-item">上期 第 ${issue} 期 · <span class="ticker-user">${x.user}</span> 中 ${x.play} <span class="ticker-win">+${Number(x.win).toFixed(2)} USDT</span></span>`).join('');track.innerHTML=html+html;track.style.animationDuration=`${Math.max(18,count*4.5)}s`;}
 
-function buildHistoryTable(game,snap){
- const rows=game==='bingo'?(snap.bingoHistory||[]):game==='l539'?(snap.l539History||[]):game==='digit09'?(snap.d09History||[]):game==='ca28'?(snap.ca28History||[]):game==='pk10'?(snap.pk10History||[]):(snap.history||[]);
- const title={bingo:'????????',l539:'??539????',digit09:'????????',ca28:'???28????',pk10:'PK10????'}[game]||'???????';
- if(game==='bingo')return{title,head:'<tr><th>??</th><th>20?????</th><th>???</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>{const nums=r.numbers||[],big=nums.filter(n=>n>=41).length,small=nums.length-big,odd=nums.filter(n=>n%2).length,even=nums.length-odd;return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.map(pad).join(' ? ')}</td><td>${pad(nums[19]??0)}</td><td>${big>=13?'?':small>=13?'?':'?'} / ${odd>=13?'?':even>=13?'?':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
- if(game==='l539')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>????</th></tr>',body:rows.length?rows.map(r=>{const nums=r.numbers||[],sum=nums.reduce((a,b)=>a+Number(b||0),0);return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.map(pad).join(' ? ')}</td><td>${sum}</td><td>${sum>100?'??':sum<100?'??':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
- if(game==='digit09')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>??</th></tr>',body:rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.issue)}</td><td>${Number(r.num)}</td><td>${r.num>=5?'?':'?'}</td><td>${r.num%2===0?'?':'?'}</td></tr>`).join(''):'<tr><td colspan="4">????</td></tr>'};
- if(game==='ca28')return{title,head:'<tr><th>??</th><th>????</th><th>??</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>{const nums=(r.numbers||[]).map(Number),sum=nums.reduce((a,b)=>a+b,0);return`<tr><td>${escapeHtml(r.issue)}</td><td>${nums.join(' + ')}</td><td>${sum}</td><td>${sum>13?'?':sum<14?'?':'?'} / ${sum%2?'?':'?'}</td></tr>`}).join(''):'<tr><td colspan="4">????</td></tr>'};
- if(game==='pk10')return{title,head:'<tr><th>??</th><th>???</th><th>????</th></tr>',body:rows.length?rows.map(r=>{const ranks=r.ranks||[];return`<tr><td>${escapeHtml(r.issue)}</td><td>${ranks.slice(0,3).map(pad).join(' ? ')}</td><td>${ranks.map((n,i)=>`${i+1}:${pad(n)}`).join(' ? ')}</td></tr>`}).join(''):'<tr><td colspan="3">????</td></tr>'};
- return{title,head:'<tr><th>??</th><th>??</th><th>???</th><th>?? / ??</th></tr>',body:rows.length?rows.map(r=>`<tr><td>${escapeHtml(r.issue)}</td><td>${(r.normal||[]).map(pad).join(' ? ')}</td><td>${pad(r.special)}</td><td>${getWaveLabel(r.special)} / ${getZodiacLabel(r.special)}</td></tr>`).join(''):'<tr><td colspan="4">????</td></tr>'};
-}
+
 function getVisibleUserBets(snap=loadState(),username=currentUsername()){
  return (snap.bets||[]).filter(b=>b.user===username).slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
 }
 function renderMyBetRows(mine){const ordered=mine.slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));return ordered.length?ordered.map(b=>`<tr><td>${escapeHtml(b.issue)}</td><td>${escapeHtml(b.gameName||'六合彩')}</td><td>${escapeHtml(b.typeName)}</td><td><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.odds)}</td><td>${Number(b.amount).toFixed(2)} USDT</td><td>${escapeHtml(b.status)}</td><td style="color:#4ade80">${Number(b.payout)>0?'+'+Number(b.payout).toFixed(2)+' USDT':'-'}</td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--muted)">暂无注单</td></tr>';}
-function openMyBetsModal(){if(!currentUsername())return showToast('????');const mine=getVisibleUserBets(loadState(),currentUsername()),modal=document.getElementById('historyModal');modal.dataset.content='mybets';document.getElementById('historyModalTitle').textContent='?????? (USDT)';document.getElementById('historyModalHead').innerHTML='<tr><th>??</th><th>??</th><th>??</th><th>??/??</th><th>??</th><th>?? (USDT)</th><th>??</th><th>?? (USDT)</th></tr>';document.getElementById('historyModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
-function openActiveHistoryModal(){const t=buildHistoryTable(activeGame,loadState()),modal=document.getElementById('historyModal');modal.dataset.content='history';document.getElementById('historyModalTitle').textContent=t.title;document.getElementById('historyModalHead').innerHTML=t.head;document.getElementById('historyModalBody').innerHTML=t.body;modal.classList.add('show');}
-function openHistoryModal(){openActiveHistoryModal();}
+function openMyBetsModal(){if(!currentUsername())return showToast('????');const mine=getVisibleUserBets(loadState(),currentUsername()),modal=document.getElementById('myBetsModal');document.getElementById('myBetsModalTitle').textContent='?????? (USDT)';document.getElementById('myBetsModalHead').innerHTML='<tr><th>??</th><th>??</th><th>??</th><th>??/??</th><th>??</th><th>?? (USDT)</th><th>??</th><th>?? (USDT)</th></tr>';document.getElementById('myBetsModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
 function openGameRules(game){const rules={
   marksix:{title:'极速六合彩 · 游戏说明',items:[['开奖方式','每期开奖 6 个平码和 1 个特别号码，号码范围为 1–49。'],['投注方式','可选择特码、平码、两面、总和、波色、生肖或连码；按所选玩法匹配开奖号码结算。']]},
@@ -1329,9 +1311,9 @@ document.getElementById('hdrBalance').textContent=formatUsdt(user.balance);
 checkWalletRejectPopup(u,user);
 if(document.getElementById('profileModal').classList.contains('show'))openProfileModal();
 if(document.getElementById('txModal').classList.contains('show'))syncTxFormMode();
-const historyModal=document.getElementById('historyModal');
-if(historyModal.classList.contains('show')&&historyModal.dataset.content==='mybets'){
- document.getElementById('historyModalBody').innerHTML=renderMyBetRows(getVisibleUserBets(state,u));
+const myBetsModal=document.getElementById('myBetsModal');
+if(myBetsModal.classList.contains('show')){
+ document.getElementById('myBetsModalBody').innerHTML=renderMyBetRows(getVisibleUserBets(state,u));
 }
 }
 
