@@ -726,7 +726,7 @@ let discardCount = 0;
 let cardMeshes = [];
 let results = [];
 let greeted = false;
-let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false, refreshingAccount = false, currentServerBets = [], localBetIssue = 0;
+let roundIssue = 0, roadStartIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false, refreshingAccount = false, currentServerBets = [], localBetIssue = 0;
 
 const rand = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 function buildShoe() {
@@ -804,6 +804,7 @@ async function refreshAccount(){
       const staleIssues=[...new Set((d.memberBets||[]).filter(row=>row.status==='PENDING'&&Number(row.issue)<Number(d.round.issue)).map(row=>Number(row.issue)))];
       for(const issue of staleIssues){try{const settled=await memberCall('game_settle',{game:'baccarat',issue});syncedBalance=Number(settled.balance??syncedBalance);const payout=(settled.settled||[]).filter(row=>row.username===memberName()).reduce((sum,row)=>sum+Number(row.payout||0),0);if(payout>0)announce(`恭喜您，百家乐补结算派彩 ${fmt(payout)}`,{hold:900});}catch(e){console.warn('baccarat stale settlement retry',issue,e);}}
       roundIssue=Number(d.round.issue);opensAt=Date.parse(d.round.opensAt);closesAt=Date.parse(d.round.closesAt);
+      roadStartIssue=Math.floor((roundIssue-1)/55)*55+1;
       const hasCurrentPending=(d.memberBets||[]).some(row=>Number(row.issue)===roundIssue&&row.status==='PENDING');
       if(localBetIssue&&localBetIssue!==roundIssue&&!hasCurrentPending){for(const z of ZONES){bets[z.id]=0;rebuildStack(z);}confirmed=false;betHistory=[];localBetIssue=0;}
     }
@@ -811,7 +812,7 @@ async function refreshAccount(){
     currentServerBets=Array.isArray(d.memberBets)?d.memberBets:[];
     restorePendingBets();
     balance=Math.max(0,syncedBalance-(confirmed?0:sumBets()));
-    if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
+    if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.filter(x=>Number(x.issue)>=roadStartIssue).slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
     updateHUD();
   }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}finally{refreshingAccount=false;}
 }
@@ -1020,6 +1021,7 @@ async function reshuffle() {
   try{
     await sleep(2400);
     shoe = buildShoe(); discardCount = 0; discardStack.scale.y = 0.001;
+    roadStartIssue=roundIssue;results=[];
     drawRoads();
   }finally{
     modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
