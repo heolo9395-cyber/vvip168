@@ -175,7 +175,6 @@
       <div class="meter bal"><span>余额</span><b id="balance">10,000</b></div>
       <div class="meter clock"><span>期号 · 倒计时</span><b id="roundClock">同步中</b></div>
       <div class="meter"><span>本局下注</span><b id="totalBet">0</b></div>
-      <div class="meter"><span>开奖方式</span><b id="shoeLeft">服务端</b></div>
     </div>
     <div class="tools">
       <button class="tbtn" id="voiceBtn" aria-pressed="true" aria-label="语音播报">
@@ -760,7 +759,6 @@ DENOMS.forEach((d) => {
 function updateHUD() {
   $('balance').textContent = fmt(balance);
   $('totalBet').textContent = fmt(sumBets());
-  $('shoeLeft').textContent = '服务端';
   const betting = state === 'betting';
   const total = sumBets();
   $('dealBtn').disabled = !betting || confirmed || total <= 0 || serverNow() < opensAt || serverNow() >= closesAt - 20000;
@@ -818,7 +816,6 @@ function restorePendingBets(){
   for(const z of ZONES)rebuildStack(z);
   confirmed=true;lastBets={...bets};betHistory=[];state='betting';
   localBetIssue=roundIssue;
-  showBroadcast(`第 ${roundIssue} 期已恢复服务端确认下注`);
 }
 async function submitBets(){
   if(confirmed||state!=='betting'||!sumBets())return;
@@ -938,7 +935,6 @@ async function dealTo(card, slot) {
   const m = makeCard(card);
   m.position.copy(SHOE_OUT); m.rotation.y = -0.4;
   scene.add(m); cardMeshes.push(m); sfxCard();
-  shoeLeftUpdate();
   const from = m.position.clone(), to = new THREE.Vector3(slot.x, 0.015, slot.z);
   const ry0 = -0.4, ry1 = slot.ry;
   await tween(560, (t) => {
@@ -948,7 +944,6 @@ async function dealTo(card, slot) {
   }, easeOut);
   return m;
 }
-function shoeLeftUpdate() { $('shoeLeft').textContent = '服务端'; }
 async function flipCard(m, dur = 560) {
   sfxCard();
   const y0 = m.position.y;
@@ -1270,7 +1265,6 @@ function loop(now) {
   requestAnimationFrame(loop);
   state = 'betting';
   updateHUD();
-  showBroadcast('会员账户同步中');
   setTimeout(() => $('loader').classList.add('hide'), 250);
   await refreshAccount();
 })();
