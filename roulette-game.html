@@ -205,6 +205,16 @@
   .win-card h2 { margin: 0 0 12px; color: var(--gold); font: 800 26px Cinzel, "Noto Serif SC", serif; }
   .win-card p { margin: 0 0 20px; font-size: 15px; }
   .win-card strong { display: block; margin-top: 8px; color: #fff0b3; font: 800 32px Cinzel, "Noto Serif SC", serif; }
+  .history-modal { position:fixed; inset:0; z-index:1001; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.72); backdrop-filter:blur(5px); }
+  .history-modal[hidden] { display:none; }
+  .history-card { width:min(650px,100%); max-height:min(78vh,720px); overflow:auto; padding:20px; border:1px solid var(--gold); border-radius:16px; background:#102016; box-shadow:0 20px 70px #0009; }
+  .history-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .history-head h2 { color:var(--gold); font:700 20px Cinzel,"Noto Serif SC",serif; }
+  .history-list { display:grid; gap:8px; }
+  .history-row { display:grid; grid-template-columns:70px 1fr auto auto; gap:10px; align-items:center; padding:9px 10px; border-radius:9px; background:rgba(255,255,255,.045); font-size:12px; }
+  .history-row b { font-variant-numeric:tabular-nums; }
+  .history-status { color:#cbd5e1; }
+  .history-status.pending { color:#fbbf24; }
   @keyframes winPop { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
@@ -226,6 +236,7 @@
       <div class="meter"><span>期号 · 倒计时</span><b id="roundClock">-- · --:--</b></div>
       <div class="meter"><span>本局下注</span><b id="totalBet">0</b></div>
       <div class="meter win"><span>上局赢得</span><b id="lastWin">0</b></div>
+      <button class="sound-btn" id="betHistoryBtn" type="button">下注记录</button>
     </div>
   </header>
 
@@ -285,6 +296,9 @@
 
 <div class="win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
   <section class="win-card"><h2 id="winTitle">恭喜中奖</h2><p>本期派彩金额<strong id="winAmount">0 USDT</strong></p><button class="spin" id="winClose" type="button">继续游戏</button></section>
+</div>
+<div class="history-modal" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
+  <section class="history-card"><div class="history-head"><h2 id="historyTitle">会员下注记录</h2><button class="sound-btn" id="historyClose" type="button">关闭</button></div><div class="history-list" id="historyList"><div class="road-empty">记录同步中…</div></div></section>
 </div>
 
 <audio id="bgMusic" src="./shinobi_striker_lobby.mp3" preload="auto" loop></audio>
@@ -483,7 +497,7 @@ const sfx = (() => {
 
 const state = {
   balance: 0, chip: 100, bets: new Map(), undo: [], lastBets: null,
-  spinning: false, history: [], drawRoad: [], issue: 0, opensAt: 0, closesAt: 0, confirmed: false, resolving: false, serverOffsetMs: 0,
+  spinning: false, history: [], drawRoad: [], issue: 0, opensAt: 0, closesAt: 0, confirmed: false, resolving: false, serverOffsetMs: 0, serverBets: [],
 };
 const spots = new Map();
 const numCells = {};
@@ -848,6 +862,7 @@ async function refreshMemberRound() {
     const result = await memberCall('balance', { game:'roulette' });
     applyServerTime(result.serverNow, sentAt, Date.now());
     state.balance = Number(result.balance || 0) - ((state.confirmed || state.spinning) ? 0 : totalBet());
+    state.serverBetsBalance = Number(result.balance || 0);
     if (result.round) { state.issue = Number(result.round.issue); state.opensAt = Date.parse(result.round.opensAt || '') || 0; state.closesAt = Date.parse(result.round.closesAt); }
     if (Array.isArray(result.rouletteHistory)) {
       state.drawRoad = result.rouletteHistory.slice(0,20).map(row => ({ issue:Number(row.issue), number:Number(row.number) }));
@@ -855,9 +870,38 @@ async function refreshMemberRound() {
       renderHistory();
       renderRoad();
     }
+    if (Array.isArray(result.memberBets)) {
+      state.serverBets = result.memberBets;
+      restoreCurrentBets();
+      if (!$('historyModal').hidden) renderBetHistory();
+    }
     $('balance').textContent = fmt(Math.max(0,state.balance));
   } catch (error) { $('balance').textContent = '请登录'; if (!state.bets.size) setStatus(error.message); }
 }
+function restoreCurrentBets() {
+  if (state.confirmed || state.spinning || !state.issue) return;
+  const pending = (state.serverBets || []).filter(row => Number(row.issue)===state.issue && row.status==='PENDING');
+  if (!pending.length) return;
+  state.bets.clear();
+  for (const row of pending) {
+    const key = keyOf(String(row.target).split(',').map(Number));
+    if (spots.has(key)) { state.bets.set(key,(state.bets.get(key)||0)+Number(row.amount||0)); renderSpot(key); }
+  }
+  state.confirmed = true;
+  state.lastBets = new Map(state.bets);
+  state.balance = Number(state.serverBetsBalance ?? state.balance);
+  state.bets.forEach((amount,key)=>{ const spot=spots.get(key); if(spot)renderSpot(key); });
+  setStatus(`第 ${state.issue} 期已有服务端确认下注 · 刷新后已恢复`, 'live');
+}
+function renderBetHistory() {
+  const rows = (state.serverBets || []).slice(0,100);
+  $('historyList').innerHTML = rows.length ? rows.map(row => {
+    const status = row.status==='PENDING'?'待开奖':row.status==='WIN'?'中奖':row.status==='REFUND'?'退还':'未中奖';
+    const paid = row.payout>0 ? `派彩 ${fmt(Number(row.payout))} U` : '—';
+    return `<div class="history-row"><b>第 ${row.issue} 期</b><span>${escapeHtml(row.targetLabel || row.target)}</span><span class="history-status ${row.status==='PENDING'?'pending':''}">${status}</span><span>${fmt(Number(row.amount||0))} U · ${paid}</span></div>`;
+  }).join('') : '<div class="road-empty">暂无下注记录</div>';
+}
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 function applyServerTime(value, sentAt, receivedAt) {
   const serverMs = Date.parse(value);
   if (Number.isFinite(serverMs)) state.serverOffsetMs = serverMs - (sentAt + receivedAt) / 2;
@@ -1312,6 +1356,9 @@ $('sound').addEventListener('click', () => {
 });
 $('winClose').addEventListener('click', () => { $('winModal').hidden = true; });
 document.getElementById('winModal').addEventListener('click', event => { if (event.target.id === 'winModal') event.currentTarget.hidden = true; });
+$('betHistoryBtn').addEventListener('click', async () => { $('historyModal').hidden=false; renderBetHistory(); await refreshMemberRound(); });
+$('historyClose').addEventListener('click', () => { $('historyModal').hidden=true; });
+$('historyModal').addEventListener('click', event => { if(event.target.id==='historyModal')event.currentTarget.hidden=true; });
 const bgMusic = $('bgMusic');
 bgMusic.volume = 0.28;
 let musicEnabled = true;

@@ -294,17 +294,21 @@ Deno.serve(async (req) => {
       if (roundError) throw roundError;
       let rouletteHistory: any[] = [];
       let baccaratHistory: any[] = [];
+      let memberBets: any[] = [];
       if (game === 'roulette') {
         const { data: rows, error: historyError } = await db.from('secure_roulette_draws').select('issue,number').order('issue', { ascending: false }).limit(20);
         if (historyError) throw historyError;
         rouletteHistory = rows || [];
+        const {data: betRows,error:betError}=await db.from('member_game_bets').select('id,issue,bet_type,target,amount,status,payout,created_at').eq('username',member).eq('game','roulette').order('created_at',{ascending:false}).limit(100);
+        if(betError)throw betError;
+        memberBets=(betRows||[]).map((row:any)=>({...row,targetLabel:row.bet_type==='roulette_spot'?`${row.target.split(',').length===1?'直注 ':''}${row.target}`:row.target}));
       }
       if (game === 'baccarat') {
         const { data: rows, error: historyError } = await db.from('secure_baccarat_draws').select('issue,result').order('issue',{ascending:false}).limit(100);
         if (historyError) throw historyError;
         baccaratHistory = rows || [];
       }
-      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), opensAt: round.opens_at, closesAt: round.closes_at } : null, rouletteHistory, baccaratHistory, serverNow: new Date().toISOString() });
+      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), opensAt: round.opens_at, closesAt: round.closes_at } : null, rouletteHistory, baccaratHistory, memberBets, serverNow: new Date().toISOString() });
     }
     if (action === 'rebate_claim') {
       const { data, error } = await db.rpc('member_claim_wager_rebate', { p_username: member });
