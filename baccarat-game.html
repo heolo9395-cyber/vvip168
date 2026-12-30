@@ -243,7 +243,7 @@
   </div>
 
   <aside id="road" aria-label="路单">
-    <div class="road-head"><h2>路 单</h2><small id="roundNo">第 0 局</small></div>
+    <div class="road-head"><h2>路 单</h2><small id="roundNo">期号同步中</small></div>
     <div class="counts">
       <div class="c-b"><span>庄</span><b id="cB">0</b></div>
       <div class="c-p"><span>闲</span><b id="cP">0</b></div>
@@ -269,7 +269,7 @@
   <div id="hint">点击桌面区域下注 · 键盘 1–5 快速下注 · 空格发牌</div>
 
   <section class="betting-panel" aria-label="百家乐下注区">
-    <div class="betting-head"><span>下注区</span><small>先选筹码，再点下方下注位置</small></div>
+    <div class="betting-head"><span>下注区</span><small><b id="bettingIssue">期号同步中</b> · 先选筹码，再点下方下注位置</small></div>
     <div class="bet-zone-grid" id="betZoneGrid"></div>
   <footer class="dock">
     <div class="chips" role="radiogroup" aria-label="选择筹码面额" id="chips"></div>
@@ -830,6 +830,9 @@ function updateHUD() {
   $('clearBtn').disabled = !betting || confirmed || total <= 0;
   $('rebetBtn').disabled = !betting || total > 0 || !lastBets || sumBets(lastBets) > balance;
   $('roundClock').textContent = !roundIssue ? '同步中' : serverNow() < opensAt ? `${roundIssue} · 开奖动画中` : `${roundIssue} · ${String(Math.floor(Math.max(0,closesAt-serverNow())/60000)).padStart(2,'0')}:${String(Math.floor(Math.max(0,closesAt-serverNow())/1000)%60).padStart(2,'0')}`;
+  const issueLabel=roundIssue?`当前第 ${roundIssue} 期`:'期号同步中';
+  $('roundNo').textContent=issueLabel;
+  $('bettingIssue').textContent=issueLabel;
   $('hint').style.opacity = betting ? 1 : 0;
   for(const z of ZONES){
     if(!z.betButton)continue;
@@ -1281,7 +1284,6 @@ function drawRoads() {
   const cnt = (f) => results.filter(f).length;
   $('cB').textContent = cnt((r) => r.w === 'B'); $('cP').textContent = cnt((r) => r.w === 'P');
   $('cT').textContent = cnt((r) => r.w === 'T'); $('cBP').textContent = cnt((r) => r.bp); $('cPP').textContent = cnt((r) => r.pp);
-  $('roundNo').textContent = `第 ${results.length} 局`;
 }
 
 /* ---------------- Input ---------------- */
