@@ -1395,7 +1395,7 @@
                     }
                     const now=sicboServerNow();
                     const status=now<opensAt?'WAITING':now<closesAt-20000?'OPEN':now<closesAt?'LOCKED':'LOCKED';
-                    if (game.status!=='ROLLING'&&game.status!=='RESULT') window.SicBoAPI.setRoundInfo({roundId:issue,opensAt,closesAt,status,countdown:Math.max(0,Math.ceil((closesAt-20000-now)/1000))});
+                    if (game.status!=='ROLLING'&&game.status!=='RESULT') window.SicBoAPI.setRoundInfo({roundId:issue,opensAt,closesAt,status,countdown:Math.max(0,Math.ceil((closesAt-now)/1000))});
                 }
                 game.balance=Math.max(0,game.serverBalance-(game.confirmed?0:getTotalBet()));
                 const history=Array.isArray(data.sicboHistory)?data.sicboHistory:[];
@@ -1432,7 +1432,7 @@
         function renderSicBoClock() {
             if (!game.roundId||!game.closesAt) return;
             const now=sicboServerNow(), lockAt=game.closesAt-20000;
-            const remaining=Math.max(0,Math.ceil((lockAt-now)/1000));
+            const remaining=Math.max(0,Math.ceil((game.closesAt-now)/1000));
             document.getElementById('ui-countdown').textContent=String(remaining).padStart(2,'0');
             if (game.status!=='ROLLING'&&game.status!=='RESULT') {
                 const status=now<game.opensAt?'WAITING':now<lockAt?'OPEN':'LOCKED';
@@ -1458,7 +1458,7 @@
                 window.SicBoAPI.showResult(dice,payout,()=>{
                     game.confirmed=false;game.submitting=false;game.bets={};game.betHistory=[];
                     const now=sicboServerNow(),status=now<game.opensAt?'WAITING':now<game.closesAt-20000?'OPEN':'LOCKED';
-                    window.SicBoAPI.setRoundInfo({roundId:nextIssue,opensAt:game.opensAt,closesAt:game.closesAt,status,countdown:Math.max(0,Math.ceil((game.closesAt-20000-now)/1000))});
+                    window.SicBoAPI.setRoundInfo({roundId:nextIssue,opensAt:game.opensAt,closesAt:game.closesAt,status,countdown:Math.max(0,Math.ceil((game.closesAt-now)/1000))});
                     void refreshSicBoMember();
                 });
             } catch(error) {
