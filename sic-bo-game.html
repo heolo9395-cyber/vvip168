@@ -285,6 +285,9 @@
                 <i id="icon-mute-voice" class="fa-solid fa-microphone"></i>
                 <span class="hidden sm:inline">播报</span>
             </button>
+            <button id="btn-bg-music" type="button" aria-pressed="false" title="Toggle background music" class="px-2.5 py-1.5 rounded-xl bg-black/60 border border-violet-400/35 hover:border-violet-300 text-violet-300 text-xs font-bold flex items-center gap-1.5 transition">
+                <i id="icon-bg-music" class="fa-solid fa-music"></i><span id="label-bg-music" class="hidden sm:inline">&#x5F00;&#x542F;&#x97F3;&#x4E50;</span>
+            </button>
         </div>
     </header>
 
@@ -1499,9 +1502,36 @@
         document.getElementById('bet-history-modal').addEventListener('click',event=>{if(event.target.id==='bet-history-modal')document.getElementById('bet-history-modal').classList.replace('flex','hidden');});
         document.getElementById('btn-close-sicbo-win').addEventListener('click',()=>{clearTimeout(sicboWinTimer);document.getElementById('sicbo-win-modal').classList.replace('flex','hidden');});
         document.getElementById('sicbo-win-modal').addEventListener('click',event=>{if(event.target.id==='sicbo-win-modal'){clearTimeout(sicboWinTimer);event.currentTarget.classList.replace('flex','hidden');}});
+        const bgMusic = document.getElementById('sicbo-bg-music');
+        const bgMusicButton = document.getElementById('btn-bg-music');
+        let bgMusicEnabled = localStorage.getItem('sicbo_background_music') !== 'off';
+        bgMusic.volume = 0.42;
+        function updateBgMusicButton() {
+            const playing = !bgMusic.paused;
+            bgMusicButton.setAttribute('aria-pressed', String(playing));
+            bgMusicButton.title = playing ? 'Pause background music' : 'Play background music';
+            document.getElementById('icon-bg-music').className = playing ? 'fa-solid fa-music' : 'fa-solid fa-play';
+            document.getElementById('label-bg-music').innerHTML = playing ? '&#x5173;&#x95ED;&#x97F3;&#x4E50;' : '&#x5F00;&#x542F;&#x97F3;&#x4E50;';
+        }
+        async function startBgMusic() {
+            bgMusicEnabled = true;
+            localStorage.setItem('sicbo_background_music', 'on');
+            try { await bgMusic.play(); } catch (_) { /* Browser policy requires a user gesture. */ }
+            updateBgMusicButton();
+        }
+        bgMusicButton.addEventListener('click', () => {
+            if (bgMusic.paused) void startBgMusic();
+            else { bgMusic.pause(); bgMusicEnabled = false; localStorage.setItem('sicbo_background_music', 'off'); updateBgMusicButton(); }
+        });
+        bgMusic.addEventListener('play', updateBgMusicButton);
+        bgMusic.addEventListener('pause', updateBgMusicButton);
+        document.addEventListener('pointerdown', () => { if (bgMusicEnabled && bgMusic.paused) void startBgMusic(); }, { once: true });
+        if (bgMusicEnabled) void startBgMusic();
+        updateBgMusicButton();
         window.addEventListener('load',()=>{void refreshSicBoMember();setInterval(renderSicBoClock,500);setInterval(refreshSicBoMember,5000);});
 
 
     </script>
+    <audio id="sicbo-bg-music" src="./sicbo-background.mp3" preload="auto" loop autoplay playsinline></audio>
 </body>
 </html>
