@@ -306,6 +306,8 @@ const RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const colorOf = n => n === 0 ? 'green' : RED.has(n) ? 'red' : 'black';
 const colorName = { red: '红', black: '黑', green: '绿' };
 const CHIPS = [
+  { v: 1,    c: '#f4ecd8', s: '#8b6a2b', t: '#16120f' },
+  { v: 5,    c: '#3b82f6', s: '#f4ecd8', t: '#ffffff' },
   { v: 10,   c: '#ece6d6', s: '#2a5ea8', t: '#16120f' },
   { v: 50,   c: '#b5212c', s: '#f4ecd8', t: '#f4ecd8' },
   { v: 100,  c: '#16120f', s: '#d4b062', t: '#f4ecd8' },
@@ -681,8 +683,8 @@ function buildRack() {
     const b = document.createElement('button');
     b.className = 'chip';
     styleChip(b, ch);
-    b.textContent = fmtShort(ch.v);
-    b.setAttribute('aria-label', `筹码 ${ch.v}`);
+    b.textContent = ch.v <= 5 ? `${ch.v}U` : fmtShort(ch.v);
+    b.setAttribute('aria-label', `筹码 ${ch.v}U`);
     b.setAttribute('aria-pressed', ch.v === state.chip);
     b.addEventListener('click', () => {
       state.chip = ch.v;
