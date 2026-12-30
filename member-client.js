@@ -123,19 +123,30 @@
     return window.__memberOriginalFetch(input, options);
   };
 
-  const refresh = async () => {
-    if (!username() || !token()) return;
-    try {
-      const result = await service('balance');
-      displayBalance(result.balance);
-      const payload = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      removeSharedPasswords(payload);
-      if (payload.users?.[username()]) { payload.users[username()].balance = Number(result.balance); payload.users[username()].rebateBalance = Number(result.rebateBalance || 0); }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {}
+  let refreshTask = null;
+  const refresh = () => {
+    if (document.visibilityState !== 'visible' || !username() || !token()) return Promise.resolve();
+    if (refreshTask) return refreshTask;
+    refreshTask = (async () => {
+      try {
+        const result = await service('balance');
+        displayBalance(result.balance);
+        const payload = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        removeSharedPasswords(payload);
+        const account = payload.users?.[username()];
+        if (account && (Number(account.balance) !== Number(result.balance) || Number(account.rebateBalance || 0) !== Number(result.rebateBalance || 0))) {
+          account.balance = Number(result.balance);
+          account.rebateBalance = Number(result.rebateBalance || 0);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }
+      } catch {}
+    })().finally(() => { refreshTask = null; });
+    return refreshTask;
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
   else refresh();
-  setInterval(refresh, 10000);
+  setInterval(refresh, 1000);
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', refresh);
   setInterval(() => { if (confirmedBalance !== null) displayBalance(confirmedBalance); }, 1000);
 })();
