@@ -37,6 +37,7 @@
   .meter { background: rgba(0,0,0,.32); border: 1px solid rgba(212,176,98,.35); border-radius: 10px; padding: 6px 14px; min-width: 112px; }
   .meter span { display: block; font-size: 11px; opacity: .7; letter-spacing: .1em; }
   .meter b { font-family: Cinzel, "Noto Serif SC", Georgia, serif; font-size: 19px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .meter.member b { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meter.win b { color: var(--ivory); }
   .sound-btn { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.32); border: 1px solid rgba(212,176,98,.35); border-radius: 10px; padding: 6px 14px; font-size: 13px; letter-spacing: .08em; transition: background .2s; }
   .sound-btn:hover { background: rgba(212,176,98,.16); }
@@ -233,6 +234,7 @@
       </button>
       <button class="sound-btn" id="musicToggle" type="button" aria-pressed="true" aria-label="背景音乐开关">♫ <span id="musicText">音乐 开</span></button>
       <div class="meter"><span>会员余额</span><b id="balance">登录同步中</b></div>
+      <div class="meter member"><span>会员名字</span><b id="memberDisplay">-</b></div>
       <div class="meter"><span>期号 · 倒计时</span><b id="roundClock">-- · --:--</b></div>
       <div class="meter"><span>本局下注</span><b id="totalBet">0</b></div>
       <div class="meter win"><span>上局赢得</span><b id="lastWin">0</b></div>
@@ -858,8 +860,11 @@ async function memberCall(action, values = {}) {
 }
 async function refreshMemberRound() {
   const sentAt = Date.now();
+  $('memberDisplay').textContent = memberName() || '未登录';
   try {
     const result = await memberCall('balance', { game:'roulette' });
+    const profile = result.profile || {};
+    $('memberDisplay').textContent = String(profile.nickname || profile.displayName || profile.name || memberName());
     applyServerTime(result.serverNow, sentAt, Date.now());
     state.balance = Number(result.balance || 0) - ((state.confirmed || state.spinning) ? 0 : totalBet());
     state.serverBetsBalance = Number(result.balance || 0);
