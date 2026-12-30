@@ -101,6 +101,15 @@
   .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
   .status.live .dot { animation: blink 1s infinite; background: var(--red); }
   .status.win { border-color: var(--gold); background: rgba(212,176,98,.16); }
+  .road-panel { padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(212,176,98,.25); }
+  .road-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; color:var(--gold); font-size:12px; letter-spacing:.1em; }
+  .road-heading small { color:var(--ivory); opacity:.55; font-size:10px; letter-spacing:0; }
+  .road-strip { display:flex; gap:7px; overflow-x:auto; padding:2px 2px 5px; scrollbar-width:thin; }
+  .road-entry { flex:0 0 48px; display:grid; justify-items:center; gap:4px; }
+  .road-num { width:34px; height:34px; display:grid; place-items:center; border-radius:50%; border:1px solid rgba(244,236,216,.4); color:#fff; font:700 13px Cinzel, "Noto Serif SC", serif; }
+  .road-num.red { background:var(--red); } .road-num.black { background:var(--black); } .road-num.green { background:var(--green); }
+  .road-issue { color:var(--ivory); opacity:.58; font:10px/1.1 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+  .road-empty { opacity:.55; font-size:12px; }
   @keyframes blink { 50% { opacity: .2; } }
 
   /* ---------- board ---------- */
@@ -247,6 +256,10 @@
   </section>
 
   <div class="status" id="status" aria-live="polite"><span class="dot"></span><span id="statusText">请选择筹码并下注 · 右键可撤下筹码</span></div>
+  <section class="road-panel" aria-label="最近20期轮盘开奖结果">
+    <div class="road-heading"><b>最近20期开奖路</b><small>近期结果仅供参考</small></div>
+    <div class="road-strip" id="roadStrip"><span class="road-empty">开奖记录同步中…</span></div>
+  </section>
 
   <div class="scroll">
     <div class="board">
@@ -468,7 +481,7 @@ const sfx = (() => {
 
 const state = {
   balance: 0, chip: 100, bets: new Map(), undo: [], lastBets: null,
-  spinning: false, history: [], issue: 0, closesAt: 0, confirmed: false, resolving: false, serverOffsetMs: 0,
+  spinning: false, history: [], drawRoad: [], issue: 0, opensAt: 0, closesAt: 0, confirmed: false, resolving: false, serverOffsetMs: 0,
 };
 const spots = new Map();
 const numCells = {};
@@ -790,7 +803,7 @@ function updateMeters() {
   $('clear').disabled = state.spinning || empty;
   $('double').disabled = state.spinning || empty || totalBet() > state.balance;
   $('rebet').disabled = state.spinning || !state.lastBets;
-  $('spin').disabled = state.spinning || state.confirmed || !state.issue || Date.now() >= state.closesAt - 20000 || empty;
+  $('spin').disabled = state.spinning || state.confirmed || !state.issue || serverNow() < state.opensAt || serverNow() >= state.closesAt - 20000 || empty;
   $('spin').textContent = state.confirmed ? '已确认 · 等待开奖' : '确认下注';
   $('double').disabled ||= state.confirmed;
   $('clear').disabled ||= state.confirmed;
@@ -833,7 +846,13 @@ async function refreshMemberRound() {
     const result = await memberCall('balance', { game:'roulette' });
     applyServerTime(result.serverNow, sentAt, Date.now());
     state.balance = Number(result.balance || 0) - ((state.confirmed || state.spinning) ? 0 : totalBet());
-    if (result.round) { state.issue = Number(result.round.issue); state.closesAt = Date.parse(result.round.closesAt); }
+    if (result.round) { state.issue = Number(result.round.issue); state.opensAt = Date.parse(result.round.opensAt || '') || 0; state.closesAt = Date.parse(result.round.closesAt); }
+    if (Array.isArray(result.rouletteHistory)) {
+      state.drawRoad = result.rouletteHistory.slice(0,20).map(row => ({ issue:Number(row.issue), number:Number(row.number) }));
+      state.history = state.drawRoad.map(row => row.number);
+      renderHistory();
+      renderRoad();
+    }
     $('balance').textContent = fmt(Math.max(0,state.balance));
   } catch (error) { $('balance').textContent = '请登录'; if (!state.bets.size) setStatus(error.message); }
 }
@@ -844,12 +863,16 @@ function applyServerTime(value, sentAt, receivedAt) {
 function serverNow() { return Date.now() + state.serverOffsetMs; }
 function renderRoundClock() {
   const seconds = Math.max(0, Math.ceil((state.closesAt - serverNow()) / 1000));
-  $('roundClock').textContent = state.issue ? `${state.issue} · ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}` : '同步中';
+  $('roundClock').textContent = !state.issue ? '同步中' : serverNow() < state.opensAt ? `${state.issue} · 开奖动画中` : `${state.issue} · ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
   updateMeters();
+}
+function renderRoad() {
+  const rows = Array.isArray(state.drawRoad) ? state.drawRoad.slice(0,20) : [];
+  $('roadStrip').innerHTML = rows.length ? rows.map(row => `<div class="road-entry" title="第 ${row.issue} 期"><span class="road-num ${colorOf(row.number)}">${row.number}</span><span class="road-issue">${String(row.issue).slice(-4)}</span></div>`).join('') : '<span class="road-empty">暂无开奖记录</span>';
 }
 async function confirmBets() {
   if (state.confirmed || state.spinning || !state.bets.size) return;
-  if (!state.issue || serverNow() >= state.closesAt - 20000) return flash('本期已封盘，请等待下一期');
+  if (!state.issue || serverNow() < state.opensAt || serverNow() >= state.closesAt - 20000) return flash('本期暂未开放或已经封盘，请稍候');
   const bets = [...state.bets].map(([key,amount]) => {
     const spot = spots.get(key);
     return { id:`roulette-${state.issue}-${spot.key}`, type:'roulette_spot', target:[...spot.numbers].sort((a,b)=>a-b).join(','), amount, odds:spot.payout+1 };
@@ -873,12 +896,17 @@ async function resolveAutomaticDraw() {
     const draw = await memberCall('draw_resolve', { game:'roulette' });
     applyServerTime(draw.serverNow, sentAt, Date.now());
     if (draw.status !== 'drawn') {
+      if (draw.opensAt) state.opensAt = Date.parse(draw.opensAt);
       if (draw.closesAt) state.closesAt = Date.parse(draw.closesAt);
       return;
     }
     const drawnIssue = Number(draw.status === 'drawn' ? draw.issue : draw.lastResultIssue);
     const n = Number(draw.status === 'drawn' ? draw.result : draw.lastResult);
     if (!Number.isInteger(n) || n < 0 || n > 36 || drawnIssue !== state.issue) { await refreshMemberRound(); return; }
+    state.drawRoad = [{ issue:drawnIssue, number:n }, ...(state.drawRoad || []).filter(row => Number(row.issue) !== drawnIssue)].slice(0,20);
+    state.history = state.drawRoad.map(row => row.number);
+    renderHistory();
+    renderRoad();
     const confirmedThisIssue = state.confirmed;
     const issueBets = confirmedThisIssue ? new Map(state.bets) : new Map();
     const issueStake = confirmedThisIssue ? totalBet() : 0;
@@ -923,6 +951,7 @@ async function resolveAutomaticDraw() {
         }
       })();
     });
+    if (draw.opensAt) state.opensAt = Date.parse(draw.opensAt);
     if (draw.closesAt) state.closesAt = Date.parse(draw.closesAt);
     state.issue = Number(draw.nextIssue || draw.issue + 1);
     state.confirmed = false;
@@ -943,8 +972,6 @@ function settle(n, authoritativeBalance = null, authoritativePayout = null, bets
     } else chip?.classList.add('lost');
   });
   state.balance = authoritativeBalance == null ? state.balance + payout : authoritativeBalance;
-  state.history.unshift(n);
-
   const badge = $('badge');
   badge.textContent = n;
   badge.className = `result-badge ${col} show`;

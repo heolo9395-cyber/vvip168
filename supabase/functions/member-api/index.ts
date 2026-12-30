@@ -41,7 +41,7 @@ async function secureRound(game: string) {
     const { data, error } = await db.from('secure_race_rounds').select('current_issue,closes_at').eq('game', key).maybeSingle();
     return { data, error };
   }
-  if (game === 'roulette') return await db.from('secure_roulette_rounds').select('current_issue,closes_at').eq('game', 'roulette').maybeSingle();
+  if (game === 'roulette') return await db.from('secure_roulette_rounds').select('current_issue,opens_at,closes_at').eq('game', 'roulette').maybeSingle();
   return { data: null, error: null };
 }
 async function savePayload(payload: Record<string, any>) {
@@ -277,7 +277,13 @@ Deno.serve(async (req) => {
       const rebateBalance = Number(rebateData || 0);
       const game = text(body.game, 24), { data: round, error: roundError } = await secureRound(game);
       if (roundError) throw roundError;
-      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), closesAt: round.closes_at } : null, serverNow: new Date().toISOString() });
+      let rouletteHistory: any[] = [];
+      if (game === 'roulette') {
+        const { data: rows, error: historyError } = await db.from('secure_roulette_draws').select('issue,number').order('issue', { ascending: false }).limit(20);
+        if (historyError) throw historyError;
+        rouletteHistory = rows || [];
+      }
+      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {}, round: round ? { issue: Number(round.current_issue), opensAt: round.opens_at, closesAt: round.closes_at } : null, rouletteHistory, serverNow: new Date().toISOString() });
     }
     if (action === 'rebate_claim') {
       const { data, error } = await db.rpc('member_claim_wager_rebate', { p_username: member });
@@ -301,7 +307,7 @@ Deno.serve(async (req) => {
       if (game === 'roulette') {
         const { data: round, error: roundError } = await secureRound(game);
         if (roundError || !round) return reply(503,{error:'轮盘期号暂不可用'});
-        if (issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)
+        if (issue!==Number(round.current_issue)||Date.now()<Date.parse(round.opens_at)||Date.now()>=Date.parse(round.closes_at)-20000)
           return reply(409,{code:'round_changed',error:'本期已封盘，请等下一期',currentIssue:Number(round.current_issue),closesAt:round.closes_at,rejectedBetIds:items.map((b:any)=>String(b?.id||''))});
       }
       for(const item of items){
@@ -347,7 +353,7 @@ Deno.serve(async (req) => {
         const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
         const {data,error}=await db.rpc('member_resolve_roulette_draw',{p_result:randomBelow(37)});
         if(error)throw error;
-        return reply(200,{...data,result:data?.result==null?undefined:Number(data.result),lastResult:data?.lastResult==null?undefined:Number(data.lastResult),serverNow:new Date().toISOString()});
+        return reply(200,{...data,result:data?.result==null?undefined:Number(data.result),lastResult:data?.lastResult==null?undefined:Number(data.lastResult),opensAt:data?.opensAt,serverNow:data?.serverNow||new Date().toISOString()});
       }
       if(game!=='marksix'&&game!=='ca28')return reply(400,{error:'ä¸æ”¯æŒçš„å¼€å¥–æ¸¸æˆ'});
       const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
