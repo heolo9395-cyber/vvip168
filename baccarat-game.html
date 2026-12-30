@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VVIP168电子百家乐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#07100d; --felt:#0e4a3b; --gold:#d4af6a; --ivory:#f4ecd8;
+    --red:#c8453a; --blue:#3a7bd5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--ink);color:var(--ivory);
+    font-family:Geist,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  #app{position:relative;width:100%;height:100vh;min-height:620px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+  .serif{font-family:"Noto Serif SC",serif}
+
+  /* top bar */
+  .topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 18px 28px;background:linear-gradient(to bottom,rgba(7,16,13,.95),rgba(7,16,13,0));pointer-events:none;z-index:5}
+  .topbar>*{pointer-events:auto}
+  .brand{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .brand .mark{font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;letter-spacing:.18em;color:var(--gold);white-space:nowrap}
+  .brand .sub{font-size:10px;letter-spacing:.26em;color:rgba(244,236,216,.55);white-space:nowrap}
+  .meters{display:flex;gap:8px}
+  .meter{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:6px 12px;border:1px solid rgba(212,175,106,.28);
+    border-radius:10px;background:rgba(7,16,13,.65);backdrop-filter:blur(8px);min-width:92px}
+  .meter span{font-size:11px;color:rgba(244,236,216,.6);letter-spacing:.14em}
+  .meter b{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;color:var(--ivory);line-height:1.2}
+  .meter.bal b{color:var(--gold)}
+  .meter.clock b{font-size:15px;color:var(--gold)}
+  .tools{display:flex;gap:8px}
+  .tbtn{font:inherit;font-size:13px;color:var(--ivory);background:rgba(7,16,13,.65);border:1px solid rgba(212,175,106,.32);
+    border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;backdrop-filter:blur(8px);transition:border-color .2s,background .2s}
+  .tbtn:hover{border-color:var(--gold)}
+  .tbtn[aria-pressed="true"]{background:rgba(212,175,106,.16);border-color:var(--gold);color:var(--gold)}
+  .tbtn svg{width:16px;height:16px}
+
+  /* broadcast */
+  #broadcast{position:absolute;top:84px;left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;
+    padding:9px 20px 9px 14px;border-radius:999px;background:rgba(7,16,13,.82);border:1px solid rgba(212,175,106,.48);
+    box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px);max-width:calc(100% - 32px);pointer-events:none}
+  #broadcast .ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--ink)}
+  #broadcast .ic svg{width:15px;height:15px}
+  #broadcastText{font-family:"Noto Serif SC",serif;font-weight:600;font-size:17px;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #broadcast.pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  #broadcast.speaking .ic{animation:pulse 1s ease-in-out infinite}
+  @keyframes pop{0%{transform:translateX(-50%) scale(.92);opacity:.4}100%{transform:translateX(-50%) scale(1);opacity:1}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(212,175,106,.6)}50%{box-shadow:0 0 0 8px rgba(212,175,106,0)}}
+
+  /* road panel */
+  #road{position:absolute;top:84px;right:16px;width:300px;z-index:4;padding:12px;border-radius:14px;background:rgba(7,16,13,.82);
+    border:1px solid rgba(212,175,106,.28);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:10px}
+  .road-head{display:flex;align-items:center;justify-content:space-between}
+  .road-head h2{font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.24em;color:var(--gold);font-weight:600}
+  .road-head small{font-size:11px;color:rgba(244,236,216,.55)}
+  .road-label{font-size:11px;letter-spacing:.2em;color:rgba(244,236,216,.55);margin-bottom:-4px}
+  #road canvas{width:100%;display:block;border-radius:6px;background:rgba(244,236,216,.04)}
+  .counts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .counts div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:8px;background:rgba(244,236,216,.05)}
+  .counts span{font-size:11px;color:rgba(244,236,216,.65)}
+  .counts b{font-size:15px;font-variant-numeric:tabular-nums}
+  .c-b b{color:var(--red)} .c-p b{color:var(--blue)} .c-t b{color:var(--gold)}
+
+  /* labels */
+  #labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .betlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;background:rgba(7,16,13,.85);border:1px solid rgba(212,175,106,.65);
+    color:var(--gold);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;display:none}
+  .pill{position:absolute;left:0;top:0;display:none;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;
+    background:rgba(7,16,13,.88);border:1.5px solid currentColor;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  .pill.p{color:var(--blue)} .pill.b{color:var(--red)}
+  .pill .who{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:currentColor}
+  .pill .who i{font-style:normal;color:var(--ivory);font-family:"Noto Serif SC",serif;font-weight:900;font-size:15px}
+  .pill .pts{font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;color:var(--ivory);font-variant-numeric:tabular-nums}
+  .pill .pts small{font-size:12px;font-weight:600;color:rgba(244,236,216,.65);margin-left:3px}
+  .pill.show{display:flex;animation:pillIn .4s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pillIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+
+  /* result */
+  #result{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.85);z-index:6;opacity:0;pointer-events:none;
+    text-align:center;transition:opacity .35s,transform .45s cubic-bezier(.2,1.3,.4,1);padding:18px 44px;border-radius:18px;
+    background:radial-gradient(ellipse at center,rgba(7,16,13,.9),rgba(7,16,13,.65) 70%,rgba(7,16,13,0));}
+  #result.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #result .r-title{font-family:"Noto Serif SC",serif;font-weight:900;font-size:64px;letter-spacing:.28em;line-height:1.1;
+    text-shadow:0 4px 30px rgba(0,0,0,.8)}
+  #result .r-sub{margin-top:6px;font-size:14px;letter-spacing:.2em;color:rgba(244,236,216,.8)}
+  #result .r-net{margin-top:8px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .win{color:var(--gold)} .lose{color:rgba(244,236,216,.58)}
+
+  /* dock */
+  .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:18px;
+    padding:12px 16px;border-radius:18px;background:rgba(7,16,13,.84);border:1px solid rgba(212,175,106,.32);
+    box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(12px);max-width:calc(100% - 24px)}
+  .chips{display:flex;gap:10px;padding-top:6px}
+  .chip{--c:#b8322b;--e:#f4ecd8;--t:#f4ecd8;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;position:relative;flex:none;
+    display:grid;place-items:center;background:repeating-conic-gradient(var(--c) 0 30deg,var(--e) 30deg 45deg);
+    box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.2);transition:transform .18s,box-shadow .18s}
+  .chip::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--c);border:2px dashed var(--e);opacity:.95}
+  .chip span{position:relative;font-weight:800;font-size:13px;color:var(--t);font-variant-numeric:tabular-nums}
+  .chip:hover{transform:translateY(-3px)}
+  .chip[aria-checked="true"]{transform:translateY(-8px);box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--gold),0 12px 20px rgba(0,0,0,.6)}
+  .actions{display:flex;gap:8px;align-items:center}
+  .act{font:inherit;font-size:14px;color:var(--ivory);background:transparent;border:1px solid rgba(212,175,106,.42);border-radius:10px;
+    padding:10px 14px;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,opacity .2s}
+  .act:hover:not(:disabled){background:rgba(212,175,106,.14);border-color:var(--gold)}
+  .act:disabled{opacity:.35;cursor:not-allowed}
+  .act.primary{background:var(--gold);color:var(--ink);border-color:var(--gold);font-family:"Noto Serif SC",serif;font-weight:900;
+    font-size:17px;letter-spacing:.3em;padding:11px 22px 11px 28px;box-shadow:0 6px 20px rgba(212,175,106,.32)}
+  .act.primary:hover:not(:disabled){background:#e2c285}
+  #hint{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);z-index:4;font-size:12px;letter-spacing:.12em;
+    color:rgba(244,236,216,.58);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  /* loader */
+  #loader{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:var(--ink);transition:opacity .6s}
+  #loader.hide{opacity:0;pointer-events:none}
+  #loader .in{display:flex;flex-direction:column;align-items:center;gap:14px}
+  #loader .mk{font-family:"Noto Serif SC",serif;font-weight:900;font-size:30px;letter-spacing:.22em;color:var(--gold)}
+  #loader .bar{width:180px;height:2px;background:rgba(212,175,106,.2);overflow:hidden;border-radius:2px}
+  #loader .bar i{display:block;width:40%;height:100%;background:var(--gold);animation:ld 1.1s ease-in-out infinite}
+  #loader p{font-size:12px;letter-spacing:.2em;color:rgba(244,236,216,.55)}
+  @keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+  @media (max-width:900px){
+    #road{display:none;top:128px;left:12px;right:12px;width:auto;max-width:420px;margin:0 auto}
+    #road.open{display:flex}
+    .brand .sub{display:none}
+    .meter{min-width:0;padding:5px 9px}
+    .meter b{font-size:15px}
+    #broadcast{top:128px}
+    .topbar{flex-wrap:wrap}
+  }
+  @media (min-width:901px){ #roadBtn{display:none} }
+  @media (max-width:640px){
+    .topbar{padding:10px 10px 20px;gap:8px}
+    .brand .mark{font-size:16px;letter-spacing:.12em}
+    .meters{order:3;width:100%;justify-content:space-between}
+    .meter{flex:1;align-items:center}
+    #broadcast{top:118px}
+    #broadcastText{font-size:15px}
+    .dock{flex-direction:column;gap:10px;padding:10px;bottom:10px}
+    .chip{width:44px;height:44px}
+    .chip span{font-size:12px}
+    .act{padding:9px 11px;font-size:13px}
+    .act.primary{font-size:15px;padding:10px 16px 10px 20px}
+    #hint{display:none}
+    #result .r-title{font-size:46px}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="VVIP168电子百家乐 3D 牌桌，点击下注区域下注"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="tbtn" href="./casino-lobby.html" aria-label="返回电子赌场大厅">⌂ 返回大厅</a>
+    <div class="brand">
+      <span class="mark">VVIP168电子百家乐</span>
+      <span class="sub">VVIP168 ELECTRONIC BACCARAT · 八副牌</span>
+    </div>
+    <div class="meters">
+      <div class="meter bal"><span>余额</span><b id="balance">10,000</b></div>
+      <div class="meter clock"><span>期号 · 倒计时</span><b id="roundClock">同步中</b></div>
+      <div class="meter"><span>本局下注</span><b id="totalBet">0</b></div>
+      <div class="meter"><span>开奖方式</span><b id="shoeLeft">服务端</b></div>
+    </div>
+    <div class="tools">
+      <button class="tbtn" id="voiceBtn" aria-pressed="true" aria-label="语音播报">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path id="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+        <span id="voiceLabel">播报 开</span>
+      </button>
+      <button class="tbtn" id="roadBtn" aria-expanded="false" aria-controls="road">路单</button>
+    </div>
+  </header>
+
+  <div id="broadcast" role="status" aria-live="polite">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h1l5 4V5L6 9H5a2 2 0 0 0-2 2z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>
+    <span id="broadcastText">欢迎光临 VVIP168电子百家乐</span>
+  </div>
+
+  <aside id="road" aria-label="路单">
+    <div class="road-head"><h2>路 单</h2><small id="roundNo">第 0 局</small></div>
+    <div class="counts">
+      <div class="c-b"><span>庄</span><b id="cB">0</b></div>
+      <div class="c-p"><span>闲</span><b id="cP">0</b></div>
+      <div class="c-t"><span>和</span><b id="cT">0</b></div>
+      <div class="c-b"><span>庄对</span><b id="cBP">0</b></div>
+      <div class="c-p"><span>闲对</span><b id="cPP">0</b></div>
+    </div>
+    <div class="road-label">大路</div>
+    <canvas id="bigRoad" aria-label="大路"></canvas>
+    <div class="road-label">珠盘路</div>
+    <canvas id="beadRoad" aria-label="珠盘路"></canvas>
+  </aside>
+
+  <div id="result" aria-hidden="true"><div class="r-title"></div><div class="r-sub"></div><div class="r-net"></div></div>
+
+  <div id="hint">点击桌面区域下注 · 键盘 1–5 快速下注 · 空格发牌</div>
+
+  <footer class="dock">
+    <div class="chips" role="radiogroup" aria-label="选择筹码面额" id="chips"></div>
+    <div class="actions">
+      <button class="act" id="undoBtn">撤销</button>
+      <button class="act" id="clearBtn">清除</button>
+      <button class="act" id="rebetBtn">重复下注</button>
+      <button class="act primary" id="dealBtn">确认下注</button>
+    </div>
+  </footer>
+
+  <div id="loader"><div class="in"><div class="mk">VVIP168电子百家乐</div><div class="bar"><i></i></div><p>正在布置牌桌</p></div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CN = ['零','一','二','三','四','五','六','七','八','九'];
+const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+const COL = { gold:'#d4af6a', ivory:'#f4ecd8', red:'#c8453a', blue:'#3a7bd5', ink:'#07100d' };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+/* ---------------- Audio ---------------- */
+let actx = null;
+function ac() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function sfxCard() {
+  try {
+    const a = ac(); const len = 0.13;
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.7;
+    const g = a.createGain(); g.gain.value = 0.32;
+    s.connect(f).connect(g).connect(a.destination); s.start();
+  } catch {}
+}
+function sfxChip() {
+  try {
+    const a = ac(); const t = a.currentTime;
+    [2900, 3700, 2500].forEach((fr, i) => {
+      const o = a.createOscillator(); o.type = 'triangle'; o.frequency.value = fr;
+      const g = a.createGain(); const st = t + i * 0.028;
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.12, st + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.11);
+      o.connect(g).connect(a.destination); o.start(st); o.stop(st + 0.13);
+    });
+  } catch {}
+}
+function sfxWin() {
+  try {
+    const a = ac(); const t = a.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((fr, i) => {
+      const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr;
+      const g = a.createGain(); const st = t + i * 0.09;
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.14, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.6);
+      o.connect(g).connect(a.destination); o.start(st); o.stop(st + 0.65);
+    });
+  } catch {}
+}
+
+/* ---------------- Voice broadcast ---------------- */
+let voiceOn = true;
+let zhVoice = null;
+const hasTTS = 'speechSynthesis' in window;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  zhVoice = vs.find((v) => /zh[-_]CN/i.test(v.lang) && /female|xiaoxiao|ting|google/i.test(v.name))
+    || vs.find((v) => /zh[-_]CN/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang)) || null;
+}
+if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+const bc = $('broadcast'), bcText = $('broadcastText');
+function showBroadcast(text) {
+  bcText.textContent = text;
+  bc.classList.remove('pop'); void bc.offsetWidth; bc.classList.add('pop');
+}
+function announce(text, { hold = 700, speak = true } = {}) {
+  showBroadcast(text);
+  if (!voiceOn || !speak || !hasTTS) return sleep(hold);
+  return new Promise((resolve) => {
+    let done = false;
+    const fin = () => { if (done) return; done = true; bc.classList.remove('speaking'); resolve(); };
+    try {
+      const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ''));
+      u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice;
+      u.rate = 1.05; u.pitch = 1.05; u.volume = 1;
+      u.onend = fin; u.onerror = fin;
+      bc.classList.add('speaking');
+      speechSynthesis.speak(u);
+    } catch { fin(); }
+    setTimeout(fin, Math.max(1500, text.length * 340));
+  });
+}
+
+/* ---------------- Tween ---------------- */
+const tweens = new Set();
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+function tween(dur, fn, ease = easeInOut) {
+  return new Promise((res) => tweens.add({ start: performance.now(), dur, fn, ease, res }));
+}
+
+/* ---------------- Renderer & scene ---------------- */
+const app = $('app');
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050b09);
+scene.fog = new THREE.Fog(0x050b09, 24, 46);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+const camTarget = new THREE.Vector3(0, 0, 0.35);
+
+scene.add(new THREE.HemisphereLight(0xfff5e4, 0x0d2119, 0.65));
+const spot = new THREE.SpotLight(0xfff0d6, 740, 0, 0.66, 0.6, 2);
+spot.position.set(0, 15, 3.5);
+spot.target.position.set(0, 0, -0.2);
+spot.castShadow = true;
+spot.shadow.mapSize.set(2048, 2048);
+spot.shadow.bias = -0.0004;
+spot.shadow.normalBias = 0.02;
+spot.shadow.radius = 4;
+scene.add(spot, spot.target);
+const rim = new THREE.DirectionalLight(0xcce2ff, 0.45);
+rim.position.set(-8, 6, -10);
+scene.add(rim);
+
+/* ---------------- Helpers ---------------- */
+function roundRectShape(w, h, r) {
+  const s = new THREE.Shape(); const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y);
+  s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + h - r);
+  s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + h);
+  s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r);
+  s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+function setPlanarUV(geo, w, h) {
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + h / 2) / h);
+  uv.needsUpdate = true;
+}
+function makeTex(c) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+/* ---------------- Table layout ---------------- */
+const FW = 16, FD = 9;
+const ZONES = [
+  { id:'pp', name:'闲对', en:'PLAYER PAIR', pay:'1 赔 11', x0:-5.6, x1:-1.9, z0:0.05, z1:1.35, color:COL.blue, text:'#86b6f2', mult:12, max:1000, tx:-4.5, ax:-2.75, dx:0.66 },
+  { id:'tie', name:'和', en:'TIE', pay:'1 赔 8', x0:-1.7, x1:1.7, z0:0.05, z1:1.35, color:COL.gold, text:'#e7cc92', mult:9, max:1000, tx:-0.98, ax:0, dx:0.66 },
+  { id:'bp', name:'庄对', en:'BANKER PAIR', pay:'1 赔 11', x0:1.9, x1:5.6, z0:0.05, z1:1.35, color:COL.red, text:'#f08c80', mult:12, max:1000, tx:4.5, ax:2.75, dx:-0.66 },
+  { id:'player', name:'闲', en:'PLAYER', pay:'1 赔 1', x0:-6.4, x1:-0.15, z0:1.55, z1:3.75, color:COL.blue, text:'#86b6f2', mult:2, max:10000, tx:-4.35, ax:-1.65, dx:0.68, big:true },
+  { id:'banker', name:'庄', en:'BANKER', pay:'1 赔 0.95', x0:0.15, x1:6.4, z0:1.55, z1:3.75, color:COL.red, text:'#f08c80', mult:1.95, max:10000, tx:4.35, ax:1.65, dx:-0.68, big:true },
+];
+ZONES.forEach((z, i) => { z.cx = (z.x0 + z.x1) / 2; z.cz = (z.z0 + z.z1) / 2; z.az = z.cz; z.key = i; });
+const ZONE_BY = Object.fromEntries(ZONES.map((z) => [z.id, z]));
+const KEY_ORDER = ['player', 'tie', 'banker', 'pp', 'bp'];
+
+// 放大牌面尺寸，并同步拉宽卡槽间距以防遮挡
+const CW = 1.12, CH = 1.62;
+const SLOTS = {
+  player: [{ x:-4.05, z:-1.55, ry:0 }, { x:-2.78, z:-1.55, ry:0 }, { x:-1.2, z:-1.55, ry:Math.PI / 2 }],
+  banker: [{ x:2.78, z:-1.55, ry:0 }, { x:4.05, z:-1.55, ry:0 }, { x:1.2, z:-1.55, ry:Math.PI / 2 }],
+};
+
+function drawFelt() {
+  const S = 128, W = FW * S, H = FD * S;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const X = (x) => (x + FW / 2) * S, Z = (z) => (z + FD / 2) * S, L = (v) => v * S;
+
+  const grd = g.createRadialGradient(W / 2, H * 0.55, 80, W / 2, H * 0.5, W * 0.62);
+  grd.addColorStop(0, '#17694f'); grd.addColorStop(0.55, '#0f523f'); grd.addColorStop(1, '#073126');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  const img = g.getImageData(0, 0, W, H); const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+
+  g.strokeStyle = rgba(COL.gold, 0.6); g.lineWidth = 3;
+  g.beginPath(); g.roundRect(X(-7.6), Z(-4.1), L(15.2), L(8.2), L(1.25)); g.stroke();
+  g.strokeStyle = rgba(COL.gold, 0.25); g.lineWidth = 1.5;
+  g.beginPath(); g.roundRect(X(-7.45), Z(-3.95), L(14.9), L(7.9), L(1.1)); g.stroke();
+
+  const box = (x0, x1, col, txtCol, title, en) => {
+    const z0 = -3.12, z1 = -0.32;
+    g.fillStyle = rgba(col, 0.1); g.beginPath(); g.roundRect(X(x0), Z(z0), L(x1 - x0), L(z1 - z0), L(0.22)); g.fill();
+    g.strokeStyle = rgba(col, 0.78); g.lineWidth = 3; g.stroke();
+    g.strokeStyle = rgba(COL.gold, 0.35); g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(X(x0) + 9, Z(z0) + 9, L(x1 - x0) - 18, L(z1 - z0) - 18, L(0.16)); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = txtCol; g.font = '900 40px "Noto Serif SC", serif';
+    g.fillText(title, X((x0 + x1) / 2), Z(-2.85));
+    g.fillStyle = rgba(COL.gold, 0.75); g.font = '600 15px Geist, sans-serif';
+    g.letterSpacing = '8px'; g.fillText(en, X((x0 + x1) / 2), Z(-2.55)); g.letterSpacing = '0px';
+  };
+  box(-4.85, -0.15, COL.blue, '#86b6f2', '闲 家', 'PLAYER');
+  box(0.15, 4.85, COL.red, '#f08c80', '庄 家', 'BANKER');
+
+  g.setLineDash([10, 8]); g.strokeStyle = rgba(COL.ivory, 0.24); g.lineWidth = 2;
+  [...SLOTS.player, ...SLOTS.banker].forEach((s) => {
+    const w = s.ry ? CH : CW, h = s.ry ? CW : CH;
+    g.beginPath(); g.roundRect(X(s.x - w / 2), Z(s.z - h / 2), L(w), L(h), 12); g.stroke();
+  });
+  g.setLineDash([]);
+
+  for (const z of ZONES) {
+    const x = X(z.x0), y = Z(z.z0), w = L(z.x1 - z.x0), h = L(z.z1 - z.z0);
+    g.fillStyle = rgba(z.color, 0.12); g.beginPath(); g.roundRect(x, y, w, h, L(0.22)); g.fill();
+    g.strokeStyle = rgba(COL.gold, 0.85); g.lineWidth = 3; g.stroke();
+    g.strokeStyle = rgba(z.color, 0.55); g.lineWidth = 2;
+    g.beginPath(); g.roundRect(x + 10, y + 10, w - 20, h - 20, L(0.15)); g.stroke();
+    g.setLineDash([7, 7]); g.strokeStyle = rgba(COL.gold, 0.5); g.lineWidth = 2;
+    g.beginPath(); g.arc(X(z.ax), Z(z.az), L(0.4), 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (z.big) {
+      g.fillStyle = z.text; g.font = '900 150px "Noto Serif SC", serif';
+      g.fillText(z.name, X(z.tx), Z(z.az - 0.2));
+      g.fillStyle = rgba(COL.gold, 0.9); g.font = '600 24px Geist, sans-serif'; g.letterSpacing = '10px';
+      g.fillText(z.en, X(z.tx), Z(z.az + 0.6)); g.letterSpacing = '0px';
+      g.fillStyle = rgba(COL.ivory, 0.72); g.font = '600 25px "Noto Serif SC", serif';
+      g.fillText(z.pay, X(z.tx), Z(z.az + 0.88));
+    } else if (z.id === 'tie') {
+      g.fillStyle = z.text; g.font = '900 78px "Noto Serif SC", serif';
+      g.fillText(z.name, X(z.tx), Z(z.az - 0.12));
+      g.fillStyle = rgba(COL.gold, 0.85); g.font = '600 17px Geist, sans-serif'; g.letterSpacing = '6px';
+      g.fillText(z.en, X(z.tx), Z(z.az + 0.38)); g.letterSpacing = '0px';
+      g.fillStyle = rgba(COL.ivory, 0.75); g.font = '600 24px "Noto Serif SC", serif';
+      g.fillText(z.pay, X(0.98), Z(z.az));
+    } else {
+      g.fillStyle = z.text; g.font = '900 66px "Noto Serif SC", serif';
+      g.fillText(z.name, X(z.tx), Z(z.az - 0.15));
+      g.fillStyle = rgba(COL.gold, 0.85); g.font = '600 16px Geist, sans-serif'; g.letterSpacing = '4px';
+      g.fillText(z.en, X(z.tx), Z(z.az + 0.32)); g.letterSpacing = '0px';
+      g.fillStyle = rgba(COL.ivory, 0.7); g.font = '600 18px "Noto Serif SC", serif';
+      g.fillText(z.pay, X(z.tx), Z(z.az + 0.5));
+    }
+  }
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = COL.gold; g.font = '900 42px "Noto Serif SC", serif'; g.letterSpacing = '8px';
+  g.fillText('VVIP168', X(0) + 4, Z(-3.72)); g.letterSpacing = '0px';
+  g.strokeStyle = rgba(COL.gold, 0.6); g.lineWidth = 2;
+  [[-3.0, -1.7], [1.7, 3.0]].forEach(([a, b]) => { g.beginPath(); g.moveTo(X(a), Z(-3.72)); g.lineTo(X(b), Z(-3.72)); g.stroke(); });
+  g.fillStyle = rgba(COL.gold, 0.8);
+  [-1.55, 1.55].forEach((x) => { g.save(); g.translate(X(x), Z(-3.72)); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); });
+  g.fillStyle = rgba(COL.ivory, 0.5); g.font = '600 19px "Noto Serif SC", serif';
+  g.fillText('闲家 0–5 点补牌 · 6–7 点停牌', X(-5.0), Z(-3.72));
+  g.fillText('庄赢抽水 5% · 和局退还庄闲注', X(4.8), Z(-3.72));
+
+  return makeTex(c);
+}
+
+/* ---------------- Table meshes ---------------- */
+function buildTable() {
+  const feltGeo = new THREE.ShapeGeometry(roundRectShape(FW, FD, 1.6), 32);
+  setPlanarUV(feltGeo, FW, FD);
+  feltGeo.rotateX(-Math.PI / 2);
+  const felt = new THREE.Mesh(feltGeo, new THREE.MeshStandardMaterial({ map: drawFelt(), roughness: 0.95, metalness: 0 }));
+  felt.receiveShadow = true;
+  scene.add(felt);
+
+  const outer = roundRectShape(17.6, 10.6, 2.4);
+  outer.holes.push(roundRectShape(FW, FD, 1.6));
+  const railGeo = new THREE.ExtrudeGeometry(outer, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.2, bevelSegments: 8, curveSegments: 48 });
+  railGeo.rotateX(-Math.PI / 2);
+  const rail = new THREE.Mesh(railGeo, new THREE.MeshPhysicalMaterial({ color: 0x2b1510, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.35 }));
+  rail.position.y = -0.06; rail.castShadow = true; rail.receiveShadow = true;
+  scene.add(rail);
+
+  const trimShape = roundRectShape(17.95, 10.95, 2.55);
+  const pts = trimShape.getSpacedPoints(300).map((p) => new THREE.Vector3(p.x, 0, -p.y));
+  const trim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 300, 0.035, 8, true),
+    new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 1, roughness: 0.28 }));
+  trim.position.y = 0.02;
+  scene.add(trim);
+
+  const bodyGeo = new THREE.ExtrudeGeometry(roundRectShape(17.9, 10.9, 2.5), { depth: 0.9, bevelEnabled: false, curveSegments: 48 });
+  bodyGeo.rotateX(-Math.PI / 2);
+  const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0x1a0d08, roughness: 0.55 }));
+  body.position.y = -0.98; body.receiveShadow = true;
+  scene.add(body);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x0a0806, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -3.2; floor.receiveShadow = true;
+  scene.add(floor);
+
+  for (const z of ZONES) {
+    const geo = new THREE.ShapeGeometry(roundRectShape(z.x1 - z.x0, z.z1 - z.z0, 0.22), 12);
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: z.color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(z.cx, 0.004, z.cz);
+    m.userData.zone = z;
+    z.glow = m;
+    scene.add(m);
+  }
+}
+
+/* ---------------- Cards (2x HD Resolution & High Contrast) ---------------- */
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const PIPS = {
+  2: [[.5,.2],[.5,.8]], 3: [[.5,.2],[.5,.5],[.5,.8]],
+  4: [[.33,.2],[.67,.2],[.33,.8],[.67,.8]], 5: [[.33,.2],[.67,.2],[.5,.5],[.33,.8],[.67,.8]],
+  6: [[.33,.2],[.67,.2],[.33,.5],[.67,.5],[.33,.8],[.67,.8]],
+  7: [[.33,.2],[.67,.2],[.5,.35],[.33,.5],[.67,.5],[.33,.8],[.67,.8]],
+  8: [[.33,.2],[.67,.2],[.5,.35],[.33,.5],[.67,.5],[.5,.65],[.33,.8],[.67,.8]],
+  9: [[.33,.2],[.67,.2],[.33,.4],[.67,.4],[.5,.5],[.33,.6],[.67,.6],[.33,.8],[.67,.8]],
+  10: [[.33,.2],[.67,.2],[.5,.3],[.33,.4],[.67,.4],[.33,.6],[.67,.6],[.5,.7],[.33,.8],[.67,.8]],
+};
+const faceMatCache = new Map();
+function faceMaterial(card) {
+  const key = card.r + card.s;
+  if (faceMatCache.has(key)) return faceMatCache.get(key);
+  const W = 512, H = 740;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const red = card.s === '♥' || card.s === '♦';
+  const col = red ? '#c81e14' : '#0f0f12';
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(1, '#f7f3ea');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#d4c9b2'; g.lineWidth = 4; g.beginPath(); g.roundRect(14, 14, W - 28, H - 28, 28); g.stroke();
+  const corner = () => {
+    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.font = `900 ${card.r === '10' ? 80 : 96}px Georgia, "Times New Roman", serif`;
+    g.fillText(card.r, 68, 110);
+    g.font = '76px "Segoe UI Symbol", "Apple Symbols", serif'; g.fillText(card.s, 68, 184);
+  };
+  corner(); g.save(); g.translate(W, H); g.rotate(Math.PI); corner(); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col;
+  if (card.r === 'A') {
+    g.font = '340px "Segoe UI Symbol", "Apple Symbols", serif'; g.fillText(card.s, W / 2, H / 2 + 12);
+  } else if (['J', 'Q', 'K'].includes(card.r)) {
+    const fx = 122, fy = 122, fw = W - 244, fh = H - 244;
+    g.fillStyle = red ? '#fbe7e0' : '#eee9dc'; g.fillRect(fx, fy, fw, fh);
+    g.strokeStyle = '#b8913f'; g.lineWidth = 6; g.strokeRect(fx, fy, fw, fh);
+    g.lineWidth = 2; g.strokeRect(fx + 12, fy + 12, fw - 24, fh - 24);
+    g.fillStyle = col; g.font = '900 240px Georgia, "Times New Roman", serif'; g.fillText(card.r, W / 2, H / 2 - 36);
+    g.font = '112px "Segoe UI Symbol", "Apple Symbols", serif'; g.fillText(card.s, W / 2, H / 2 + 124);
+  } else {
+    g.font = '118px "Segoe UI Symbol", "Apple Symbols", serif';
+    for (const [px, py] of PIPS[+card.r]) {
+      const x = 90 + px * (W - 180), y = py * H;
+      if (py > 0.5) { g.save(); g.translate(x, y); g.rotate(Math.PI); g.fillText(card.s, 0, 0); g.restore(); }
+      else g.fillText(card.s, x, y);
+    }
+  }
+  const m = new THREE.MeshStandardMaterial({ map: makeTex(c), roughness: 0.42, metalness: 0 });
+  faceMatCache.set(key, m);
+  return m;
+}
+function backTexture() {
+  const W = 512, H = 740;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#7a1d24'; g.beginPath(); g.roundRect(24, 24, W - 48, H - 48, 24); g.fill();
+  g.save(); g.clip();
+  g.strokeStyle = 'rgba(212,175,106,.35)'; g.lineWidth = 3;
+  for (let i = -H; i < W + H; i += 36) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke();
+    g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, 0); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = COL.gold; g.lineWidth = 5; g.beginPath(); g.roundRect(44, 44, W - 88, H - 88, 16); g.stroke();
+  g.fillStyle = '#7a1d24'; g.beginPath(); g.arc(W / 2, H / 2, 108, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = COL.gold; g.lineWidth = 6; g.stroke();
+  g.fillStyle = COL.gold; g.font = '900 72px "Noto Serif SC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('V168', W / 2, H / 2 + 4);
+  return makeTex(c);
+}
+let backMat, cardFrontGeo, cardBackGeo;
+function initCardAssets() {
+  backMat = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.45 });
+  const shape = roundRectShape(CW, CH, 0.085);
+  cardFrontGeo = new THREE.ShapeGeometry(shape, 8); setPlanarUV(cardFrontGeo, CW, CH);
+  cardFrontGeo.rotateX(-Math.PI / 2); cardFrontGeo.translate(0, 0.005, 0);
+  cardBackGeo = new THREE.ShapeGeometry(shape, 8); setPlanarUV(cardBackGeo, CW, CH);
+  cardBackGeo.rotateX(Math.PI / 2);
+}
+function makeCard(card) {
+  const grp = new THREE.Group();
+  const f = new THREE.Mesh(cardFrontGeo, faceMaterial(card));
+  const b = new THREE.Mesh(cardBackGeo, backMat);
+  f.castShadow = b.castShadow = true;
+  grp.add(f, b);
+  grp.rotation.z = Math.PI;
+  return grp;
+}
+
+/* ---------------- Shoe & discard ---------------- */
+const SHOE_POS = new THREE.Vector3(6.35, 0, -2.55);
+const SHOE_OUT = new THREE.Vector3(5.8, 0.62, -1.75);
+const DISCARD_POS = new THREE.Vector3(-6.35, 0, -2.55);
+let shoeStack, discardStack;
+function buildShoeAndDiscard() {
+  const wood = new THREE.MeshPhysicalMaterial({ color: 0x3b2014, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 1, roughness: 0.3 });
+  const edge = new THREE.MeshStandardMaterial({ color: 0xece4d0, roughness: 0.8 });
+
+  const shoe = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 1.95), wood); base.position.y = 0.275;
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 0.12), goldM); lip.position.set(0, 0.56, 0.93);
+  shoeStack = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 1.5), [edge, edge, backMat, edge, edge, edge]);
+  shoeStack.position.set(0, 0.36, -0.05);
+  shoe.add(base, lip, shoeStack);
+  shoe.position.copy(SHOE_POS); shoe.rotation.y = -0.4;
+  shoe.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(shoe);
+
+  const tray = new THREE.Group();
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.65), wood); tb.position.y = 0.08;
+  discardStack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1, 1.32), [edge, edge, backMat, edge, edge, edge]);
+  discardStack.scale.y = 0.001; discardStack.position.y = 0.16;
+  tray.add(tb, discardStack);
+  tray.position.copy(DISCARD_POS); tray.rotation.y = 0.4;
+  tray.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(tray);
+}
+
+/* ---------------- Chips ---------------- */
+const DENOMS = [1, 5, 10, 50, 100, 500, 1000];
+const CHIP_STYLE = {
+  1: { c:'#f4ecd8', e:'#8b6a2b', t:'#1a1a1a' },
+  5: { c:'#3b82f6', e:'#f4ecd8', t:'#ffffff' },
+  10: { c:'#ece4d2', e:'#3a7bd5', t:'#1a1a1a' },
+  50: { c:'#b8322b', e:'#f4ecd8', t:'#f4ecd8' },
+  100: { c:'#24508f', e:'#f4ecd8', t:'#f4ecd8' },
+  500: { c:'#1b1b1d', e:'#d4af6a', t:'#d4af6a' },
+  1000: { c:'#c99a45', e:'#1b1b1d', t:'#1b1b1d' },
+};
+const chipGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.06, 48);
+const chipMatCache = new Map();
+function chipMats(d) {
+  if (chipMatCache.has(d)) return chipMatCache.get(d);
+  const st = CHIP_STYLE[d];
+  const top = document.createElement('canvas'); top.width = top.height = 256;
+  const g = top.getContext('2d');
+  g.fillStyle = st.c; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+  g.fillStyle = st.e;
+  for (let k = 0; k < 8; k++) { g.save(); g.translate(128, 128); g.rotate(k * Math.PI / 4); g.fillRect(-17, -128, 34, 30); g.restore(); }
+  g.setLineDash([8, 6]); g.strokeStyle = st.e; g.lineWidth = 4; g.beginPath(); g.arc(128, 128, 84, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  g.fillStyle = st.t; g.font = '800 62px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(d >= 1000 ? '1K' : String(d), 128, 132);
+  const side = document.createElement('canvas'); side.width = 512; side.height = 32;
+  const s = side.getContext('2d');
+  s.fillStyle = st.c; s.fillRect(0, 0, 512, 32); s.fillStyle = st.e;
+  for (let i = 0; i < 8; i++) s.fillRect(i * 64 + 16, 0, 32, 32);
+  const topM = new THREE.MeshStandardMaterial({ map: makeTex(top), roughness: 0.42 });
+  const mats = [new THREE.MeshStandardMaterial({ map: makeTex(side), roughness: 0.5 }), topM, topM];
+  chipMatCache.set(d, mats);
+  return mats;
+}
+function chipsFor(amount) {
+  const out = []; let a = Math.floor(amount / 10) * 10;
+  for (const d of [1000, 500, 100, 50, 10]) while (a >= d && out.length < 40) { out.push(d); a -= d; }
+  return out.slice(0, 16);
+}
+function buildStack(amount) {
+  const grp = new THREE.Group();
+  chipsFor(amount).forEach((d, i) => {
+    const m = new THREE.Mesh(chipGeo, chipMats(d));
+    m.position.set((Math.random() - 0.5) * 0.03, 0.031 + i * 0.061, (Math.random() - 0.5) * 0.03);
+    m.rotation.y = Math.random() * Math.PI * 2;
+    m.castShadow = true; m.receiveShadow = true;
+    grp.add(m);
+  });
+  return grp;
+}
+
+/* ---------------- Game state ---------------- */
+let state = 'loading';
+let balance = 0;
+let bets = Object.fromEntries(ZONES.map((z) => [z.id, 0]));
+let lastBets = null;
+let betHistory = [];
+let selectedChip = 100;
+let shoe = [];
+let discardCount = 0;
+let cardMeshes = [];
+let results = [];
+let greeted = false;
+let roundIssue = 0, opensAt = 0, closesAt = 0, serverOffsetMs = 0, confirmed = false, resolving = false;
+
+const rand = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+function buildShoe() {
+  const s = [];
+  for (let d = 0; d < 8; d++) for (const su of SUITS) for (const r of RANKS) s.push({ r, s: su });
+  for (let i = s.length - 1; i > 0; i--) { const j = rand(i + 1); [s[i], s[j]] = [s[j], s[i]]; }
+  return s;
+}
+const cardVal = (c) => (c.r === 'A' ? 1 : ['10', 'J', 'Q', 'K'].includes(c.r) ? 0 : +c.r);
+const handTotal = (cs) => cs.reduce((a, c) => a + cardVal(c), 0) % 10;
+function bankerDraws(bv, p3) {
+  if (p3 === null) return bv <= 5;
+  if (bv <= 2) return true;
+  if (bv === 3) return p3 !== 8;
+  if (bv === 4) return p3 >= 2 && p3 <= 7;
+  if (bv === 5) return p3 >= 4 && p3 <= 7;
+  if (bv === 6) return p3 === 6 || p3 === 7;
+  return false;
+}
+const sumBets = (b = bets) => Object.values(b).reduce((a, v) => a + v, 0);
+
+/* ---------------- HUD ---------------- */
+const chipsEl = $('chips');
+DENOMS.forEach((d) => {
+  const st = CHIP_STYLE[d];
+  const b = document.createElement('button');
+  b.className = 'chip'; b.setAttribute('role', 'radio');
+  b.setAttribute('aria-label', `筹码 ${d}`);
+  b.setAttribute('aria-checked', String(d === selectedChip));
+  b.style.setProperty('--c', st.c); b.style.setProperty('--e', st.e); b.style.setProperty('--t', st.t);
+  b.innerHTML = `<span>${d >= 1000 ? '1K' : d}</span>`;
+  b.addEventListener('click', () => {
+    selectedChip = d; sfxChip();
+    chipsEl.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  });
+  chipsEl.appendChild(b);
+});
+
+function updateHUD() {
+  $('balance').textContent = fmt(balance);
+  $('totalBet').textContent = fmt(sumBets());
+  $('shoeLeft').textContent = '服务端';
+  const betting = state === 'betting';
+  const total = sumBets();
+  $('dealBtn').disabled = !betting || confirmed || total <= 0 || serverNow() < opensAt || serverNow() >= closesAt - 20000;
+  $('dealBtn').textContent = confirmed ? '已确认 · 等待开奖' : '确认下注';
+  $('undoBtn').disabled = !betting || betHistory.length === 0;
+  $('clearBtn').disabled = !betting || total <= 0;
+  $('rebetBtn').disabled = !betting || total > 0 || !lastBets || sumBets(lastBets) > balance;
+  $('roundClock').textContent = !roundIssue ? '同步中' : serverNow() < opensAt ? `${roundIssue} · 开奖动画中` : `${roundIssue} · ${String(Math.floor(Math.max(0,closesAt-serverNow())/60000)).padStart(2,'0')}:${String(Math.floor(Math.max(0,closesAt-serverNow())/1000)%60).padStart(2,'0')}`;
+  $('hint').style.opacity = betting ? 1 : 0;
+  shoeStack.scale.z = Math.max(0.05, shoe.length / 416);
+  shoeStack.position.z = -0.05 - (1 - shoeStack.scale.z) * 0.75;
+}
+
+const MEMBER_API = 'https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api';
+const MEMBER_KEY = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
+const memberName = () => sessionStorage.getItem('marksix_front_user') || localStorage.getItem('marksix_front_user') || '';
+async function memberCall(action, values = {}) {
+  const token = sessionStorage.getItem('marksix_member_token_v1') || '';
+  if (!token || !memberName()) throw new Error('请先登录会员');
+  const r = await fetch(MEMBER_API,{method:'POST',headers:{apikey:MEMBER_KEY,Authorization:`Bearer ${MEMBER_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:memberName(),...values})});
+  const d = await r.json().catch(()=>({})); if(!r.ok||d.ok===false) throw new Error(d.error||'会员服务请求失败'); return d;
+}
+function serverNow(){return Date.now()+serverOffsetMs;}
+async function refreshAccount(){
+  const sent=Date.now();
+  try{
+    const d=await memberCall('balance',{game:'baccarat'}); serverOffsetMs=Date.parse(d.serverNow)-(sent+Date.now())/2;
+    balance=Number(d.balance||0); if(d.round){roundIssue=Number(d.round.issue);opensAt=Date.parse(d.round.opensAt);closesAt=Date.parse(d.round.closesAt);}
+    if(Array.isArray(d.baccaratHistory)){results=d.baccaratHistory.slice().reverse().map(x=>({w:x.result.winner==='banker'?'B':x.result.winner==='player'?'P':'T',bp:Boolean(x.result.bankerPair),pp:Boolean(x.result.playerPair)}));drawRoads();}
+    updateHUD();
+  }catch(e){$('balance').textContent='请登录';if(!betsTotal())showBroadcast(e.message);}
+}
+function betsTotal(){return sumBets();}
+async function submitBets(){
+  if(confirmed||state!=='betting'||!sumBets())return;
+  if(serverNow()<opensAt||serverNow()>=closesAt-20000){showBroadcast('本期尚未开放或已封盘');return;}
+  const entries=ZONES.filter(z=>bets[z.id]>0).map(z=>({id:`baccarat-${roundIssue}-${z.id}`,type:'baccarat_spot',target:z.id,amount:bets[z.id],odds:z.mult}));
+  try{const d=await memberCall('wager_submit',{game:'baccarat',issue:roundIssue,bets:entries});balance=Number(d.balance);confirmed=true;state='dealing';updateHUD();showBroadcast(`第 ${roundIssue} 期下注已确认`);}catch(e){showBroadcast(e.message);await refreshAccount();}
+}
+async function resolveRound(){
+  if(resolving||!roundIssue||serverNow()<closesAt)return;
+  resolving=true;
+  try{
+    const draw=await memberCall('draw_resolve',{game:'baccarat'});
+    serverOffsetMs=Date.parse(draw.serverNow)-(Date.now());
+    if(draw.status!=='drawn'){if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);return;}
+    if(Number(draw.issue)!==roundIssue)return;
+    const result=draw.result; const myIssue=roundIssue;
+    roundIssue=Number(draw.nextIssue||myIssue+1);if(draw.opensAt)opensAt=Date.parse(draw.opensAt);if(draw.closesAt)closesAt=Date.parse(draw.closesAt);
+    if(!confirmed){for(const z of ZONES)bets[z.id]=0;}
+    await showServerRound(result);
+    let payout=0;
+    if(confirmed){const settled=await memberCall('game_settle',{game:'baccarat',issue:myIssue});balance=Number(settled.balance??balance);payout=(settled.settled||[]).filter(x=>x.username===memberName()).reduce((s,x)=>s+Number(x.payout||0),0);}
+    results.push({w:result.winner==='banker'?'B':result.winner==='player'?'P':'T',bp:Boolean(result.bankerPair),pp:Boolean(result.playerPair)});drawRoads();
+    for(const z of ZONES)bets[z.id]=0;confirmed=false;state='betting';
+    updateHUD();if(payout>0)await announce(`恭喜您，派彩 ${fmt(payout)}`,{hold:900});
+  }catch(e){showBroadcast(`开奖或结算同步失败：${e.message}`);}finally{resolving=false;}
+}
+
+/* ---------------- Labels ---------------- */
+const labelsEl = $('labels');
+ZONES.forEach((z) => {
+  const el = document.createElement('div'); el.className = 'betlabel'; labelsEl.appendChild(el); z.label = el;
+});
+const pills = {};
+[['player', 'p', '闲', -2.5], ['banker', 'b', '庄', 2.5]].forEach(([id, cls, who, x]) => {
+  const el = document.createElement('div'); el.className = `pill ${cls}`;
+  el.innerHTML = `<span class="who"><i>${who}</i></span><span class="pts">0<small>点</small></span>`;
+  labelsEl.appendChild(el);
+  pills[id] = { el, pos: new THREE.Vector3(x, 0.05, -3.45) };
+});
+function showPill(id, v) {
+  const p = pills[id];
+  p.el.querySelector('.pts').innerHTML = `${v}<small>点</small>`;
+  p.el.classList.remove('show'); void p.el.offsetWidth; p.el.classList.add('show');
+}
+const tmpV = new THREE.Vector3();
+function place(el, v) {
+  tmpV.copy(v).project(camera);
+  const w = app.clientWidth, h = app.clientHeight;
+  el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
+}
+function updateLabels() {
+  for (const z of ZONES) {
+    const amt = bets[z.id];
+    if (amt > 0 && z.stack) {
+      z.label.style.display = 'block'; z.label.textContent = fmt(amt);
+      place(z.label, tmpLabelPos.set(z.ax, 0, z.az + 0.55));
+    } else z.label.style.display = 'none';
+  }
+  for (const k in pills) place(pills[k].el, pills[k].pos);
+}
+const tmpLabelPos = new THREE.Vector3();
+
+/* ---------------- Betting ---------------- */
+function rebuildStack(z, animateTop) {
+  if (z.stack) scene.remove(z.stack);
+  z.stack = null;
+  const amt = bets[z.id];
+  if (!amt) return;
+  const grp = buildStack(amt);
+  grp.position.set(z.ax, 0, z.az);
+  scene.add(grp); z.stack = grp;
+  if (animateTop && grp.children.length) {
+    const top = grp.children[grp.children.length - 1]; const y = top.position.y;
+    tween(260, (t) => { top.position.y = y + (1 - t) * 0.9; }, easeOut);
+  }
+}
+function placeBet(z, amount = selectedChip) {
+  greet();
+  if (state !== 'betting' || confirmed || serverNow() < opensAt || serverNow() >= closesAt - 20000) return;
+  if (balance < amount) { showBroadcast('余额不足，请选择较小筹码'); return; }
+  if (bets[z.id] + amount > z.max) { showBroadcast(`${z.name} 限红 ${fmt(z.max)}`); return; }
+  bets[z.id] += amount; balance -= amount;
+  betHistory.push({ id: z.id, amount });
+  rebuildStack(z, true); sfxChip(); updateHUD();
+}
+function undoBet() {
+  if (state !== 'betting' || confirmed || !betHistory.length) return;
+  const { id, amount } = betHistory.pop();
+  bets[id] -= amount; balance += amount;
+  rebuildStack(ZONE_BY[id]); sfxChip(); updateHUD();
+}
+function clearBets() {
+  if (state !== 'betting' || confirmed) return;
+  for (const z of ZONES) { balance += bets[z.id]; bets[z.id] = 0; rebuildStack(z); }
+  betHistory = []; updateHUD();
+}
+function rebet() {
+  if (state !== 'betting' || confirmed || serverNow() < opensAt || serverNow() >= closesAt - 20000 || !lastBets || sumBets() > 0 || sumBets(lastBets) > balance) return;
+  for (const z of ZONES) {
+    if (!lastBets[z.id]) continue;
+    bets[z.id] = lastBets[z.id]; balance -= lastBets[z.id];
+    betHistory.push({ id: z.id, amount: lastBets[z.id] });
+    rebuildStack(z, true);
+  }
+  sfxChip(); updateHUD();
+}
+
+/* ---------------- Card animation ---------------- */
+async function dealTo(card, slot) {
+  const m = makeCard(card);
+  m.position.copy(SHOE_OUT); m.rotation.y = -0.4;
+  scene.add(m); cardMeshes.push(m); sfxCard();
+  shoeLeftUpdate();
+  const from = m.position.clone(), to = new THREE.Vector3(slot.x, 0.015, slot.z);
+  const ry0 = -0.4, ry1 = slot.ry;
+  await tween(560, (t) => {
+    m.position.lerpVectors(from, to, t);
+    m.position.y += Math.sin(t * Math.PI) * 0.35;
+    m.rotation.y = ry0 + (ry1 - ry0) * t;
+  }, easeOut);
+  return m;
+}
+function shoeLeftUpdate() { $('shoeLeft').textContent = '服务端'; }
+async function flipCard(m, dur = 560) {
+  sfxCard();
+  const y0 = m.position.y;
+  await tween(dur, (t) => {
+    m.rotation.z = Math.PI * (1 - t);
+    m.position.y = y0 + Math.sin(t * Math.PI) * 0.55;
+  });
+  m.position.y = y0; m.rotation.z = 0;
+}
+async function squeezeCard(m) {
+  const y0 = m.position.y;
+  await tween(700, (t) => { m.rotation.z = Math.PI - Math.sin(t * Math.PI) * 0.18; m.position.y = y0 + Math.sin(t * Math.PI) * 0.06; });
+  await sleep(120);
+  await flipCard(m, 640);
+}
+
+/* ---------------- Chip animation ---------------- */
+const DEALER_POS = new THREE.Vector3(0, 0.25, -4.1);
+const PLAYER_POS = new THREE.Vector3(0, 0.6, 5.6);
+function moveGroup(grp, to, dur = 650) {
+  const from = grp.position.clone();
+  return tween(dur, (t) => {
+    grp.position.lerpVectors(from, to, t);
+    grp.position.y += Math.sin(t * Math.PI) * 0.7;
+  });
+}
+async function loseAnim(z) {
+  const g = z.stack; z.stack = null; if (!g) return;
+  await sleep(300);
+  await moveGroup(g, DEALER_POS, 700); scene.remove(g);
+}
+async function winAnim(z, profit) {
+  const g = z.stack; z.stack = null;
+  const p = buildStack(Math.max(10, profit));
+  p.position.copy(DEALER_POS); scene.add(p);
+  await moveGroup(p, new THREE.Vector3(z.ax + z.dx, 0, z.az), 750); sfxChip();
+  await sleep(900);
+  await Promise.all([g ? moveGroup(g, PLAYER_POS, 700) : null, moveGroup(p, PLAYER_POS, 700)]);
+  if (g) scene.remove(g); scene.remove(p);
+}
+async function pushAnim(z) {
+  const g = z.stack; z.stack = null; if (!g) return;
+  await sleep(1650);
+  await moveGroup(g, PLAYER_POS, 700); scene.remove(g);
+}
+
+/* ---------------- Result overlay ---------------- */
+const resultEl = $('result');
+function showResult(winner, pv, bv, net, pairs) {
+  const t = resultEl.querySelector('.r-title');
+  t.textContent = winner === 'banker' ? '庄赢' : winner === 'player' ? '闲赢' : '和局';
+  t.style.color = winner === 'banker' ? COL.red : winner === 'player' ? COL.blue : COL.gold;
+  resultEl.querySelector('.r-sub').textContent = `闲 ${pv} 点 · 庄 ${bv} 点${pairs.length ? ' · ' + pairs.join(' · ') : ''}`;
+  const n = resultEl.querySelector('.r-net');
+  if (net === null) { n.textContent = ''; }
+  else { n.textContent = net > 0 ? `+${fmt(net)}` : net < 0 ? `−${fmt(-net)}` : '本金退还'; n.className = 'r-net ' + (net > 0 ? 'win' : 'lose'); }
+  resultEl.classList.add('show');
+}
+
+/* ---------------- Round ---------------- */
+async function reshuffle() {
+  state = 'shuffling'; updateHUD();
+  await announce('牌靴已用完，正在洗牌，开始新的牌靴');
+  shoe = buildShoe(); discardCount = 0; discardStack.scale.y = 0.001;
+  results = []; drawRoads(); updateHUD();
+}
+async function playRound() {
+  greet();
+  await submitBets();
+}
+async function showServerRound(result) {
+  const cardsOf = (list) => list.map(code => { const [r,s]=String(code).split('|'); return {r,s}; });
+  result = {...result, player:cardsOf(result.player), banker:cardsOf(result.banker)};
+  state='dealing'; updateHUD(); lastBets={...bets}; betHistory=[];
+  await announce('停止下注',{hold:300,speak:false});
+  const P=[],B=[],pm=[],bm=[];
+  for(let i=0;i<2;i++){P.push(result.player[i]);pm.push(await dealTo(P[i],SLOTS.player[i]));await sleep(45);B.push(result.banker[i]);bm.push(await dealTo(B[i],SLOTS.banker[i]));await sleep(45);}
+  await sleep(250);
+  await flipCard(pm[0]); await flipCard(pm[1]);
+  let pv = handTotal(P); showPill('player', pv);
+  await announce(`闲家 ${CN[pv]} 点`);
+  await flipCard(bm[0]); await flipCard(bm[1]);
+  let bv = handTotal(B); showPill('banker', bv);
+  await announce(`庄家 ${CN[bv]} 点`);
+
+  if (pv >= 8 || bv >= 8) {
+    const who = pv >= 8 && bv >= 8 ? '庄闲均为例牌' : pv >= 8 ? `闲家例牌 ${CN[pv]} 点` : `庄家例牌 ${CN[bv]} 点`;
+    await announce(`${who}，不补牌`);
+  } else {
+    let p3 = null;
+    if (pv <= 5) {
+      await announce('闲家补牌', { hold: 500 });
+      const c = result.player[2]; P.push(c);
+      const m = await dealTo(c, SLOTS.player[2]); await sleep(150);
+      await squeezeCard(m);
+      p3 = cardVal(c); pv = handTotal(P); showPill('player', pv);
+      await announce(`闲家 ${CN[pv]} 点`);
+    }
+    if (bankerDraws(bv, p3)) {
+      await announce('庄家补牌', { hold: 500 });
+      const c = result.banker[2]; B.push(c);
+      const m = await dealTo(c, SLOTS.banker[2]); await sleep(150);
+      await squeezeCard(m);
+      bv = handTotal(B); showPill('banker', bv);
+      await announce(`庄家 ${CN[bv]} 点`);
+    }
+  }
+
+  state = 'settling';
+  const winner = pv > bv ? 'player' : bv > pv ? 'banker' : 'tie';
+  const pp = Boolean(result.playerPair), bpair = Boolean(result.bankerPair);
+  const won = new Set([winner]); if (pp) won.add('pp'); if (bpair) won.add('bp');
+  ZONES.forEach((z) => { z.flash = won.has(z.id); });
+  const pairs = []; if (bpair) pairs.push('庄对'); if (pp) pairs.push('闲对');
+
+  const totalBet = sumBets();
+  let ret = 0; const anims = [];
+  for (const z of ZONES) {
+    const b = bets[z.id]; if (!b) continue;
+    if (won.has(z.id)) { const r = b * z.mult; ret += r; anims.push(winAnim(z, r - b)); }
+    else if (winner === 'tie' && (z.id === 'player' || z.id === 'banker')) { ret += b; anims.push(pushAnim(z)); }
+    else anims.push(loseAnim(z));
+  }
+  const net = ret - totalBet;
+  showResult(winner, pv, bv, net, pairs);
+  if (net > 0) sfxWin();
+  const wTxt = winner === 'banker' ? '庄赢' : winner === 'player' ? '闲赢' : '和局';
+  const spoken = `庄 ${CN[bv]} 点，闲 ${CN[pv]} 点，${wTxt}${pairs.length ? '，' + pairs.join('，') : ''}`;
+  const speech = announce(spoken);
+  await Promise.all([speech, ...anims]);
+  // Member balance and road are committed by the server after the animation.
+  for (const z of ZONES) bets[z.id] = 0;
+  updateHUD();
+  await sleep(1100);
+  await clearTable();
+  ZONES.forEach((z) => { z.flash = false; });
+  resultEl.classList.remove('show');
+
+  state = 'betting'; updateHUD();
+}
+async function clearTable() {
+  const cards = cardMeshes; cardMeshes = [];
+  Object.values(pills).forEach((p) => p.el.classList.remove('show'));
+  await Promise.all(cards.map((m, i) => sleep(i * 70).then(async () => {
+    const from = m.position.clone(), rz0 = m.rotation.z, ry0 = m.rotation.y;
+    const to = new THREE.Vector3(DISCARD_POS.x, 0.35, DISCARD_POS.z);
+    if (i === 0) sfxCard();
+    await tween(560, (t) => {
+      m.position.lerpVectors(from, to, t); m.position.y += Math.sin(t * Math.PI) * 0.5;
+      m.rotation.z = rz0 + (Math.PI - rz0) * t; m.rotation.y = ry0 + (0.4 - ry0) * t;
+    });
+    scene.remove(m);
+  })));
+  discardCount += cards.length;
+  discardStack.scale.y = Math.min(0.9, discardCount * 0.0035);
+  discardStack.position.y = 0.16 + discardStack.scale.y / 2;
+}
+
+/* ---------------- Roads ---------------- */
+const ROAD_COL = { B: COL.red, P: COL.blue, T: COL.gold };
+function setupRoadCanvas(cv, cols) {
+  const w = cv.clientWidth || 276; const cell = w / cols; const h = cell * 6;
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(244,236,216,.07)'; g.lineWidth = 1;
+  for (let i = 1; i < cols; i++) { g.beginPath(); g.moveTo(i * cell, 0); g.lineTo(i * cell, h); g.stroke(); }
+  for (let j = 1; j < 6; j++) { g.beginPath(); g.moveTo(0, j * cell); g.lineTo(w, j * cell); g.stroke(); }
+  return { g, cell, cols };
+}
+function computeBigRoad(res) {
+  const cells = new Map(); const list = [];
+  let last = null, col = 0, row = 0, streakCol = -1, pendingTies = 0;
+  for (const r of res) {
+    if (r.w === 'T') { if (last) last.ties++; else pendingTies++; continue; }
+    if (!last) { col = 0; row = 0; streakCol = 0; }
+    else if (r.w === last.w) {
+      if (row + 1 < 6 && !cells.has(`${col},${row + 1}`)) row++; else col++;
+    } else { streakCol++; col = streakCol; row = 0; }
+    const cell = { w: r.w, col, row, ties: last ? 0 : pendingTies, bp: r.bp, pp: r.pp };
+    pendingTies = 0;
+    cells.set(`${col},${row}`, cell); list.push(cell); last = cell;
+  }
+  return list;
+}
+function drawRoads() {
+  const big = setupRoadCanvas($('bigRoad'), 18);
+  const list = computeBigRoad(results);
+  const maxCol = list.reduce((m, c) => Math.max(m, c.col), 0);
+  const off = Math.max(0, maxCol + 1 - big.cols);
+  for (const c of list) {
+    const x = (c.col - off + 0.5) * big.cell, y = (c.row + 0.5) * big.cell, r = big.cell * 0.38;
+    if (c.col < off) continue;
+    big.g.strokeStyle = ROAD_COL[c.w]; big.g.lineWidth = Math.max(1.6, big.cell * 0.13);
+    big.g.beginPath(); big.g.arc(x, y, r, 0, Math.PI * 2); big.g.stroke();
+    if (c.ties) {
+      big.g.strokeStyle = COL.gold; big.g.lineWidth = 1.6;
+      big.g.beginPath(); big.g.moveTo(x - r, y + r); big.g.lineTo(x + r, y - r); big.g.stroke();
+      if (c.ties > 1) { big.g.fillStyle = COL.ivory; big.g.font = `700 ${big.cell * 0.42}px sans-serif`; big.g.textAlign = 'center'; big.g.textBaseline = 'middle'; big.g.fillText(c.ties, x, y); }
+    }
+    if (c.bp) { big.g.fillStyle = COL.red; big.g.beginPath(); big.g.arc(x - r * 0.75, y - r * 0.75, big.cell * 0.1, 0, Math.PI * 2); big.g.fill(); }
+    if (c.pp) { big.g.fillStyle = COL.blue; big.g.beginPath(); big.g.arc(x + r * 0.75, y + r * 0.75, big.cell * 0.1, 0, Math.PI * 2); big.g.fill(); }
+  }
+
+  const bead = setupRoadCanvas($('beadRoad'), 12);
+  const totalCols = Math.ceil(results.length / 6);
+  const boff = Math.max(0, totalCols - bead.cols);
+  results.forEach((r, i) => {
+    const col = Math.floor(i / 6) - boff, row = i % 6; if (col < 0) return;
+    const x = (col + 0.5) * bead.cell, y = (row + 0.5) * bead.cell, rad = bead.cell * 0.42;
+    bead.g.fillStyle = ROAD_COL[r.w]; bead.g.beginPath(); bead.g.arc(x, y, rad, 0, Math.PI * 2); bead.g.fill();
+    bead.g.fillStyle = r.w === 'T' ? COL.ink : COL.ivory;
+    bead.g.font = `900 ${bead.cell * 0.46}px "Noto Serif SC", serif`; bead.g.textAlign = 'center'; bead.g.textBaseline = 'middle';
+    bead.g.fillText(r.w === 'B' ? '庄' : r.w === 'P' ? '闲' : '和', x, y + 1);
+    if (r.bp) { bead.g.fillStyle = COL.red; bead.g.strokeStyle = COL.ivory; bead.g.lineWidth = 1; bead.g.beginPath(); bead.g.arc(x - rad * 0.72, y - rad * 0.72, bead.cell * 0.11, 0, Math.PI * 2); bead.g.fill(); bead.g.stroke(); }
+    if (r.pp) { bead.g.fillStyle = COL.blue; bead.g.strokeStyle = COL.ivory; bead.g.lineWidth = 1; bead.g.beginPath(); bead.g.arc(x + rad * 0.72, y + rad * 0.72, bead.cell * 0.11, 0, Math.PI * 2); bead.g.fill(); bead.g.stroke(); }
+  });
+
+  const cnt = (f) => results.filter(f).length;
+  $('cB').textContent = cnt((r) => r.w === 'B'); $('cP').textContent = cnt((r) => r.w === 'P');
+  $('cT').textContent = cnt((r) => r.w === 'T'); $('cBP').textContent = cnt((r) => r.bp); $('cPP').textContent = cnt((r) => r.pp);
+  $('roundNo').textContent = `第 ${results.length} 局`;
+}
+
+/* ---------------- Input ---------------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let hoverZone = null;
+function pickZone(e) {
+  const r = canvas.getBoundingClientRect();
+  pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(ZONES.map((z) => z.glow), false)[0];
+  return hit ? hit.object.userData.zone : null;
+}
+canvas.addEventListener('pointermove', (e) => {
+  hoverZone = pickZone(e);
+  canvas.style.cursor = hoverZone && state === 'betting' ? 'pointer' : 'default';
+});
+canvas.addEventListener('pointerleave', () => { hoverZone = null; });
+canvas.addEventListener('click', (e) => { const z = pickZone(e); if (z) placeBet(z); else greet(); });
+$('dealBtn').addEventListener('click', playRound);
+$('undoBtn').addEventListener('click', undoBet);
+$('clearBtn').addEventListener('click', clearBets);
+$('rebetBtn').addEventListener('click', rebet);
+$('voiceBtn').addEventListener('click', (e) => {
+  voiceOn = !voiceOn;
+  e.currentTarget.setAttribute('aria-pressed', String(voiceOn));
+  $('voiceLabel').textContent = voiceOn ? '播报 开' : '播报 关';
+  $('waves').style.display = voiceOn ? '' : 'none';
+  if (!voiceOn && hasTTS) speechSynthesis.cancel();
+});
+$('roadBtn').addEventListener('click', (e) => {
+  const open = $('road').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+  e.currentTarget.setAttribute('aria-pressed', String(open));
+  if (open) drawRoads();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.key >= '1' && e.key <= '5') placeBet(ZONE_BY[KEY_ORDER[+e.key - 1]]);
+  else if (e.key === ' ') { e.preventDefault(); playRound(); }
+  else if (e.key === 'Backspace') undoBet();
+});
+function greet() {
+  ac();
+  if (greeted || state !== 'betting') return;
+  greeted = true;
+  announce('欢迎光临 VVIP168电子百家乐，请下注');
+}
+
+/* ---------------- Resize & loop ---------------- */
+function resize() {
+  const w = app.clientWidth, h = app.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const k = Math.max(1, 1.75 / camera.aspect);
+  camera.fov = camera.aspect < 1 ? 44 : 38;
+  const dist = 17.0 * Math.pow(k, 0.92);
+  const dir = new THREE.Vector3(0, 0.79, 0.61).normalize();
+  camera.position.copy(camTarget).addScaledVector(dir, dist);
+  camera.lookAt(camTarget);
+  camera.updateProjectionMatrix();
+  drawRoads();
+}
+window.addEventListener('resize', resize);
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  for (const tw of [...tweens]) {
+    const k = Math.min(1, (now - tw.start) / tw.dur);
+    tw.fn(tw.ease(k));
+    if (k >= 1) { tweens.delete(tw); tw.res(); }
+  }
+  for (const z of ZONES) {
+    const target = z.flash ? 0.2 + 0.16 * Math.sin(now * 0.008) : (z === hoverZone && state === 'betting' ? 0.14 : 0);
+    z.glow.material.opacity += (target - z.glow.material.opacity) * 0.18;
+  }
+  updateLabels();
+  renderer.render(scene, camera);
+}
+
+/* ---------------- Boot ---------------- */
+(async function boot() {
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load('900 100px "Noto Serif SC"', 'VVIP168电子百家乐闲庄和对家赔补牌点停赢抽水局退还注'),
+        document.fonts.load('600 40px "Noto Serif SC"', 'VVIP168电子百家乐闲庄和对家赔补牌点停赢抽水局退还注 0123456789·–%'),
+      ]),
+      sleep(4000),
+    ]);
+  } catch {}
+  initCardAssets();
+  buildTable();
+  buildShoeAndDiscard();
+  shoe = [];
+  resize();
+  requestAnimationFrame(loop);
+  state = 'betting';
+  updateHUD();
+  showBroadcast('会员账户同步中');
+  setTimeout(() => $('loader').classList.add('hide'), 250);
+  await refreshAccount();
+})();
+setInterval(()=>{updateHUD();if(serverNow()>=closesAt)resolveRound();},500);
+setInterval(refreshAccount,5000);
+</script>
+</body>
+</html>
