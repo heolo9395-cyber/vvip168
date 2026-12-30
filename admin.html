@@ -2052,7 +2052,7 @@
 
   function deleteTransaction(id) { if (!confirm(`确定删除订单 ${id} 吗？`)) return; mutateState(s => { s.deletedTransactionIds = [...new Set([...(s.deletedTransactionIds || []), String(id)])]; s.transactions = (s.transactions || []).filter(t => String(t.id) !== String(id)); }, false); closeTxDetail(); renderAdmin(); showToast('订单已删除'); }
   function clearVisitors() { mutateState(s => { s.visitors = []; }, false); renderAdmin(); showToast('访客记录已清空'); }
-  function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }, false); renderAdmin(); }
+  async function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; try { const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_adjust_balance', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', targetUsername: u, amount: sign * amt, reference: crypto.randomUUID(), note: 'admin balance adjustment' }) }); const result = await response.json().catch(() => ({})); if (!response.ok || !result.ok) throw new Error(result.error || '余额调整失败'); mutateState(s => { if (s.users?.[u]) { s.users[u].balance = Number(result.balance); s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); showToast('服务端余额调整完成'); } catch (error) { console.error(error); showToast(error.message || '余额调整失败'); } }
   async function auditTx(id, approve) {
     const before = loadStorageState().transactions.find(t => String(t.id) === String(id));
     if (!before || before.status !== 'PENDING') return;
@@ -2102,13 +2102,19 @@
       }
       return;
     }
+    let reviewResponse;
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_review_transaction', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', id: String(id), approve: Boolean(approve) }) });
+      reviewResponse = await response.json().catch(() => ({}));
+      if (!response.ok || !reviewResponse.ok) { showToast(reviewResponse.error || '服务端交易审核失败'); return; }
+    } catch (error) { console.error(error); showToast('服务端交易审核失败，请检查网络'); return; }
     let approvedAgent = null, approvedTx = null;
     const result = mutateState(s => {
       const tx = s.transactions.find(t => String(t.id) === String(id));
       if (!tx || tx.status !== 'PENDING') return false;
       const u = s.users[tx.user];
-      if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); s.agentNotifications=s.agentNotifications||[]; s.agentNotifications.unshift({id:'agent-'+tx.id,txId:tx.id,user:tx.user,amount:Number(tx.amount||0),commission:Number((Number(tx.amount||0)*.35).toFixed(2)),status:'PENDING',createdAt:Date.now()}); approvedAgent = findAgentForMember(s, u); approvedTx = { ...tx }; } }
-      else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } }
+      if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(reviewResponse.balance || 0); u.updatedAt = Date.now(); s.agentNotifications=s.agentNotifications||[]; s.agentNotifications.unshift({id:'agent-'+tx.id,txId:tx.id,user:tx.user,amount:Number(tx.amount||0),commission:Number((Number(tx.amount||0)*.35).toFixed(2)),status:'PENDING',createdAt:Date.now()}); approvedAgent = findAgentForMember(s, u); approvedTx = { ...tx }; } }
+      else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(reviewResponse.balance || 0); u.updatedAt = Date.now(); } }
       return true;
     }, false);
     renderAdmin();
