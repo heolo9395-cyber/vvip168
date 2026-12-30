@@ -406,6 +406,7 @@ th{color:var(--muted);white-space:nowrap}
     #marksixSection .macau-cage-machine{width:100%;max-width:none;height:clamp(360px,58vw,720px);aspect-ratio:auto}
     #marksixSection .studio-grid>.tray-box{display:none!important}
   </style>
+<script src="./member-client.js"></script>
 </head>
 <body>
 <audio id="ambientAudio" preload="auto" playsinline></audio>
@@ -1369,22 +1370,14 @@ if(syncCloud)return LotteryCloud.push(state).catch(()=>false);
 return Promise.resolve(true);
 }
 function mutateState(mutator){state=loadState();const u=currentUsername(),before=state.users?.[u],beforeBal=Number(before?.balance||0),beforeCount=(state.bets||[]).length,beforeBetIds=new Set((state.bets||[]).map(b=>String(b?.id||'')));const result=mutator(state);const after=state.users?.[u];(state.bets||[]).forEach(b=>{if(b?.id&&!beforeBetIds.has(String(b.id))&&!Number(b.createdAt||0))b.createdAt=Date.now();});if(after&&Number(after.balance||0)!==beforeBal)after.updatedAt=Math.max(Date.now(),Number(before?.updatedAt||0)+1);if(after&&(state.bets||[]).length>beforeCount&&beforeBal>Number(after.balance||0)){const wager=beforeBal-Number(after.balance||0);after.rebateBalance=Number((Number(after.rebateBalance||0)+wager*.01).toFixed(2));}const syncPromise=saveState(true);return{result,syncPromise};}
-function claimBetRebate(){const u=currentUsername();mutateState(s=>{const user=s.users?.[u],v=Number(user?.rebateBalance||0);if(!user||v<0.01)return;user.balance=Number((Number(user.balance||0)+v).toFixed(2));user.rebateBalance=0;user.updatedAt=Date.now();});openProfileModal();render();showToast('返水已领取并加入余额');}
+async function claimBetRebate(){try{const result=await memberApiRequest('rebate_claim');const u=currentUsername();mutateState(s=>{const user=s.users?.[u];if(!user)return;user.balance=Number(result.balance||0);user.rebateBalance=0;user.updatedAt=Date.now();});openProfileModal();render();showToast(`Rebate ${Number(result.rebate||0).toFixed(2)} USDT credited`);}catch(error){showToast(error.message||'Rebate claim failed');}}
 function nowStr(){const d=new Date(),f=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${f(d.getMonth()+1)}-${f(d.getDate())} ${f(d.getHours())}:${f(d.getMinutes())}:${f(d.getSeconds())}`;}
 function currentUsername(){try{return sessionStorage.getItem(SESSION_USER_KEY)||localStorage.getItem(SESSION_USER_KEY)||'';}catch{return'';}}
-function supportChatPassword(){const u=currentUsername();return String(loadState().users?.[u]?.password||'');}
-async function supportChatRequest(action,extra={}){
-const username=currentUsername(),password=supportChatPassword();if(!username||!password)throw new Error('请先登录会员账号');
-const payload={action,username,password,...extra};
-const request=async()=>{const res=await fetch(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||'客服系统连接失败');error.status=res.status;throw error;}return data;};
-try{return await request();}catch(err){
-if(err.status!==401||!['member_get','member_send'].includes(action))throw err;
-try{await verifyMemberAccount(username,password,'register');}catch(registerError){if(registerError.status!==409)throw registerError;}
-return request();
-}
-}
-async function fetchWithTimeout(url,options={},timeoutMs=12000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal});}catch(err){if(err.name==='AbortError')throw new Error('连接服务器超时，请检查网络后重试');throw err;}finally{clearTimeout(timer);}}
-async function verifyMemberAccount(username,password,mode){const res=await fetchWithTimeout(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action:'member_auth',username,password,mode})},4000);const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||`会员账号验证失败（HTTP ${res.status}）`);error.status=res.status;throw error;}return data;}
+const MEMBER_API_ENDPOINT=`${SUPABASE_URL}/functions/v1/member-api`,MEMBER_TOKEN_KEY='marksix_member_token_v1';
+function currentMemberToken(){try{return sessionStorage.getItem(MEMBER_TOKEN_KEY)||'';}catch{return'';}}
+async function memberApiRequest(action,extra={}){const token=currentMemberToken();if(!token)throw new Error('Member session expired; sign in again');const res=await fetchWithTimeout(MEMBER_API_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:currentUsername(),...extra})},10000);const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||`Member service failed (HTTP ${res.status})`);error.status=res.status;throw error;}return data;}
+async function supportChatRequest(action,extra={}){const username=currentUsername(),token=currentMemberToken();if(!username||!token)throw new Error('Sign in to your member account');const res=await fetchWithTimeout(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username,...extra})},10000);const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Support service unavailable');return data;}
+async function verifyMemberAccount(username,password,mode,extra={}){const res=await fetchWithTimeout(MEMBER_API_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action:'auth',username,password,mode,...extra})},10000);const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error||`Member authentication failed (HTTP ${res.status})`);error.status=res.status;throw error;}return data;}
 function renderSupportMessages(messages=[]){const root=document.getElementById('supportChatMessages');root.innerHTML=messages.length?messages.map(m=>`<div class="support-chat-bubble ${m.sender==='admin'?'admin':'member'}">${escapeHtml(m.body)}<span class="support-chat-time">${escapeHtml(new Date(m.created_at).toLocaleString())}</span></div>`).join(''):'<div style="color:var(--muted);font-size:12px;text-align:center;margin:auto">您好，请留言，客服会尽快回复。</div>';root.scrollTop=root.scrollHeight;}
 async function refreshSupportChat(showError=false){if(supportChatBusy)return;supportChatBusy=true;try{const data=await supportChatRequest('member_get');renderSupportMessages(data.messages||[]);}catch(err){if(showError){document.getElementById('supportChatMessages').innerHTML=`<div style="color:#fca5a5;font-size:12px;text-align:center;margin:auto">${escapeHtml(err.message)}<br><br>请确认账号仍有效；若问题持续，请联系客服管理员检查账号状态。</div>`;}}finally{supportChatBusy=false;}}
 function openSupportChat(){if(!currentUsername())return showToast('请先登录');document.getElementById('supportChatModal').classList.add('show');refreshSupportChat(true);clearInterval(supportChatTimer);supportChatTimer=setInterval(()=>{if(document.getElementById('supportChatModal').classList.contains('show'))refreshSupportChat();},5000);}
@@ -1417,53 +1410,27 @@ function closeAuthModal(){document.getElementById('authView').classList.remove('
 
 async function handleAuthSubmit(e){
 if(e&&typeof e.preventDefault==='function')e.preventDefault();
-const submitBtn=document.getElementById('authSubmitBtn');
-if(submitBtn)submitBtn.disabled=true;
+const submitBtn=document.getElementById('authSubmitBtn');if(submitBtn)submitBtn.disabled=true;
 try{
-clearAuthErrors();
-const snap=loadState(),u=document.getElementById('authUser').value.trim(),p=document.getElementById('authPass').value;
-if(!u){setFieldError('authUser','errUser','请填写会员账号');return;}
-if(!p){setFieldError('authPass','errPass','请填写登录密码');return;}
-if(authMode==='login'){
-const acc=loadState().users?.[u];
-if(!acc){const msg='本机没有该会员资料，请检查账号或网络后重试';setFieldError('authUser','errUser',msg);return showToast(msg);}
-if(String(acc.password??'')!==p){setFieldError('authPass','errPass','密码错误');return showToast('密码错误');}
-try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER_KEY,u);}catch{}
-const {syncPromise}=mutateState(s=>{s.currentUser=u;});
-  enterApp(false);startAmbientMusic();showToast('登录成功');
-detectClientDeviceSnapshot().then(devInfo=>{mutateState(s=>{if(s.users?.[u]){s.users[u].lastDevice=devInfo;s.users[u].updatedAt=Date.now();}});recordVisitor('登录大厅',u,devInfo);}).catch(()=>{});
-syncPromise.catch(()=>{});return;
+clearAuthErrors();const u=document.getElementById('authUser').value.trim(),p=document.getElementById('authPass').value;
+if(!u){setFieldError('authUser','errUser','Enter your member account');return;}if(!p){setFieldError('authPass','errPass','Enter your password');return;}
+let email='',inviteCode='';
+if(authMode==='reg'){
+ email=document.getElementById('authEmail').value.trim();const passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();inviteCode=String(document.getElementById('authInviteCode')?.value||'').trim().toUpperCase();
+ if(!isValidEmail(email)){setFieldError('authEmail','errEmail','Invalid email');return;}if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','Passwords do not match');return;}if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','Captcha is incorrect');return;}
 }
-const email=document.getElementById('authEmail').value.trim(),passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
-const inviteCode=String(document.getElementById('authInviteCode')?.value||'').trim().toUpperCase();
-if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
-if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
-if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
-if(snap.users?.[u]){setFieldError('authUser','errUser','账号已存在');return;}
-const devInfo=await detectClientDeviceSnapshot();
-const {syncPromise}=mutateState(s=>{
-s.agents=s.agents||{};
-const matchedAgent=inviteCode?Object.values(s.agents).find(a=>String(a?.inviteCode||'').toUpperCase()===inviteCode):null;
-s.currentUser=u;
-s.users[u]={
-password:p,email,role:'VIP1',balance:0,updatedAt:Date.now(),regTime:nowStr(),
-firstDepositBonusEligible:true,wallet:null,lastDevice:devInfo,
-inviteCode,inviterAgentTgId:matchedAgent?.tgId||''
-};
-if(matchedAgent){
-matchedAgent.members=Array.isArray(matchedAgent.members)?matchedAgent.members:[];
-if(!matchedAgent.members.includes(u))matchedAgent.members.push(u);
-}
-});
-try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER_KEY,u);}catch{}
-recordVisitor(`注册新账号 (${email})`,u,devInfo);await syncPromise;enterApp(true);startAmbientMusic();showToast('注册成功');
-}catch(err){console.error(err);showToast('登录处理异常，请重试');}
+const auth=await verifyMemberAccount(u,p,authMode==='reg'?'register':'login',{email,inviteCode});
+try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER_KEY,u);sessionStorage.setItem(MEMBER_TOKEN_KEY,auth.token);}catch{}
+const devInfo=await detectClientDeviceSnapshot();const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users=s.users||{};const prior={...(s.users[u]||{})};delete prior.password;s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email||prior.email||'',balance:Number(auth.balance||0),updatedAt:Date.now(),lastDevice:devInfo};});
+await syncPromise;enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'Registration successful':'Login successful');
+detectClientDeviceSnapshot().then(info=>recordVisitor(authMode==='reg'?`Registered account (${email})`:'Member login',u,info)).catch(()=>{});
+}catch(err){console.error(err);showToast(err.message||'Authentication failed; try again');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
 
 function logout(message='已安全退出'){
 stopAmbientMusic();
-const u=currentUsername();try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);}catch{}
+const u=currentUsername();try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);sessionStorage.removeItem(MEMBER_TOKEN_KEY);}catch{}
 mutateState(s=>{if(s.currentUser===u)s.currentUser=null;});
 selectedTargets.clear();bingoSelected.clear();p539Selected.clear();d09Selected.clear();
 pauseLobbyCarousel();
@@ -1474,7 +1441,7 @@ switchAuthTab('login');backToLobby();render();showToast(message);
 
 function enterApp(showBonus=true){
 const u=currentUsername(),snap=loadState();
-if(!u||!snap.users[u]){try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);}catch{}document.body.classList.add('guest-mode');document.getElementById('appView').style.display='block';closeAuthModal();backToLobby();return;}
+if(!u||!snap.users[u]){try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);sessionStorage.removeItem(MEMBER_TOKEN_KEY);}catch{}document.body.classList.add('guest-mode');document.getElementById('appView').style.display='block';closeAuthModal();backToLobby();return;}
 document.body.classList.remove('guest-mode');closeAuthModal();document.getElementById('appView').style.display='block';
 initGameThumbs();initD09DrumTrack();
 const latest=(snap.history||[])[0]||DEFAULT_STATE.history[0];
@@ -1668,6 +1635,7 @@ if(btn){btn.disabled=true;btn.dataset.originalText=btn.textContent;btn.textConte
 showToast('正在提交绑定申请，请稍候…');
 try{
 const devInfo=await detectClientDeviceSnapshot(true,true);
+await memberApiRequest('wallet_bind',{network,address});
 const {syncPromise}=mutateState(s=>{
 const user=s.users[u];
 user.walletPending={network,address,status:'PENDING',submitTime:nowStr(),rejectReason:''};
@@ -1736,11 +1704,9 @@ if(!Number.isFinite(amount)||amount<0.01)return showToast('请输入有效金额
 if(type==='WITHDRAW'&&Number(user.balance||0)<amount)return showToast('余额不足');
 const screenshot=type==='DEPOSIT'?pendingScreenshotData:'';
 const txId='TX'+Date.now();
-const response=await fetchWithTimeout(SUPPORT_CHAT_ENDPOINT,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({action:'member_submit_transaction',username:u,password:String(user.password||''),transaction:{id:txId,type,channel,amount,address,screenshot,time:nowStr()}})},10000);
-const result=await response.json().catch(()=>({}));
-if(!response.ok||!result.ok)throw new Error(result.error||`云端提交失败（HTTP ${response.status}）`);
+const result=await memberApiRequest('transaction',{transaction:{id:txId,type,channel,amount,address,screenshot,time:nowStr()}});
 if(type==='DEPOSIT')pendingDepositApprovals.set(txId,amount);
-mutateState(s=>{s.transactions=s.transactions||[];s.transactions.unshift({id:txId,user:u,type,channel,amount,address,screenshot,status:'PENDING',time:nowStr()});if(type==='WITHDRAW'&&s.users[u]){s.users[u].balance=Number((Number(s.users[u].balance||0)-amount).toFixed(2));s.users[u].updatedAt=Date.now();}});
+mutateState(s=>{s.transactions=s.transactions||[];s.transactions.unshift({id:txId,user:u,type,channel,amount,address,screenshot,status:'PENDING',time:nowStr()});if(type==='WITHDRAW'&&s.users[u]){s.users[u].balance=Number(result.balance||0);s.users[u].updatedAt=Date.now();}});
 render();
 if(type==='DEPOSIT'){setDepositReviewUntil(u,Date.now()+DEPOSIT_REVIEW_SECONDS*1000);updateDepositReviewTimerUI();resetScreenshotUI();closeModal('txModal');backToLobby();showRechargeProcessingPopup(amount);}
 else{closeModal('txModal');showToast('提币申请已提交');}

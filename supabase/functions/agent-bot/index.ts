@@ -40,12 +40,13 @@ async function getPayload() {
   return data?.payload || {};
 }
 async function savePayload(payload: any) {
+  for (const user of Object.values(payload.users || {}) as any[]) if (user && typeof user === 'object') delete user.password;
   const { error } = await supabase.from('lottery_state').upsert({ id: 'marksix_vip_split_v1', payload, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   if (error) throw error;
 }
 const LOTTERY_STATE_ID = 'marksix_vip_split_v1';
 
-function applyDepositApproval(payload: any, txId: string) {
+function applyDepositApproval(payload: any, txId: string, confirmedBalance: number) {
   const transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
   const index = transactions.findIndex((item: any) => String(item?.id) === String(txId));
   if (index < 0) return { ok: false, reason: 'transaction_not_found' };
@@ -62,7 +63,7 @@ function applyDepositApproval(payload: any, txId: string) {
   next.transactions = transactions.map((item: any, itemIndex: number) => itemIndex === index ? approved : item);
   next.users = { ...(payload.users || {}) };
   const user = { ...(next.users[approved.user] || {}) };
-  user.balance = Number(user.balance || 0) + Number(approved.amount || 0);
+  user.balance = confirmedBalance;
   user.updatedAt = Date.now();
   next.users[approved.user] = user;
   const agent = findAgentForMember(next, text(approved.user));
@@ -80,6 +81,9 @@ function applyDepositApproval(payload: any, txId: string) {
 }
 
 async function approveDepositAtomically(txId: string) {
+  const { data: result, error: ledgerError } = await supabase.rpc('member_review_transaction', { p_id: txId, p_approve: true });
+  if (ledgerError || !result?.[0]) throw new Error('服务端账本审批未完成');
+  const confirmedBalance = Number(result[0].balance);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const { data: row, error: readError } = await supabase
       .from('lottery_state')
@@ -89,7 +93,7 @@ async function approveDepositAtomically(txId: string) {
     if (readError) throw readError;
     if (!row?.payload) return { ok: false, reason: 'state_not_found' };
 
-    const changed = applyDepositApproval(row.payload, txId);
+    const changed = applyDepositApproval(row.payload, txId, confirmedBalance);
     if (!changed.ok) return changed;
 
     const nextUpdatedAt = new Date().toISOString();
@@ -101,7 +105,7 @@ async function approveDepositAtomically(txId: string) {
       .select('id')
       .maybeSingle();
     if (writeError) throw writeError;
-      if (written?.id) return { ...changed, updatedAt: nextUpdatedAt, balance: changed.payload.users?.[changed.transaction.user]?.balance };
+      if (written?.id) return { ...changed, updatedAt: nextUpdatedAt, balance: confirmedBalance };
     await new Promise(resolve => setTimeout(resolve, 80 * (attempt + 1)));
   }
   throw new Error('充值审核繁忙，请重新点击批准，系统不会重复加余额');

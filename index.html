@@ -966,7 +966,7 @@ if(syncCloud)return LotteryCloud.push(state).catch(()=>false);
 return Promise.resolve(true);
 }
 function mutateState(mutator){state=loadState();const u=currentUsername(),before=state.users?.[u],beforeBal=Number(before?.balance||0),beforeCount=(state.bets||[]).length,beforeBetIds=new Set((state.bets||[]).map(b=>String(b?.id||'')));const result=mutator(state);const after=state.users?.[u];(state.bets||[]).forEach(b=>{if(b?.id&&!beforeBetIds.has(String(b.id))&&!Number(b.createdAt||0))b.createdAt=Date.now();});if(after&&Number(after.balance||0)!==beforeBal)after.updatedAt=Math.max(Date.now(),Number(before?.updatedAt||0)+1);if(after&&(state.bets||[]).length>beforeCount&&beforeBal>Number(after.balance||0)){const wager=beforeBal-Number(after.balance||0);after.rebateBalance=Number((Number(after.rebateBalance||0)+wager*.01).toFixed(2));}const syncPromise=saveState(true);return{result,syncPromise};}
-function claimBetRebate(){const u=currentUsername();mutateState(s=>{const user=s.users?.[u],v=Number(user?.rebateBalance||0);if(!user||v<0.01)return;user.balance=Number((Number(user.balance||0)+v).toFixed(2));user.rebateBalance=0;user.updatedAt=Date.now();});openProfileModal();render();showToast('返水已领取并加入余额');}
+async function claimBetRebate(){try{const result=await memberApiRequest('rebate_claim');const u=currentUsername();mutateState(s=>{const user=s.users?.[u];if(!user)return;user.balance=Number(result.balance||0);user.rebateBalance=0;user.updatedAt=Date.now();});openProfileModal();render();showToast(`Rebate ${Number(result.rebate||0).toFixed(2)} USDT credited`);}catch(error){showToast(error.message||'Rebate claim failed');}}
 function nowStr(){const d=new Date(),f=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${f(d.getMonth()+1)}-${f(d.getDate())} ${f(d.getHours())}:${f(d.getMinutes())}:${f(d.getSeconds())}`;}
 function currentUsername(){try{return sessionStorage.getItem(SESSION_USER_KEY)||localStorage.getItem(SESSION_USER_KEY)||'';}catch{return'';}}
 let confirmedMemberBalance=0,hasConfirmedMemberBalance=false;
@@ -1086,7 +1086,7 @@ function enterGame(game){
 const routes={marksix:'./macau-lottery.html',bingo:'./bingo-racing.html',l539:'./l539-racing.html',digit09:'./d09-racing.html',ca28:'./ca28-racing.html',pk10:'./pk10-racing.html'};
 const target=routes[game];
 if(!target)return;
-if(game==='ca28'&&!currentUsername()){openAuthModal('login');showToast('??????????28');return;}
+if(game==='ca28'&&!currentUsername()){openAuthModal('login');showToast('\u8bf7\u5148\u767b\u5f55\u540e\u518d\u8fdb\u5165\u6e38\u620f');return;}
 location.href=target;
 }
 
@@ -1137,7 +1137,7 @@ function getVisibleUserBets(snap=loadState(),username=currentUsername()){
  return (snap.bets||[]).filter(b=>b.user===username).slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
 }
 function renderMyBetRows(mine){const ordered=mine.slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));return ordered.length?ordered.map(b=>`<tr><td>${escapeHtml(b.issue)}</td><td>${escapeHtml(b.gameName||'六合彩')}</td><td>${escapeHtml(b.typeName)}</td><td><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.odds)}</td><td>${Number(b.amount).toFixed(2)} USDT</td><td>${escapeHtml(b.status)}</td><td style="color:#4ade80">${Number(b.payout)>0?'+'+Number(b.payout).toFixed(2)+' USDT':'-'}</td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--muted)">暂无注单</td></tr>';}
-function openMyBetsModal(){if(!currentUsername())return showToast('????');const mine=getVisibleUserBets(loadState(),currentUsername()),modal=document.getElementById('myBetsModal');document.getElementById('myBetsModalTitle').textContent='?????? (USDT)';document.getElementById('myBetsModalHead').innerHTML='<tr><th>??</th><th>??</th><th>??</th><th>??/??</th><th>??</th><th>?? (USDT)</th><th>??</th><th>?? (USDT)</th></tr>';document.getElementById('myBetsModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
+function openMyBetsModal(){if(!currentUsername())return showToast('\u8bf7\u5148\u767b\u5f55');const mine=getVisibleUserBets(loadState(),currentUsername()),modal=document.getElementById('myBetsModal');document.getElementById('myBetsModalTitle').textContent='\u6211\u7684\u6295\u6ce8\u8bb0\u5f55 (USDT)';document.getElementById('myBetsModalHead').innerHTML='<tr><th>\u671f\u53f7</th><th>\u6e38\u620f</th><th>\u73a9\u6cd5</th><th>\u53f7\u7801/\u9009\u9879</th><th>\u91d1\u989d</th><th>\u8d54\u7387</th><th>\u72b6\u6001</th><th>\u6d3e\u5f69 (USDT)</th></tr>';document.getElementById('myBetsModalBody').innerHTML=renderMyBetRows(mine);modal.classList.add('show');}
 function closeModal(id){document.getElementById(id).classList.remove('show');}
 function openGameRules(game){const rules={
   marksix:{title:'极速六合彩 · 游戏说明',items:[['开奖方式','每期开奖 6 个平码和 1 个特别号码，号码范围为 1–49。'],['投注方式','可选择特码、平码、两面、总和、波色、生肖或连码；按所选玩法匹配开奖号码结算。']]},

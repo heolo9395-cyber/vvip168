@@ -8,6 +8,7 @@ const reply = (status: number, body: Record<string, unknown>) => new Response(JS
 const text = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
 const randomToken = () => [...crypto.getRandomValues(new Uint8Array(32))].map((v) => v.toString(16).padStart(2, '0')).join('');
 const digest = async (v: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha256 = digest;
 async function passwordHash(password: string, salt: string) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 210000 }, k, 256);
@@ -29,56 +30,203 @@ async function issueSession(username: string) {
   if (error) throw error;
   return token;
 }
+const bingoStar = { '1': { '1': 2 }, '2': { '2': 3, '1': 1 }, '3': { '3': 20, '2': 2 }, '4': { '4': 40, '3': 4, '2': 1 }, '5': { '5': 300, '4': 20, '3': 2 }, '6': { '6': 1000, '5': 40, '4': 8, '3': 1 }, '7': { '7': 3200, '6': 120, '5': 12, '4': 2, '3': 1 }, '8': { '8': 20000, '7': 800, '6': 40, '5': 8, '4': 1, '0': 1 }, '9': { '9': 40000, '8': 4000, '7': 120, '6': 20, '5': 4, '4': 1, '0': 1 }, '10': { '10': 200000, '9': 10000, '8': 1000, '7': 100, '6': 10, '5': 1, '0': 1 } } as Record<string, Record<string, number>>;
+const l539Odds = { car: 7.35, star2: 69, star3: 840, noHit5: 1.94, sumSides: 1.95 };
+const d09Odds = { exact: 9.5, pairAny: 4.75, bigSmall: 1.98, oddEven: 1.98, kill: 1.06 };
+const pk10Sums = [43.6,43.6,21.8,21.8,14.5,14.5,10.9,10.9,8.7,10.9,10.9,14.5,14.5,21.8,21.8,43.6,43.6];
+function expectedOdds(game: string, type: string, target: string, secureOdds: Record<string, number>) {
+  if (game === 'bingo') {
+    if (type === 'bingo_star') return 200000;
+    if (type === 'bingo_super') return 48;
+    if (type === 'bingo_bs' || type === 'bingo_oe') return 6;
+  }
+  if (game === 'l539') {
+    if (type === 'l539_sum') return l539Odds.sumSides;
+    if (type === 'l539_car') return l539Odds.car;
+    if (type === 'l539_star2') return l539Odds.star2;
+    if (type === 'l539_star3') return l539Odds.star3;
+    if (type === 'l539_noHit5') return l539Odds.noHit5;
+  }
+  if (game === 'digit09') {
+    if (type === 'd09_exact') return d09Odds.exact;
+    if (type === 'd09_pairAny') return d09Odds.pairAny;
+    if (type === 'd09_bigSmall') return d09Odds.bigSmall;
+    if (type === 'd09_oddEven') return d09Odds.oddEven;
+    if (type === 'd09_kill') return d09Odds.kill;
+  }
+  if (game === 'ca28') {
+    if (type === 'ca28_sum') return [1000,333,166,100,66,48,36,28,22,18,16,15,14,13,13,14,15,16,18,22,28,36,48,66,100,166,333,1000][Number(target)];
+    if (type === 'ca28_bigSmall' || type === 'ca28_oddEven') return 1.99;
+    if (type === 'ca28_combo') return 3.8;
+  }
+  if (game === 'pk10') {
+    if (type === 'pk10_position') return 9.7;
+    if (type === 'pk10_top2') return 43.6;
+    if (type === 'pk10_dt') return 1.98;
+    if (type === 'pk10_sum') return pk10Sums[Number(target)-3];
+  }
+  if (game === 'horse_racing') {
+    if (type === 'win' || type === 'first') return 7.2;
+    if (type === 'second') return 3.5;
+    if (type === 'third') return 2.8;
+    if (type === 'exacta' || type === 'trifecta') {
+      const base = type === 'exacta' ? 35 : 180;
+      const total = Number(secureOdds[`horse_${type}_total`] || 0);
+      return Number(Math.max(base, base * (1 + Math.min(total / 10000, 0.3))).toFixed(2));
+    }
+  }
+  if (game === 'marksix') {
+    const key = type === 'normalHit' ? 'normalHit' : type === 'twoSides' ? 'twoSides' : type === 'totalSides' ? 'totalSides' : type;
+    const value = Number(secureOdds?.[key]);
+    if (Number.isFinite(value) && value > 0 && value <= 1000000) return value;
+  }
+  return 0;
+}
+function bingoStats(numbers: number[]) {
+  const big = numbers.filter(n => n >= 41).length, small = numbers.length-big, odd = numbers.filter(n=>n%2).length, even=numbers.length-odd;
+  return { bigSmall: big>=13?'å¤§':small>=13?'å°':'å’Œ', oddEven: odd>=13?'å•':even>=13?'åŒ':'å’Œ', superNum: numbers[19] };
+}
+const redWave=new Set([1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46]);
+const blueWave=new Set([3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48]);
+const zodiac=['é©¬','è›‡','é¾™','å…”','è™Ž','ç‰›','é¼ ','çŒª','ç‹—','é¸¡','çŒ´','ç¾Š'];
+function calculatePayout(game: string, bet: any, raw: any) {
+  const target=String(bet.target),type=String(bet.bet_type),amount=Number(bet.amount),odds=Number(bet.odds);
+  let multiplier=0,refund=false;
+  if(game==='bingo') { const nums=(raw||[]).map(Number),set=new Set(nums),st=bingoStats(nums); if(type==='bingo_star'){const picks=target.split(',').map(Number),hits=picks.filter(n=>set.has(n)).length;multiplier=bingoStar[String(picks.length)]?.[String(hits)]||0;} else if(type==='bingo_super'&&Number(target)===st.superNum)multiplier=48;else if(type==='bingo_bs'&&target===st.bigSmall)multiplier=6;else if(type==='bingo_oe'&&target===st.oddEven)multiplier=6; }
+  else if(game==='l539') { const nums=(raw||[]).map(Number),sum=nums.reduce((a,n)=>a+n,0);if(type==='l539_sum'){if(sum===100)refund=true;else if((target==='æ€»å¤§'&&sum>100)||(target==='æ€»å°'&&sum<100)||(target==='æ€»å•'&&sum%2)||(target==='æ€»åŒ'&&sum%2===0))multiplier=1.95;}else{const picks=target.split(',').map(Number),hits=picks.filter(n=>nums.includes(n)).length;if(type==='l539_car'&&hits===1)multiplier=7.35;if(type==='l539_star2'&&hits===2)multiplier=69;if(type==='l539_star3'&&hits===3)multiplier=840;if(type==='l539_noHit5'&&hits===0)multiplier=1.94;} }
+  else if(game==='digit09') { const n=Number(raw);if(type==='d09_exact'&&Number(target)===n)multiplier=9.5;if(type==='d09_kill'&&Number(target)!==n)multiplier=1.06;if(type==='d09_bigSmall'&&((target==='å¤§'&&n>=5)||(target==='å°'&&n<=4)))multiplier=1.98;if(type==='d09_oddEven'&&((target==='å•'&&n%2)||(target==='åŒ'&&n%2===0)))multiplier=1.98;if(type==='d09_pairAny'&&target.split(',').map(Number).includes(n))multiplier=4.75; }
+  else if(game==='ca28') { const nums=(raw||[]).map(Number),sum=nums.reduce((a,n)=>a+n,0),bs=sum>=14?'å¤§':'å°',oe=sum%2?'å•':'åŒ';if(type==='ca28_sum'&&Number(target)===sum)multiplier=odds;if(type==='ca28_bigSmall'&&target===bs)multiplier=odds;if(type==='ca28_oddEven'&&target===oe)multiplier=odds;if(type==='ca28_combo'&&target===`${bs}${oe}`)multiplier=odds; }
+  else if(game==='pk10') { const ranks=(raw?.ranks||[]).map(Number);if(type==='pk10_position'){const [p,c]=target.split(':').map(Number);if(ranks[p-1]===c)multiplier=odds;}else if(type==='pk10_top2'){const picks=target.split(',').map(Number);if(picks.length===2&&picks.every(n=>ranks.slice(0,2).includes(n)))multiplier=odds;}else if(type==='pk10_sum'&&Number(target)===ranks[0]+ranks[1])multiplier=odds;else if(type==='pk10_dt'){const [p,side]=target.split(':'),i=Number(p)-1;if(side===(ranks[i]>ranks[9-i]?'é¾™':'è™Ž'))multiplier=odds;} }
+  else if(game==='horse_racing') { const order=(raw?.order||[]).map(Number),picks=target.split(',').map(Number);if((type==='win'||type==='first')&&picks.length===1&&picks[0]===order[0])multiplier=odds;if(type==='second'&&picks.length===1&&picks[0]===order[1])multiplier=odds;if(type==='third'&&picks.length===1&&picks[0]===order[2])multiplier=odds;if(type==='exacta'&&picks.length===2&&picks[0]===order[0]&&picks[1]===order[1])multiplier=odds;if(type==='trifecta'&&picks.length===3&&picks.every((n,i)=>n===order[i]))multiplier=odds; }
+  else if(game==='marksix') {
+    const normal=(raw?.normal||[]).map(Number),special=Number(raw?.special),all=[...normal,special],sum=all.reduce((a,n)=>a+n,0),wave=redWave.has(special)?'çº¢æ³¢':blueWave.has(special)?'è“æ³¢':'ç»¿æ³¢',animal=zodiac[(special-1)%12],digitSum=Math.floor(special/10)+special%10,tail=special%10;
+    let win=false;
+    if(type==='tema'&&Number(target)===special)win=true;
+    if(type==='normalHit'&&normal.includes(Number(target)))win=true;
+    if(type==='wave'&&target===wave)win=true;
+    if(type==='zodiac'&&target===animal)win=true;
+    if(type==='combo2'){const picks=target.split(',').map(Number);if(picks.length===2&&picks.every(n=>all.includes(n)))win=true;}
+    if(type==='totalSides'){if(sum===175)refund=true;else if((target==='æ€»å¤§'&&sum>175)||(target==='æ€»å°'&&sum<175)||(target==='æ€»å•'&&sum%2)||(target==='æ€»åŒ'&&sum%2===0))win=true;}
+    if(type==='twoSides'){if(special===49)refund=true;else if((target==='ç‰¹å¤§'&&special>=25)||(target==='ç‰¹å°'&&special<=24)||(target==='ç‰¹å•'&&special%2)||(target==='ç‰¹åŒ'&&special%2===0)||(target==='åˆå•'&&digitSum%2)||(target==='åˆåŒ'&&digitSum%2===0)||(target==='å°¾å¤§'&&tail>=5)||(target==='å°¾å°'&&tail<=4))win=true;}
+    multiplier=win?odds:0;
+  }
+  const payout=refund?amount:multiplier?Number((amount*multiplier).toFixed(2)):0;
+  return { id:String(bet.id), status:refund?'REFUND':multiplier?'WIN':'LOSS', payout:game==='digit09'?Math.min(payout,20000):payout };
+}
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed' });
-  if (!url || !key) return reply(500, { error: '会员服务未配置' });
+  if (!url || !key) return reply(500, { error: 'ä¼šå‘˜æœåŠ¡æœªé…ç½®' });
   try {
     const body = await req.json(), action = text(body.action, 40), username = text(body.username, 64), password = String(body.password || '');
     if (action === 'admin_review_transaction') {
-      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: '管理员身份验证失败' });
+      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: 'ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥' });
       const { data, error } = await db.rpc('member_review_transaction', { p_id: text(body.id, 100), p_approve: body.approve === true });
-      if (error) return reply(400, { error: '交易审核未完成' });
+      if (error) return reply(400, { error: 'äº¤æ˜“å®¡æ ¸æœªå®Œæˆ' });
       return reply(200, { ok: true, balance: Number(data?.[0]?.balance || 0), username: data?.[0]?.username, status: data?.[0]?.status });
     }
     if (action === 'admin_adjust_balance') {
-      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: '管理员身份验证失败' });
+      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: 'ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥' });
       const target = text(body.targetUsername, 64), amount = Number(body.amount), reference = text(body.reference, 120);
-      if (!target || !Number.isFinite(amount) || amount === 0 || !reference) return reply(400, { error: '余额调整资料无效' });
+      if (!target || !Number.isFinite(amount) || amount === 0 || !reference) return reply(400, { error: 'ä½™é¢è°ƒæ•´èµ„æ–™æ— æ•ˆ' });
       const { data, error } = await db.rpc('member_apply_balance', { p_username: target, p_amount: amount, p_entry_type: 'admin_adjustment', p_reference: reference, p_metadata: { note: text(body.note, 200) } });
-      if (error) return reply(400, { error: error.message.includes('insufficient') ? '余额不足' : '余额调整失败' });
+      if (error) return reply(400, { error: error.message.includes('insufficient') ? 'ä½™é¢ä¸è¶³' : 'ä½™é¢è°ƒæ•´å¤±è´¥' });
       return reply(200, { ok: true, balance: Number(data?.[0]?.balance || 0) });
     }
+    if (action === 'admin_list_balances') {
+      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: 'ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥' });
+      const payload = await legacyPayload();
+      let migrated = 0;
+      let scrubbed = false;
+      let mirrorChanged = false;
+      const { data: knownAccounts, error: accountsError } = await db.from('member_accounts').select('username');
+      if (accountsError) throw accountsError;
+      const known = new Set((knownAccounts || []).map((row: any) => String(row.username)));
+      for (const [name, legacy] of Object.entries(payload.users || {}) as [string, any][]) {
+        if (!name || payload.deletedUsers?.[name] || !legacy || typeof legacy !== 'object') continue;
+        if (known.has(name)) { if (Object.hasOwn(legacy, 'password')) { delete legacy.password; scrubbed = true; } continue; }
+        const oldPassword = String(legacy.password || '');
+        if (!oldPassword || oldPassword.length > 256) continue;
+        const salt = randomToken();
+        const profile = Object.fromEntries(Object.entries(legacy).filter(([k]) => !['password', 'balance'].includes(k)));
+        const { error } = await db.from('member_accounts').insert({ username: name, password_salt: salt, password_hash: await passwordHash(oldPassword, salt), profile, balance: Math.max(0, Number(legacy.balance) || 0) });
+        if (error && !String(error.code || '').startsWith('23')) throw error;
+        if (!error) known.add(name);
+        delete legacy.password;
+        scrubbed = true;
+        migrated += error ? 0 : 1;
+      }
+      const pendingTransactions = (Array.isArray(payload.transactions) ? payload.transactions : [])
+        .filter((tx: any) => tx && String(tx.status || '').toUpperCase() === 'PENDING' && ['DEPOSIT','WITHDRAW'].includes(String(tx.type || '').toUpperCase()) && Number(tx.amount) > 0 && tx.id && payload.users?.[tx.user])
+        .map((tx: any) => ({ id: String(tx.id), username: String(tx.user), transaction_type: String(tx.type).toUpperCase(), amount: Number(tx.amount), status: 'PENDING', details: tx }));
+      if (pendingTransactions.length) {
+        const { error } = await db.from('member_transactions').upsert(pendingTransactions, { onConflict: 'id', ignoreDuplicates: true });
+        if (error) throw error;
+      }
+      const { data: serverTransactions, error: transactionsError } = await db.from('member_transactions').select('id,username,transaction_type,amount,status,details,created_at');
+      if (transactionsError) throw transactionsError;
+      const transactions = Array.isArray(payload.transactions) ? [...payload.transactions] : [];
+      for (const row of serverTransactions || []) {
+        const id = String(row.id), index = transactions.findIndex((tx: any) => String(tx?.id) === id);
+        const merged = { ...(row.details || {}), ...(index >= 0 ? transactions[index] : {}), id, user: row.username, type: row.transaction_type, amount: Number(row.amount), status: row.status, time: (index >= 0 ? transactions[index].time : null) || row.created_at };
+        if (index < 0) { transactions.unshift(merged); mirrorChanged = true; }
+        else if (String(transactions[index].status || '') !== String(row.status || '')) { transactions[index] = merged; mirrorChanged = true; }
+      }
+      if (mirrorChanged) payload.transactions = transactions;
+      if (scrubbed || mirrorChanged) await savePayload(payload);
+      const { data, error } = await db.from('member_accounts').select('username,balance');
+      if (error) throw error;
+      return reply(200, { ok: true, migrated, balances: Object.fromEntries((data || []).map((row: any) => [row.username, Number(row.balance)])) });
+    }
+    if (action === 'admin_update_odds') {
+      if (!adminPassword || String(body.adminPassword || '') !== adminPassword) return reply(401, { error: 'ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥' });
+      const allowed = new Set(['tema','normalHit','twoSides','totalSides','wave','zodiac','combo2']);
+      const odds = body.odds && typeof body.odds === 'object' ? body.odds : {};
+      const rows = Object.entries(odds).filter(([name]) => allowed.has(name)).map(([odds_key, value]) => ({ odds_key, odds_value: Number(value), updated_at: new Date().toISOString() }));
+      if (rows.length !== allowed.size || rows.some((row: any) => !Number.isFinite(row.odds_value) || row.odds_value <= 0 || row.odds_value > 1000000)) return reply(400, { error: 'èµ”çŽ‡æ— æ•ˆ' });
+      const { error } = await db.from('member_game_odds').upsert(rows, { onConflict: 'odds_key' });
+      if (error) throw error;
+      return reply(200, { ok: true });
+    }
     if (action === 'auth') {
-      if (!username || !password || password.length > 256) return reply(400, { error: '账号或密码无效' });
+      if (!username || !password || password.length > 256) return reply(400, { error: 'è´¦å·æˆ–å¯†ç æ— æ•ˆ' });
       const { data: blocked, error: blockError } = await db.from('deleted_member_accounts').select('username').eq('username', username).maybeSingle();
       if (blockError) throw blockError;
-      if (blocked) return reply(403, { error: '该账号已停用' });
+      if (blocked) return reply(403, { error: 'è¯¥è´¦å·å·²åœç”¨' });
       const payload = await legacyPayload(), legacy = payload.users?.[username];
-      if (payload.deletedUsers?.[username]) return reply(403, { error: '该账号已停用' });
+      const { data: oddsRows, error: oddsError } = await db.from('member_game_odds').select('odds_key,odds_value');
+      if (oddsError) throw oddsError;
+      const secureOdds = Object.fromEntries((oddsRows || []).map((row: any) => [row.odds_key, Number(row.odds_value)]));
+      if (payload.deletedUsers?.[username]) return reply(403, { error: 'è¯¥è´¦å·å·²åœç”¨' });
       const { data: account } = await db.from('member_accounts').select('password_salt,password_hash,balance,profile').eq('username', username).maybeSingle();
       if (body.mode === 'register') {
-        if (legacy || account) return reply(409, { error: '账号已存在' });
+        if (legacy || account) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨' });
         const salt = randomToken(), inviteCode = text(body.inviteCode, 40).toUpperCase();
         const matchedAgent = inviteCode ? Object.values(payload.agents || {}).find((agent: any) => String(agent?.inviteCode || '').toUpperCase() === inviteCode) as any : null;
         const profile = { role: 'VIP1', email: text(body.email, 254), regTime: new Date().toLocaleString('sv-SE').replace('T', ' '), firstDepositBonusEligible: true, inviteCode, inviterAgentTgId: matchedAgent?.tgId || '' };
         const { error } = await db.from('member_accounts').insert({ username, password_salt: salt, password_hash: await passwordHash(password, salt), profile, balance: 0 });
-        if (error) return reply(409, { error: '账号已存在或注册失败' });
+        if (error) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨æˆ–æ³¨å†Œå¤±è´¥' });
         payload.users = { ...(payload.users || {}), [username]: { ...profile, balance: 0, updatedAt: Date.now() } };
         if (matchedAgent) { matchedAgent.members = Array.isArray(matchedAgent.members) ? matchedAgent.members : []; if (!matchedAgent.members.includes(username)) matchedAgent.members.push(username); }
-        await savePayload(payload);
+        try { await savePayload(payload); } catch (mirrorError) { console.error('account registration sync failed', mirrorError); }
       } else {
-        if (!['login', 'session'].includes(body.mode)) return reply(400, { error: '登录方式无效' });
+        if (!['login', 'session'].includes(body.mode)) return reply(400, { error: 'ç™»å½•æ–¹å¼æ— æ•ˆ' });
         if (account) {
-          if (await passwordHash(password, account.password_salt) !== account.password_hash) return reply(401, { error: '账号或密码错误' });
+          if (await passwordHash(password, account.password_salt) !== account.password_hash) return reply(401, { error: 'è´¦å·æˆ–å¯†ç é”™è¯¯' });
         } else {
-          if (!legacy || String(legacy.password || '') !== password) return reply(401, { error: '账号或密码错误' });
+          if (!legacy || String(legacy.password || '') !== password) return reply(401, { error: 'è´¦å·æˆ–å¯†ç é”™è¯¯' });
           const salt = randomToken(), profile = Object.fromEntries(Object.entries(legacy).filter(([k]) => !['password', 'balance'].includes(k)));
           const { error } = await db.from('member_accounts').insert({ username, password_salt: salt, password_hash: await passwordHash(password, salt), profile, balance: Number(legacy.balance || 0) });
           if (error) throw error;
           delete legacy.password;
-          await savePayload(payload);
+          try { await savePayload(payload); } catch (mirrorError) { console.error('legacy password migration sync failed', mirrorError); }
         }
+      }
+      const pendingLegacyBets=(payload.bets||[]).filter((bet:any)=>bet&&bet.user===username&&bet.status==='PENDING'&&bet.id&&Number(bet.issue)>0&&Number(bet.amount)>0);
+      if(pendingLegacyBets.length){
+        const imported=pendingLegacyBets.map((bet:any)=>{const game=['marksix','bingo','l539','digit09','ca28','pk10','horse_racing'].includes(String(bet.game))?String(bet.game):'marksix',type=String(bet.type||''),target=String(bet.target??''),amount=Number(bet.amount);return{id:String(bet.id),username,game,issue:Number(bet.issue),bet_type:type,target,odds:expectedOdds(game,type,target,secureOdds)||1,amount,request_id:`legacy-${String(bet.id)}`,legacy:true,created_at:bet.createdAt?new Date(Number(bet.createdAt)).toISOString():new Date().toISOString()};});
+        const {error:importError}=await db.from('member_game_bets').upsert(imported,{onConflict:'id',ignoreDuplicates:true});
+        if(importError)throw importError;
       }
       const { data: confirmed, error } = await db.from('member_accounts').select('balance,profile').eq('username', username).single();
       if (error) throw error;
@@ -87,18 +235,111 @@ Deno.serve(async (req) => {
 
     const token = text(req.headers.get('x-member-token'), 256);
     const { data: session } = await db.from('member_sessions').select('username').eq('token_hash', await digest(token)).gt('expires_at', new Date().toISOString()).maybeSingle();
-    if (!token || !session || (username && username !== session.username)) return reply(401, { error: '会员会话已失效，请重新登录' });
+    if (!token || !session || (username && username !== session.username)) return reply(401, { error: 'ä¼šå‘˜ä¼šè¯å·²å¤±æ•ˆï¼Œè¯·é‡æ–°ç™»å½•' });
     const member = session.username;
     if (action === 'balance') {
       const { data, error } = await db.from('member_accounts').select('balance,profile').eq('username', member).single();
       if (error) throw error;
-      return reply(200, { ok: true, balance: Number(data.balance), profile: data.profile || {} });
+      const { data: rebateData, error: rebateError } = await db.rpc('member_get_wager_rebate', { p_username: member });
+      if (rebateError) throw rebateError;
+      const rebateBalance = Number(rebateData || 0);
+      return reply(200, { ok: true, balance: Number(data.balance), rebateBalance, profile: data.profile || {} });
+    }
+    if (action === 'rebate_claim') {
+      const { data, error } = await db.rpc('member_claim_wager_rebate', { p_username: member });
+      if (error) return reply(400, { error: error.message.includes('no rebate') ? '暂无可领取返水' : '返水领取未完成' });
+      return reply(200, { ok: true, balance: Number(data?.[0]?.balance || 0), rebate: Number(data?.[0]?.rebate || 0) });
+    }
+    if (action === 'wager_submit') {
+      const game=text(body.game,24), issue=Number(body.issue), items=Array.isArray(body.bets)?body.bets:[];
+      if (!Number.isSafeInteger(issue)||issue<=0||!items.length||items.length>100) return reply(400,{error:'æŠ•æ³¨èµ„æ–™æ— æ•ˆ'});
+      const payload=await legacyPayload();
+      const canonical=[];
+      const { data: oddsRows, error: oddsError } = await db.from('member_game_odds').select('odds_key,odds_value');
+      if (oddsError) throw oddsError;
+      const secureOdds = Object.fromEntries((oddsRows || []).map((row: any) => [row.odds_key, Number(row.odds_value)]));
+      if (game === 'horse_racing') {
+        const { data: existingBets, error: existingBetsError } = await db.from('member_game_bets').select('bet_type,amount').eq('game', game).eq('issue', issue).eq('status', 'PENDING');
+        if (existingBetsError) throw existingBetsError;
+        secureOdds.horse_exacta_total = (existingBets || []).filter((row: any) => row.bet_type === 'exacta').reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+        secureOdds.horse_trifecta_total = (existingBets || []).filter((row: any) => row.bet_type === 'trifecta').reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+      }
+      for(const item of items){
+        const id=text(item?.id,100),type=text(item?.type,40),target=text(item?.target,128),amount=Number(item?.amount),odds=expectedOdds(game,type,target,secureOdds);
+        if(!id||!type||!target||!Number.isFinite(amount)||amount<0.01||!Number.isFinite(odds)||odds<=0)return reply(400,{error:'æŠ•æ³¨å†…å®¹æˆ–èµ”çŽ‡æ— æ•ˆ'});
+        canonical.push({id,type,target,amount,odds});
+        if (game === 'horse_racing' && (type === 'exacta' || type === 'trifecta')) secureOdds[`horse_${type}_total`] = Number(secureOdds[`horse_${type}_total`] || 0) + amount;
+      }
+      const ids=canonical.map(b=>b.id);
+      const {data:already,error:alreadyError}=await db.from('member_game_bets').select('id,username').in('id',ids);
+      if(alreadyError)throw alreadyError;
+      if ((already || []).some((row: any) => row.username !== member)) return reply(409, { error: 'æŠ•æ³¨ç¼–å·å†²çª' });
+      const alreadyIds=new Set((already||[]).map((row:any)=>String(row.id))),fresh=canonical.filter(b=>!alreadyIds.has(b.id));
+      if(!fresh.length){const {data:account,error}=await db.from('member_accounts').select('balance').eq('username',member).single();if(error)throw error;return reply(200,{ok:true,balance:Number(account.balance),duplicate:true,bets:canonical.map(b=>({id:b.id,status:'PENDING',payout:0}))});}
+      if (game==='marksix'||game==='ca28') {
+        const {data:round,error}=await db.from('member_secure_rounds').select('current_issue,closes_at').eq('game',game).maybeSingle();
+        if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
+        if(issue!==Number(round.current_issue)||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{error:'æœ¬æœŸå·²å°ç›˜æˆ–æœŸå·å·²å˜åŒ–'});
+      } else {
+        const table=game==='bingo'?'secure_bingo_rounds':game==='l539'?'secure_l539_rounds':game==='digit09'?'secure_d09_rounds':game==='pk10'||game==='horse_racing'?'secure_race_rounds':'';
+        if(!table)return reply(400,{error:'æ¸¸æˆæš‚ä¸æ”¯æŒæœåŠ¡ç«¯æŠ•æ³¨'});
+        const key=game==='horse_racing'?'horse':game;
+        const {data:round,error}=await db.from(table).select('current_issue,closes_at').eq('game',key).maybeSingle();
+        if(error||!round)return reply(503,{error:'æœåŠ¡ç«¯æœŸå·æš‚ä¸å¯ç”¨'});
+        if(Number(round.current_issue)!==issue||Date.now()>=Date.parse(round.closes_at)-20000)return reply(409,{error:'æœ¬æœŸå·²å°ç›˜æˆ–æœŸå·å·²å˜åŒ–'});
+      }
+      const stableRequestId=`wager-${await sha256(`${game}:${issue}:${fresh.map(b=>b.id).sort().join('|')}`)}`;
+      const {data:placed,error:placeError}=await db.rpc('member_place_game_bets',{p_username:member,p_game:game,p_issue:issue,p_request_id:stableRequestId,p_bets:fresh});
+      if(placeError)return reply(400,{error:placeError.message.includes('insufficient')?'ä½™é¢ä¸è¶³':'æŠ•æ³¨æ‰£æ¬¾æœªå®Œæˆ'});
+      const balance=Number(placed?.[0]?.balance||0),localBets=Array.isArray(payload.bets)?payload.bets:[];
+      const known=new Set(localBets.map((bet:any)=>String(bet?.id||'')));
+      for(const item of fresh)if(!known.has(item.id))localBets.unshift({...items.find((b:any)=>String(b.id)===item.id),...item,user:member,game,issue,status:'PENDING',payout:0,createdAt:Date.now()});
+      payload.bets=localBets.slice(0,5000);
+      if(payload.users?.[member])payload.users[member].balance=balance;
+      try { await savePayload(payload); } catch (mirrorError) { console.error('wager mirror sync failed', mirrorError); }
+      return reply(200,{ok:true,balance,duplicate:Boolean(placed?.[0]?.duplicate),bets:canonical.map(b=>({id:b.id,status:'PENDING',payout:0}))});
+    }
+    if(action==='draw_resolve'){
+      const game=text(body.game,24);
+      if(game!=='marksix'&&game!=='ca28')return reply(400,{error:'ä¸æ”¯æŒçš„å¼€å¥–æ¸¸æˆ'});
+      const randomBelow=(limit:number)=>{const buf=new Uint32Array(1),cap=Math.floor(0x100000000/limit)*limit;do{crypto.getRandomValues(buf)}while(buf[0]>=cap);return buf[0]%limit};
+      let result:any;
+      if(game==='ca28')result={numbers:[randomBelow(10),randomBelow(10),randomBelow(10)]};
+      else {const pool=Array.from({length:49},(_,i)=>i+1),normal:number[]=[];for(let i=0;i<6;i++)normal.push(pool.splice(randomBelow(pool.length),1)[0]);result={normal,special:pool[randomBelow(pool.length)]};}
+      const {data,error}=await db.rpc('member_resolve_extra_draw',{p_game:game,p_result:result});
+      if(error)throw error;
+      return reply(200,{...data,closesAt:data?.closesAt?Date.parse(data.closesAt):undefined});
+    }
+    if (action === 'game_settle') {
+      const game=text(body.game,24),issue=Number(body.issue);
+      if(!Number.isSafeInteger(issue)||issue<=0)return reply(400,{error:'æœŸå·æ— æ•ˆ'});
+      let raw:any=null;
+      if(game==='bingo'){const {data,error}=await db.from('secure_bingo_draws').select('numbers').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.numbers;}
+      else if(game==='l539'){const {data,error}=await db.from('secure_l539_draws').select('numbers').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.numbers;}
+      else if(game==='digit09'){const {data,error}=await db.from('secure_d09_draws').select('number').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.number;}
+      else if(game==='pk10'||game==='horse_racing'){const {data,error}=await db.from('secure_race_draws').select('result').eq('game',game==='horse_racing'?'horse':'pk10').eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.result;}
+      else if(game==='marksix'||game==='ca28'){const {data,error}=await db.from('member_secure_draws').select('result').eq('game',game).eq('issue',issue).maybeSingle();if(error)throw error;raw=data?.result;}
+      else return reply(409,{error:'è¯¥æ¸¸æˆå°šæœªæŽ¥å…¥æœåŠ¡ç«¯å¯ä¿¡å¼€å¥–ç»“ç®—'});
+      if(raw==null)return reply(409,{error:'æœåŠ¡ç«¯å°šæ— è¯¥æœŸå¯ä¿¡å¼€å¥–ç»“æžœ'});
+      const {data:bets,error:betError}=await db.from('member_game_bets').select('id,username,bet_type,target,odds,amount').eq('game',game).eq('issue',issue).eq('status','PENDING').limit(5000);
+      if(betError)throw betError;
+      const results=(bets||[]).map((bet:any)=>calculatePayout(game,bet,raw)).filter(Boolean);
+      const {data:settled,error:settleError}=await db.rpc('member_settle_game_bets',{p_game:game,p_issue:issue,p_results:results});
+      if(settleError)throw settleError;
+      if((settled||[]).length){
+        const payload=await legacyPayload(),byId=new Map((settled||[]).map((row:any)=>[String(row.id),row]));
+        for(const bet of (payload.bets||[])){const row=byId.get(String(bet?.id));if(row){bet.status=row.status;bet.payout=Number(row.payout||0);}}
+        try { await savePayload(payload); } catch (mirrorError) { console.error('settlement mirror sync failed', mirrorError); }
+      }
+      const {data:account,error:accountError}=await db.from('member_accounts').select('balance').eq('username',member).single();
+      if(accountError)throw accountError;
+      return reply(200,{ok:true,balance:Number(account.balance),settled:(settled||[]).map((row:any)=>({id:row.id,username:row.username,status:row.status,payout:Number(row.payout||0)})),count:(settled||[]).length});
     }
     if (action === 'wallet_bind') {
       const network = text(body.network, 40), address = text(body.address, 128);
-      if (!network || !address) return reply(400, { error: '钱包资料无效' });
+      if (!network || !address) return reply(400, { error: 'é’±åŒ…èµ„æ–™æ— æ•ˆ' });
       const payload = await legacyPayload(), user = payload.users?.[member];
-      if (!user) return reply(404, { error: '会员不存在' });
+      if (!user) return reply(404, { error: 'ä¼šå‘˜ä¸å­˜åœ¨' });
       user.walletPending = { network, address, status: 'PENDING', submitTime: new Date().toLocaleString('sv-SE').replace('T', ' '), rejectReason: '' };
       user.walletLastSubmitAt = Date.now();
       await savePayload(payload);
@@ -106,23 +347,24 @@ Deno.serve(async (req) => {
     }
     if (action === 'transaction') {
       const tx = body.transaction || {}, id = text(tx.id, 100), type = text(tx.type, 16).toUpperCase(), amount = Number(tx.amount);
-      if (!id || !['DEPOSIT', 'WITHDRAW'].includes(type) || !Number.isFinite(amount) || amount < 0.01) return reply(400, { error: '交易资料无效' });
+      if (!id || !['DEPOSIT', 'WITHDRAW'].includes(type) || !Number.isFinite(amount) || amount < 0.01) return reply(400, { error: 'äº¤æ˜“èµ„æ–™æ— æ•ˆ' });
       const { data: committed, error: commitError } = await db.rpc('member_submit_transaction', {
         p_username: member, p_id: id, p_type: type, p_amount: amount,
         p_details: { channel: text(tx.channel, 80), address: text(tx.address, 160), screenshot: text(tx.screenshot, 200000), time: text(tx.time, 40) },
       });
-      if (commitError) return reply(400, { error: commitError.message.includes('insufficient') ? '余额不足' : '交易提交失败' });
+      if (commitError) return reply(400, { error: commitError.message.includes('insufficient') ? 'ä½™é¢ä¸è¶³' : 'äº¤æ˜“æäº¤å¤±è´¥' });
       const balance = Number(committed?.[0]?.balance || 0);
       const payload = await legacyPayload(), transactions = Array.isArray(payload.transactions) ? [...payload.transactions] : [];
       if (transactions.some((entry: any) => String(entry.id) === id)) return reply(200, { ok: true, balance, transaction: { id, user: member, type, amount } });
       transactions.unshift({ ...tx, id, user: member, type, amount, status: 'PENDING' });
       payload.transactions = transactions;
-      await savePayload(payload);
+      try { await savePayload(payload); } catch (mirrorError) { console.error('transaction mirror sync failed', mirrorError); }
       return reply(200, { ok: true, balance, transaction: { id, user: member, type, amount } });
     }
-    return reply(400, { error: '未知会员操作' });
+    return reply(400, { error: 'æœªçŸ¥ä¼šå‘˜æ“ä½œ' });
   } catch (error) {
     console.error('member-api:', error);
-    return reply(500, { error: '会员服务暂不可用' });
+    return reply(500, { error: 'ä¼šå‘˜æœåŠ¡æš‚ä¸å¯ç”¨' });
   }
 });
+

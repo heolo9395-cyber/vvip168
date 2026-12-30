@@ -1103,6 +1103,7 @@
       const rows = await res.json();
       if (!rows[0]?.payload || !Object.keys(rows[0].payload).length) return null;
       const merged = mergeWithLocal(loadStorageState(), rows[0].payload);
+      for (const user of Object.values(merged.users || {})) if (user && typeof user === 'object') delete user.password;
       const rawMerged = JSON.stringify(merged);
       localStorage.setItem(STORAGE_KEY, rawMerged);
       lastRawSnapshot = rawMerged;
@@ -1135,6 +1136,7 @@
   })();
 
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
+  let serverBalanceByName = {};
   let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
   const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), chainSnapCache = new Map();
@@ -1676,7 +1678,7 @@
   }
 
   function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
-  function saveState() { state.bets = normalizeBetIds(state.bets); const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); return LotteryCloud.push(state); }
+  function saveState() { state.bets = normalizeBetIds(state.bets); for (const user of Object.values(state.users || {})) if (user && typeof user === 'object') delete user.password; const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); return LotteryCloud.push(state); }
   function mutateState(mutator, trackTg = true) {
     state = loadStorageState();
     const res = mutator(state);
@@ -1758,6 +1760,7 @@
       document.getElementById('adminApp').style.display = 'block';
       autoPromotePendingWallets(true);
       renderAdmin();
+      refreshServerBalances();
       retryFailedWallets(true);
     } catch (err) { showToast(err.message || '管理员认证服务不可用'); }
   }  function adminLogout() { sessionStorage.removeItem('marksix_admin_logged'); sessionStorage.removeItem('marksix_admin_password'); document.getElementById('adminApp').style.display = 'none'; document.getElementById('adminLoginView').style.display = 'flex'; }
@@ -2029,7 +2032,7 @@
     txAlert.textContent = pendingTxCount ? `${pendingTxCount} 笔待审核` : '暂无待审订单';
     txAlert.className = `badge ${pendingTxCount ? 'b-pending tx-alert' : 'b-open'}`;
 
-    document.getElementById('walletMonitorBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:#4ade80;font-weight:800;font-variant-numeric:tabular-nums;">${Number(state.users[k]?.balance || 0).toFixed(2)} USDT</td><td><button class="btn btn-dark" style="padding:5px 12px;" onclick="openMemberDetail('${escapeHtml(k)}')">详情</button></td></tr>`).join('');
+    document.getElementById('walletMonitorBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:#4ade80;font-weight:800;font-variant-numeric:tabular-nums;">${Object.prototype.hasOwnProperty.call(serverBalanceByName, k) ? `${Number(serverBalanceByName[k]).toFixed(2)} USDT` : '\u540c\u6b65\u4e2d'}</td><td><button class="btn btn-dark" style="padding:5px 12px;" onclick="openMemberDetail('${escapeHtml(k)}')">详情</button></td></tr>`).join('');
 
     const sel = document.getElementById('rechargeUserSelect'), prevVal = sel.value;
     sel.innerHTML = userKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
@@ -2052,7 +2055,18 @@
 
   function deleteTransaction(id) { if (!confirm(`确定删除订单 ${id} 吗？`)) return; mutateState(s => { s.deletedTransactionIds = [...new Set([...(s.deletedTransactionIds || []), String(id)])]; s.transactions = (s.transactions || []).filter(t => String(t.id) !== String(id)); }, false); closeTxDetail(); renderAdmin(); showToast('订单已删除'); }
   function clearVisitors() { mutateState(s => { s.visitors = []; }, false); renderAdmin(); showToast('访客记录已清空'); }
-  async function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; try { const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_adjust_balance', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', targetUsername: u, amount: sign * amt, reference: crypto.randomUUID(), note: 'admin balance adjustment' }) }); const result = await response.json().catch(() => ({})); if (!response.ok || !result.ok) throw new Error(result.error || '余额调整失败'); mutateState(s => { if (s.users?.[u]) { s.users[u].balance = Number(result.balance); s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); showToast('服务端余额调整完成'); } catch (error) { console.error(error); showToast(error.message || '余额调整失败'); } }
+  async function refreshServerBalances() {
+    if (sessionStorage.getItem('marksix_admin_logged') !== '1') return;
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_list_balances', adminPassword: sessionStorage.getItem('marksix_admin_password') || '' }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || '\u670d\u52a1\u7aef\u4f59\u989d\u8bfb\u53d6\u5931\u8d25');
+      serverBalanceByName = result.balances || {};
+      renderAdmin();
+    } catch (error) { console.warn('\u670d\u52a1\u7aef\u4f59\u989d\u8bfb\u53d6\u5931\u8d25', error); }
+  }
+
+  async function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; try { const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_adjust_balance', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', targetUsername: u, amount: sign * amt, reference: crypto.randomUUID(), note: 'admin balance adjustment' }) }); const result = await response.json().catch(() => ({})); if (!response.ok || !result.ok) throw new Error(result.error || '余额调整失败'); serverBalanceByName[u] = Number(result.balance || 0); mutateState(s => { if (s.users?.[u]) { s.users[u].balance = Number(result.balance); s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); showToast('服务端余额调整完成'); } catch (error) { console.error(error); showToast(error.message || '余额调整失败'); } }
   async function auditTx(id, approve) {
     const before = loadStorageState().transactions.find(t => String(t.id) === String(id));
     if (!before || before.status !== 'PENDING') return;
@@ -2084,6 +2098,7 @@
           return;
         }
         if (result.transaction?.id) {
+          serverBalanceByName[result.transaction.user] = Number(result.balance || 0);
           mutateState(s => {
             const tx = (s.transactions || []).find(item => String(item.id) === String(result.transaction.id));
             if (tx) tx.status = 'APPROVED';
@@ -2108,6 +2123,7 @@
       reviewResponse = await response.json().catch(() => ({}));
       if (!response.ok || !reviewResponse.ok) { showToast(reviewResponse.error || '服务端交易审核失败'); return; }
     } catch (error) { console.error(error); showToast('服务端交易审核失败，请检查网络'); return; }
+    if (reviewResponse.username) serverBalanceByName[reviewResponse.username] = Number(reviewResponse.balance || 0);
     let approvedAgent = null, approvedTx = null;
     const result = mutateState(s => {
       const tx = s.transactions.find(t => String(t.id) === String(id));
@@ -2133,7 +2149,7 @@
     if (!root) return;
     root.innerHTML = ODDS_FIELDS.map(([key, label]) => `<label style="display:flex;flex-direction:column;gap:5px;min-width:120px;flex:1;">${label}<input data-odds-key="${key}" type="number" min="0.01" max="1000000" step="0.01" value="${Number(state.odds?.[key] ?? DEFAULT_STATE.odds[key])}" /></label>`).join('');
   }
-  function saveOddsSettings() {
+  async function saveOddsSettings() {
     const next = { ...state.odds };
     for (const [key] of ODDS_FIELDS) {
       const input = document.querySelector(`[data-odds-key="${key}"]`);
@@ -2145,6 +2161,11 @@
       }
       next[key] = value;
     }
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/member-api`, { method: 'POST', headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin_update_odds', adminPassword: sessionStorage.getItem('marksix_admin_password') || '', odds: next }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || '\u670d\u52a1\u7aef\u4f59\u989d\u8bfb\u53d6\u5931\u8d25');
+    } catch (error) { showToast(error.message || '\u670d\u52a1\u7aef\u4f59\u989d\u8bfb\u53d6\u5931\u8d25'); return; }
     mutateState(s => { s.odds = next; }, false);
     const status = document.getElementById('oddsSaveStatus');
     if (status) status.textContent = `已保存 ${new Date().toLocaleTimeString()}`;
@@ -2219,6 +2240,8 @@
   // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
     setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 1000);
   setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
+  setInterval(refreshServerBalances, 10000);
+  refreshServerBalances();
 
   if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
@@ -2228,6 +2251,7 @@
     document.getElementById('adminApp').style.display = 'block';
     autoPromotePendingWallets(true);
     renderAdmin();
+    refreshServerBalances();
     retryFailedWallets(true);
   }
 </script>
