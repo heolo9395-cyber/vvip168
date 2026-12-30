@@ -13,15 +13,16 @@
     --red:#c8453a; --blue:#3a7bd5;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--ink);color:var(--ivory);
-    font-family:Geist,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
-  #app{position:relative;width:100%;height:100vh;min-height:620px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  html,body{min-height:100%;background:var(--ink);color:var(--ivory);
+    font-family:Geist,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+  #app{position:relative;width:100%;height:100vh;min-height:650px;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .game-stage{position:relative;flex:1;min-height:300px;overflow:hidden;background:radial-gradient(ellipse at center,#103b2c,#07100d 76%)}
   #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
   .serif{font-family:"Noto Serif SC",serif}
 
   /* top bar */
-  .topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:14px 18px 28px;background:linear-gradient(to bottom,rgba(7,16,13,.95),rgba(7,16,13,0));pointer-events:none;z-index:5}
+  .topbar{position:relative;order:-1;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 18px;background:linear-gradient(180deg,rgba(7,16,13,.98),rgba(7,16,13,.92));pointer-events:none;z-index:5}
   .topbar>*{pointer-events:auto}
   .brand{display:flex;flex-direction:column;gap:3px;min-width:0}
   .brand .mark{font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;letter-spacing:.18em;color:var(--gold);white-space:nowrap}
@@ -66,6 +67,18 @@
   .counts span{font-size:11px;color:rgba(244,236,216,.65)}
   .counts b{font-size:15px;font-variant-numeric:tabular-nums}
   .c-b b{color:var(--red)} .c-p b{color:var(--blue)} .c-t b{color:var(--gold)}
+  .betting-panel{position:relative;z-index:6;flex:none;padding:10px 14px 12px;background:linear-gradient(180deg,#0a1712,#07100d);border-top:1px solid rgba(212,175,106,.35);box-shadow:0 -12px 36px rgba(0,0,0,.28)}
+  .betting-head{display:flex;justify-content:space-between;align-items:center;margin:0 auto 8px;max-width:1180px;color:var(--gold);font:700 14px "Noto Serif SC",serif;letter-spacing:.16em}
+  .betting-head small{font:11px system-ui,sans-serif;letter-spacing:0;color:rgba(244,236,216,.6)}
+  .bet-zone-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:1180px;margin:0 auto 9px}
+  .bet-zone{min-height:60px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:7px;border:1px solid rgba(212,175,106,.38);border-radius:11px;background:rgba(244,236,216,.045);color:var(--ivory);cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+  .bet-zone[data-zone="player"],.bet-zone[data-zone="tie"],.bet-zone[data-zone="banker"]{grid-column:span 2}
+  .bet-zone[data-zone="pp"],.bet-zone[data-zone="bp"]{grid-column:span 3;min-height:48px}
+  .bet-zone:hover:not(:disabled){transform:translateY(-1px);border-color:var(--gold);background:rgba(212,175,106,.12)}
+  .bet-zone:disabled{opacity:.5;cursor:not-allowed}
+  .bet-zone[data-zone="player"]{border-color:rgba(58,123,213,.62)} .bet-zone[data-zone="banker"]{border-color:rgba(200,69,58,.62)} .bet-zone[data-zone="tie"]{border-color:rgba(212,175,106,.72)}
+  .bet-zone strong{font:900 18px "Noto Serif SC",serif}.bet-zone small{font-size:11px;opacity:.68}.bet-zone b{font:700 12px system-ui,sans-serif;color:var(--gold)}
+  .bet-zone.has-bet{background:rgba(212,175,106,.18);box-shadow:inset 0 0 0 1px rgba(212,175,106,.25)}
 
   /* labels */
   #labels{position:absolute;inset:0;pointer-events:none;z-index:3}
@@ -82,7 +95,7 @@
   @keyframes pillIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 
   /* result */
-  #result{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.85);z-index:6;opacity:0;pointer-events:none;
+  #result{position:absolute;left:50%;top:calc(50% - 80px);transform:translate(-50%,-50%) scale(.85);z-index:6;opacity:0;pointer-events:none;
     text-align:center;transition:opacity .35s,transform .45s cubic-bezier(.2,1.3,.4,1);padding:18px 44px;border-radius:18px;
     background:radial-gradient(ellipse at center,rgba(7,16,13,.9),rgba(7,16,13,.65) 70%,rgba(7,16,13,0));}
   #result.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -114,9 +127,9 @@
   .history-empty{padding:36px 12px;text-align:center;color:rgba(244,236,216,.55)}
 
   /* dock */
-  .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:18px;
-    padding:12px 16px;border-radius:18px;background:rgba(7,16,13,.84);border:1px solid rgba(212,175,106,.32);
-    box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(12px);max-width:calc(100% - 24px)}
+  .dock{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;
+    padding:8px 10px;border-radius:14px;background:rgba(7,16,13,.84);border:1px solid rgba(212,175,106,.24);
+    max-width:1180px;margin:0 auto}
   .chips{display:flex;gap:10px;padding-top:6px}
   .chip{--c:#b8322b;--e:#f4ecd8;--t:#f4ecd8;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;position:relative;flex:none;
     display:grid;place-items:center;background:repeating-conic-gradient(var(--c) 0 30deg,var(--e) 30deg 45deg);
@@ -133,7 +146,7 @@
   .act.primary{background:var(--gold);color:var(--ink);border-color:var(--gold);font-family:"Noto Serif SC",serif;font-weight:900;
     font-size:17px;letter-spacing:.3em;padding:11px 22px 11px 28px;box-shadow:0 6px 20px rgba(212,175,106,.32)}
   .act.primary:hover:not(:disabled){background:#e2c285}
-  #hint{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);z-index:4;font-size:12px;letter-spacing:.12em;
+  #hint{position:absolute;left:50%;bottom:235px;transform:translateX(-50%);z-index:4;font-size:12px;letter-spacing:.12em;
     color:rgba(244,236,216,.58);white-space:nowrap;pointer-events:none;transition:opacity .3s}
   button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
@@ -157,6 +170,7 @@
     .meter b{font-size:15px}
     #broadcast{top:128px}
     .topbar{flex-wrap:wrap}
+    .game-stage{min-height:280px}
   }
   @media (min-width:901px){ #roadBtn{display:none} }
   @media (max-width:640px){
@@ -168,12 +182,21 @@
     .tools{gap:5px}.tools .tbtn{padding:7px 9px;font-size:11px}
     #broadcast{top:118px}
     #broadcastText{font-size:15px}
-    .dock{flex-direction:column;gap:10px;padding:10px;bottom:10px}
-    .chip{width:44px;height:44px}
+    #app{height:auto;min-height:100svh;overflow:visible}
+    .game-stage{height:42vh;min-height:270px;max-height:420px;flex:none}
+    .betting-panel{padding:8px 9px calc(10px + env(safe-area-inset-bottom))}
+    .betting-head{font-size:13px;margin-bottom:6px}.betting-head small{font-size:10px}
+    .bet-zone-grid{gap:5px;margin-bottom:7px}
+    .bet-zone{min-height:54px;padding:5px 3px}.bet-zone[data-zone="pp"],.bet-zone[data-zone="bp"]{min-height:42px}
+    .bet-zone strong{font-size:16px}.bet-zone small{font-size:9px}.bet-zone b{font-size:10px}
+    .dock{flex-direction:column;gap:7px;padding:7px;width:100%}
+    .chips{justify-content:center;flex-wrap:wrap;gap:6px;padding-top:0}
+    .chip{width:38px;height:38px}
     .chip span{font-size:12px}
     .act{padding:9px 11px;font-size:13px}
     .act.primary{font-size:15px;padding:10px 16px 10px 20px}
     #hint{display:none}
+    #result{top:calc(50% - 60px)}
     #result .r-title{font-size:46px}
     .history-card{max-height:82vh}.history-head{padding:12px 14px}.history-table{font-size:11px}.history-table th,.history-table td{padding:9px 5px}
   }
@@ -187,8 +210,10 @@
 </head>
 <body>
 <div id="app">
-  <canvas id="gl" aria-label="VVIP168电子百家乐 3D 牌桌，点击下注区域下注"></canvas>
-  <div id="labels" aria-hidden="true"></div>
+  <main class="game-stage" id="gameStage">
+    <canvas id="gl" aria-label="VVIP168电子百家乐 3D 开奖动画"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+  </main>
 
   <header class="topbar">
     <a class="tbtn" href="./casino-lobby.html" aria-label="返回电子赌场大厅">⌂ 返回大厅</a>
@@ -243,6 +268,9 @@
 
   <div id="hint">点击桌面区域下注 · 键盘 1–5 快速下注 · 空格发牌</div>
 
+  <section class="betting-panel" aria-label="百家乐下注区">
+    <div class="betting-head"><span>下注区</span><small>先选筹码，再点下方下注位置</small></div>
+    <div class="bet-zone-grid" id="betZoneGrid"></div>
   <footer class="dock">
     <div class="chips" role="radiogroup" aria-label="选择筹码面额" id="chips"></div>
     <div class="actions">
@@ -252,6 +280,7 @@
       <button class="act primary" id="dealBtn">确认下注</button>
     </div>
   </footer>
+  </section>
 
   <div id="loader"><div class="in"><div class="mk">VVIP168电子百家乐</div><div class="bar"><i></i></div><p>正在布置牌桌</p></div></div>
 </div>
@@ -354,7 +383,7 @@ function tween(dur, fn, ease = easeInOut) {
 }
 
 /* ---------------- Renderer & scene ---------------- */
-const app = $('app');
+const gameStage = $('gameStage');
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -802,6 +831,13 @@ function updateHUD() {
   $('rebetBtn').disabled = !betting || total > 0 || !lastBets || sumBets(lastBets) > balance;
   $('roundClock').textContent = !roundIssue ? '同步中' : serverNow() < opensAt ? `${roundIssue} · 开奖动画中` : `${roundIssue} · ${String(Math.floor(Math.max(0,closesAt-serverNow())/60000)).padStart(2,'0')}:${String(Math.floor(Math.max(0,closesAt-serverNow())/1000)%60).padStart(2,'0')}`;
   $('hint').style.opacity = betting ? 1 : 0;
+  for(const z of ZONES){
+    if(!z.betButton)continue;
+    const amount=Number(bets[z.id]||0);
+    z.betButton.disabled=!betting||confirmed||!roundIssue||serverNow()<opensAt||serverNow()>=closesAt-20000;
+    z.betButton.classList.toggle('has-bet',amount>0);
+    z.betAmount.textContent=amount?`已下 ${fmt(amount)}`:'点选下注';
+  }
   shoeStack.scale.z = Math.max(0.05, shoe.length / 416);
   shoeStack.position.z = -0.05 - (1 - shoeStack.scale.z) * 0.75;
 }
@@ -914,6 +950,18 @@ const labelsEl = $('labels');
 ZONES.forEach((z) => {
   const el = document.createElement('div'); el.className = 'betlabel'; labelsEl.appendChild(el); z.label = el;
 });
+function buildBetBoard(){
+  const root=$('betZoneGrid');
+  ['player','tie','banker','pp','bp'].forEach(id=>{
+    const z=ZONE_BY[id],button=document.createElement('button');
+    button.type='button';button.className='bet-zone';button.dataset.zone=id;
+    const name=document.createElement('strong');name.textContent=z.name;
+    const odds=document.createElement('small');odds.textContent=z.pay;
+    const amount=document.createElement('b');amount.textContent='点选下注';
+    button.append(name,odds,amount);button.addEventListener('click',()=>placeBet(z));
+    root.appendChild(button);z.betButton=button;z.betAmount=amount;
+  });
+}
 const pills = {};
 [['player', 'p', '闲', -2.5], ['banker', 'b', '庄', 2.5]].forEach(([id, cls, who, x]) => {
   const el = document.createElement('div'); el.className = `pill ${cls}`;
@@ -929,7 +977,7 @@ function showPill(id, v) {
 const tmpV = new THREE.Vector3();
 function place(el, v) {
   tmpV.copy(v).project(camera);
-  const w = app.clientWidth, h = app.clientHeight;
+  const w = gameStage.clientWidth, h = gameStage.clientHeight;
   el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
 }
 function updateLabels() {
@@ -1237,22 +1285,6 @@ function drawRoads() {
 }
 
 /* ---------------- Input ---------------- */
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let hoverZone = null;
-function pickZone(e) {
-  const r = canvas.getBoundingClientRect();
-  pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(ZONES.map((z) => z.glow), false)[0];
-  return hit ? hit.object.userData.zone : null;
-}
-canvas.addEventListener('pointermove', (e) => {
-  hoverZone = pickZone(e);
-  canvas.style.cursor = hoverZone && state === 'betting' ? 'pointer' : 'default';
-});
-canvas.addEventListener('pointerleave', () => { hoverZone = null; });
-canvas.addEventListener('click', (e) => { const z = pickZone(e); if (z) placeBet(z); else greet(); });
 $('dealBtn').addEventListener('click', playRound);
 $('undoBtn').addEventListener('click', undoBet);
 $('clearBtn').addEventListener('click', clearBets);
@@ -1289,7 +1321,7 @@ function greet() {
 
 /* ---------------- Resize & loop ---------------- */
 function resize() {
-  const w = app.clientWidth, h = app.clientHeight;
+  const w = gameStage.clientWidth, h = gameStage.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const k = Math.max(1, 1.75 / camera.aspect);
@@ -1311,7 +1343,7 @@ function loop(now) {
     if (k >= 1) { tweens.delete(tw); tw.res(); }
   }
   for (const z of ZONES) {
-    const target = z.flash ? 0.2 + 0.16 * Math.sin(now * 0.008) : (z === hoverZone && state === 'betting' ? 0.14 : 0);
+    const target = z.flash ? 0.2 + 0.16 * Math.sin(now * 0.008) : 0;
     z.glow.material.opacity += (target - z.glow.material.opacity) * 0.18;
   }
   updateLabels();
@@ -1331,7 +1363,9 @@ function loop(now) {
   } catch {}
   initCardAssets();
   buildTable();
+  buildBetBoard();
   buildShoeAndDiscard();
+  $('hint').textContent='下方选择下注位置 · 上方独立播放开奖动画';
   shoe = [];
   resize();
   requestAnimationFrame(loop);
