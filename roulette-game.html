@@ -216,43 +216,6 @@
   .history-row b { font-variant-numeric:tabular-nums; }
   .history-status { color:#cbd5e1; }
   .history-status.pending { color:#fbbf24; }
-  .bet-launchers { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; padding:10px; border:1px solid rgba(212,176,98,.28); border-radius:14px; background:rgba(0,0,0,.22); }
-  .bet-open { padding:11px 18px; border:1px solid rgba(212,176,98,.55); border-radius:10px; background:linear-gradient(180deg,#3a1d10,#241108); color:var(--ivory); font-weight:700; letter-spacing:.08em; }
-  .bet-open:hover { border-color:var(--gold); background:rgba(212,176,98,.16); }
-  .bet-open.primary { background:linear-gradient(180deg,#f3dc9a,var(--gold) 45%,#9c7830); color:var(--black); }
-  .bet-openers-note { font-size:12px; opacity:.65; }
-  .bet-modal { position:fixed; inset:0; z-index:1002; display:grid; place-items:center; padding:10px; background:rgba(0,0,0,.76); backdrop-filter:blur(6px); }
-  .bet-modal[hidden] { display:none; }
-  .bet-card { width:min(1120px,98vw); height:min(92vh,820px); display:flex; flex-direction:column; overflow:hidden; border:1px solid rgba(212,176,98,.65); border-radius:16px; background:#102016; box-shadow:0 24px 90px #000b; }
-  .bet-modal-head { display:flex; flex:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid rgba(212,176,98,.24); }
-  .bet-modal-head h2 { color:var(--gold); font:700 17px Cinzel,"Noto Serif SC",serif; }
-  .bet-modal-head small { display:block; margin-top:3px; font-size:11px; opacity:.68; }
-  .bet-tabs { display:flex; flex:none; gap:8px; padding:8px 12px; }
-  .bet-tabs button { padding:8px 12px; border:1px solid rgba(212,176,98,.38); border-radius:9px; font-size:12px; }
-  .bet-tabs button[aria-pressed="true"] { color:var(--black); background:var(--gold); border-color:var(--gold); }
-  .bet-board { min-height:0; flex:1; overflow:auto; padding:4px 12px; overscroll-behavior:contain; }
-  .bet-board[hidden] { display:none; }
-  .bet-board .board { width:max-content; min-width:800px; margin:0 auto; }
-  .bet-board.track-board .board { width:100%; min-width:0; }
-  .bet-board.track-board .racetrack { width:100%; }
-  .bet-modal .controls { flex:none; margin:8px 12px 12px; padding:10px; }
-  .bet-modal .rack { gap:7px; }
-  .bet-modal .rack .chip { width:42px; height:42px; }
-  .bet-modal .actions { gap:6px; }
-  .bet-modal .actions .ghost { padding:8px 10px; font-size:12px; }
-  .bet-modal .spin { padding:10px 18px; font-size:14px; }
-  @media (max-width:640px) {
-    .bet-card { width:100%; height:94vh; }
-    .bet-modal-head { padding:8px 10px; }
-    .bet-tabs button { flex:1; padding:8px 5px; }
-    .bet-board { padding:3px 8px; }
-    .bet-modal .controls { display:grid; gap:8px; margin:6px 8px 8px; padding:8px; }
-    .bet-modal .rack { justify-content:center; gap:5px; }
-    .bet-modal .rack .chip { width:36px; height:36px; font-size:11px; }
-    .bet-modal .actions { justify-content:center; }
-    .bet-modal .actions .ghost { padding:7px 8px; font-size:11px; }
-    .bet-modal .spin { padding:9px 13px; font-size:12px; letter-spacing:.1em; }
-  }
   @keyframes winPop { from { opacity: 0; transform: scale(.78); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
@@ -311,34 +274,24 @@
     <div class="road-strip" id="roadStrip"><span class="road-empty">开奖记录同步中…</span></div>
   </section>
 
-  <section class="bet-launchers" aria-label="选择轮盘下注方式">
-    <button class="bet-open primary" id="trackBetOpen" type="button">跑道下注 · 三分之一</button>
-    <button class="bet-open" id="directBetOpen" type="button">数字台面直注</button>
-    <span class="bet-openers-note">下注确认后返回轮盘等待开奖</span>
-  </section>
+  <div class="scroll">
+    <div class="board">
+      <svg class="racetrack" id="racetrack" viewBox="0 0 780 156" role="group" aria-label="跑道式公告下注区"></svg>
+      <div class="layout" id="layout" role="group" aria-label="下注台面"></div>
+    </div>
+  </div>
   <div class="hint" id="hint">将鼠标移到台面上任意位置（格子、边线、交叉点）查看注型与赔率</div>
 
-  <div class="bet-modal" id="betModal" role="dialog" aria-modal="true" aria-labelledby="betTitle" hidden>
-    <section class="bet-card">
-      <header class="bet-modal-head"><div><h2 id="betTitle">轮盘下注</h2><small id="modalBetTotal">本局下注 0</small></div><button class="sound-btn" id="betModalClose" type="button">关闭</button></header>
-      <div class="bet-tabs" role="tablist" aria-label="下注方式">
-        <button id="trackTab" type="button" role="tab" aria-controls="trackPanel" aria-pressed="true">跑道 · 三分之一/邻注</button>
-        <button id="directTab" type="button" role="tab" aria-controls="directPanel" aria-pressed="false">数字台面直注</button>
-      </div>
-      <div class="bet-board track-board" id="trackPanel" role="tabpanel"><div class="board"><svg class="racetrack" id="racetrack" viewBox="0 0 780 156" role="group" aria-label="跑道式下注区"></svg></div></div>
-      <div class="bet-board" id="directPanel" role="tabpanel" hidden><div class="scroll"><div class="board"><div class="layout" id="layout" role="group" aria-label="数字下注台面"></div></div></div></div>
-      <section class="controls">
-        <div class="rack" id="rack" role="group" aria-label="选择筹码面值"></div>
-        <div class="actions">
-          <button class="ghost" id="undo">撤销</button>
-          <button class="ghost" id="clear">清除</button>
-          <button class="ghost" id="double">加倍</button>
-          <button class="ghost" id="rebet">重复下注</button>
-          <button class="spin" id="spin">确认下注</button>
-        </div>
-      </section>
-    </section>
-  </div>
+  <section class="controls">
+    <div class="rack" id="rack" role="group" aria-label="选择筹码面值"></div>
+    <div class="actions">
+      <button class="ghost" id="undo">撤销</button>
+      <button class="ghost" id="clear">清除</button>
+      <button class="ghost" id="double">加倍</button>
+      <button class="ghost" id="rebet">重复下注</button>
+      <button class="spin" id="spin">开始旋转</button>
+    </div>
+  </section>
 
   <footer>VVIP168电子轮盘 · 直注 35倍 · 分注 17倍 · 街注 11倍 · 角注 8倍 · 线注 5倍 · 列/打 2倍 · 红黑单双大小 1倍<br/>空格键 = 确认下注 · 右键撤下筹码 · 仅供娱乐</footer>
 </div>
@@ -863,7 +816,6 @@ function flash(text) {
 function updateMeters() {
   $('balance').textContent = fmt(state.balance);
   $('totalBet').textContent = fmt(totalBet());
-  $('modalBetTotal').textContent = `本局下注 ${fmt(totalBet())}`;
   const empty = !state.bets.size;
   $('undo').disabled = state.spinning || !state.undo.length;
   $('clear').disabled = state.spinning || empty;
@@ -985,23 +937,8 @@ async function confirmBets() {
     $('balance').textContent = fmt(state.balance);
     setStatus(`第 ${state.issue} 期下注已确认 · ${fmt(totalBet())} USDT · 等待自动开奖`, 'live');
     updateMeters();
-    closeBetModal();
   } catch (error) { state.balance += totalBet(); $('balance').textContent = fmt(state.balance); flash(error.message); await refreshMemberRound(); }
 }
-function setBetMode(mode) {
-  const track = mode === 'track';
-  $('trackPanel').hidden = !track;
-  $('directPanel').hidden = track;
-  $('trackTab').setAttribute('aria-pressed', String(track));
-  $('directTab').setAttribute('aria-pressed', String(!track));
-}
-function openBetModal(mode) {
-  if (state.spinning || state.confirmed) return flash('本期下注已确认，等待开奖');
-  setBetMode(mode);
-  $('betModal').hidden = false;
-  $('betModalClose').focus();
-}
-function closeBetModal() { $('betModal').hidden = true; }
 async function resolveAutomaticDraw() {
   if (state.resolving || !state.issue || serverNow() < state.closesAt || !wheel) return;
   state.resolving = true;
@@ -1047,7 +984,6 @@ async function resolveAutomaticDraw() {
       spots.forEach(s=>s.el.querySelector(':scope > .pchip')?.remove());
     }
     state.spinning = true;
-    closeBetModal();
     document.body.classList.add('locked');
     $('badge').classList.remove('show');
     document.querySelectorAll('.win').forEach(e=>e.classList.remove('win'));
@@ -1415,12 +1351,6 @@ $('clear').addEventListener('click', clearBets);
 $('double').addEventListener('click', doubleBets);
 $('rebet').addEventListener('click', rebet);
 $('spin').addEventListener('click', confirmBets);
-$('trackBetOpen').addEventListener('click',()=>openBetModal('track'));
-$('directBetOpen').addEventListener('click',()=>openBetModal('direct'));
-$('trackTab').addEventListener('click',()=>setBetMode('track'));
-$('directTab').addEventListener('click',()=>setBetMode('direct'));
-$('betModalClose').addEventListener('click',closeBetModal);
-$('betModal').addEventListener('click',event=>{if(event.target===$('betModal'))closeBetModal();});
 document.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 document.addEventListener('keydown', () => sfx.unlock(), { once: true });
 $('sound').addEventListener('click', () => {
@@ -1447,7 +1377,6 @@ $('musicToggle').addEventListener('click', async () => {
 document.addEventListener('pointerdown', startBgMusic, { once:true });
 document.addEventListener('keydown', startBgMusic, { once:true });
 document.addEventListener('keydown', e => {
-  if(e.key==='Escape'&&!$('betModal').hidden){closeBetModal();return;}
   if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) { e.preventDefault(); confirmBets(); }
 });
 document.querySelectorAll('.view-btns button').forEach(b => b.addEventListener('click', () => {
