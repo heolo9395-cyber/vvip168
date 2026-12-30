@@ -262,6 +262,8 @@
         </div>
 
         <a href="./casino-lobby.html" aria-label="返回电子赌场大厅" class="px-3 py-1.5 rounded-xl bg-black/60 border border-yellow-500/35 hover:border-yellow-400 text-yellow-300 text-xs font-bold whitespace-nowrap transition">← 返回大厅</a>
+        <div class="px-3 py-1.5 rounded-xl bg-black/60 border border-white/10 text-xs text-gray-300 whitespace-nowrap">会员 <b id="ui-member" class="text-yellow-300">同步中</b></div>
+        <button id="btn-bet-history" type="button" class="px-3 py-1.5 rounded-xl bg-black/60 border border-emerald-500/35 hover:border-emerald-400 text-emerald-300 text-xs font-bold whitespace-nowrap">下注记录</button>
 
         <!-- 最近 12 局路单 -->
         <div class="flex items-center gap-2 bg-black/50 border border-white/10 rounded-full px-3 py-1 flex-1 max-w-xl overflow-hidden">
@@ -362,7 +364,7 @@
                 <div class="flex items-center gap-2 sm:gap-3 text-xs">
                     <div class="bg-black/60 border border-yellow-500/35 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
                         <span class="text-gray-400">余额</span>
-                        <span id="ui-balance" class="font-casino font-bold text-yellow-400 text-sm">--</span>
+                        <span class="font-casino font-bold text-yellow-400 text-sm">₮ <span id="ui-balance">--</span> USDT</span>
                     </div>
                     <div class="bg-black/60 border border-emerald-500/35 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
                         <span class="text-gray-400">下注</span>
@@ -506,6 +508,13 @@
             </div>
         </section>
     </main>
+
+    <div id="bet-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="bet-history-title">
+        <section class="w-full max-w-2xl max-h-[82vh] overflow-hidden rounded-2xl border border-yellow-500/50 bg-[#111615] shadow-2xl flex flex-col">
+            <header class="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 id="bet-history-title" class="font-bold text-yellow-300">会员下注记录</h2><button id="btn-close-history" type="button" class="rounded-lg px-3 py-1.5 bg-black/60 border border-white/15 text-sm">关闭</button></header>
+            <div id="bet-history-list" class="overflow-y-auto p-3 space-y-2"><p class="text-center text-gray-400 py-8">登录后同步下注记录</p></div>
+        </section>
+    </div>
 
     <!-- ==================== 核心脚本与平台 API ==================== -->
     <script>
@@ -920,11 +929,19 @@
             roundId: '',
             status: 'WAITING', // 'OPEN' | 'LOCKED' | 'ROLLING' | 'RESULT' | 'WAITING'
             balance: null,
+            serverBalance: null,
+            opensAt: 0,
+            closesAt: 0,
+            serverOffsetMs: 0,
+            confirmed: false,
+            submitting: false,
+            resolving: false,
             selectedChip: 1,
             bets: {},
             betHistory: [],
             lastBets: null,
             history: [],
+            memberBets: [],
             betSubmitCallback: null,
             stage: null
         };
@@ -983,7 +1000,7 @@
         }
 
         function isBettable() {
-            return game.status === 'OPEN';
+            return game.status === 'OPEN' && !game.confirmed && !game.submitting;
         }
 
         function placeBet(key) {
@@ -1040,8 +1057,10 @@
         function confirmBet() {
             if (!isBettable()) return;
             const totalAmount = getTotalBet();
-            if (totalAmount <= 0) return;
+            if (totalAmount <= 0 || game.balance === null) return;
             game.lastBets = { ...game.bets };
+            game.submitting = true;
+            updateUI();
             audio.playChip();
             if (typeof game.betSubmitCallback === 'function') {
                 game.betSubmitCallback({
@@ -1077,10 +1096,14 @@
         function updateUI() {
             document.getElementById('ui-balance').textContent =
                 game.balance === null ? '--' : Number(game.balance).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-            document.getElementById('ui-total-bet').textContent = getTotalBet().toLocaleString();
+            document.getElementById('ui-total-bet').textContent = `${getTotalBet().toLocaleString()} USDT`;
 
             const confirmBtn = document.getElementById('btn-confirm');
-            confirmBtn.disabled = !isBettable() || getTotalBet() <= 0;
+            confirmBtn.disabled = !isBettable() || getTotalBet() <= 0 || game.balance === null;
+            confirmBtn.innerHTML = game.submitting ? '<i class="fa-solid fa-spinner fa-spin"></i> 提交中' : game.confirmed ? '<i class="fa-solid fa-check"></i> 已确认下注' : '<i class="fa-solid fa-check"></i> 确认下注';
+            document.getElementById('btn-undo').disabled=!isBettable()||game.betHistory.length===0;
+            document.getElementById('btn-clear').disabled=!isBettable()||getTotalBet()===0;
+            document.getElementById('btn-rebet').disabled=!isBettable()||!game.lastBets;
 
             document.querySelectorAll('.bet-cell').forEach(cell => {
                 const old = cell.querySelector('.table-chip');
@@ -1138,15 +1161,20 @@
                     game.roundId = info.roundId;
                     document.getElementById('ui-round-id').textContent = info.roundId || '等待开盘...';
                 }
+                if (info.opensAt !== undefined) game.opensAt = Number(info.opensAt) || 0;
+                if (info.closesAt !== undefined) game.closesAt = Number(info.closesAt) || 0;
                 if (info.countdown !== undefined) {
                     document.getElementById('ui-countdown').textContent =
                         info.countdown === null ? '--' : String(info.countdown).padStart(2, '0');
                 }
                 if (info.status) {
                     game.status = info.status;
-                    if (info.status === 'OPEN') {
-                        setStatusUI('下注中', 'bg-emerald-400 shadow-[0_0_8px_#34d399]');
-                        setBetLock(false);
+                    if (info.status === 'WAITING') {
+                        setStatusUI('同步中', 'bg-gray-400');
+                        setBetLock(true, '等待本期开盘');
+                    } else if (info.status === 'OPEN') {
+                        if (game.confirmed) { setStatusUI('已确认下注', 'bg-emerald-400'); setBetLock(true, '本期已确认下注'); }
+                        else { setStatusUI('下注中', 'bg-emerald-400 shadow-[0_0_8px_#34d399]'); setBetLock(false); }
                     } else if (info.status === 'LOCKED') {
                         setStatusUI('已封盘', 'bg-amber-400');
                         setBetLock(true, '已封盘，等待开奖');
@@ -1167,7 +1195,26 @@
              */
             setBalance(amount) {
                 game.balance = Number(amount);
+                game.serverBalance = Number(amount);
                 updateUI();
+            },
+
+            setBetAccepted(amount) {
+                game.balance = Number(amount);
+                game.serverBalance = Number(amount);
+                game.confirmed = true;
+                game.submitting = false;
+                updateUI();
+            },
+
+            setBetRejected() {
+                game.submitting = false;
+                updateUI();
+            },
+
+            setHistory(rows = []) {
+                game.memberBets = Array.isArray(rows) ? rows : [];
+                renderMemberHistory();
             },
 
             /**
@@ -1188,7 +1235,7 @@
              * @param {[number, number, number]} dice 3颗骰子点数 (1-6)
              * @param {number} [payoutAmount=0] 平台返回的中奖派彩金额
              */
-            showResult(dice, payoutAmount = 0) {
+            showResult(dice, payoutAmount = 0, onComplete = null) {
                 if (!Array.isArray(dice) || dice.length !== 3) return;
                 const d1 = Number(dice[0]), d2 = Number(dice[1]), d3 = Number(dice[2]);
                 game.status = 'RESULT';
@@ -1258,6 +1305,7 @@
                     game.bets = {};
                     game.betHistory = [];
                     updateUI();
+                    if (typeof onComplete === 'function') onComplete();
                 });
             },
 
@@ -1271,6 +1319,8 @@
                 hideBroadcastBanner();
                 game.bets = {};
                 game.betHistory = [];
+                game.confirmed = false;
+                game.submitting = false;
                 this.setRoundInfo({ roundId, status: 'OPEN' });
             },
 
@@ -1285,31 +1335,146 @@
 
         window.addEventListener('load', initApp);
 
-        /* =====================================================================
-         * 真实平台 WebSocket / API 接入示例（生产环境取消注释并替换地址）：
-         *
-         * // 1. 监听用户确认下注 -> 提交到后端
-         * window.SicBoAPI.onBetSubmit(async ({ roundId, bets, totalAmount }) => {
-         *     const res = await fetch('/api/sicbo/bet', {
-         *         method: 'POST',
-         *         headers: { 'Content-Type': 'application/json' },
-         *         body: JSON.stringify({ roundId, bets, totalAmount })
-         *     });
-         *     const data = await res.json();
-         *     if (data.success) window.SicBoAPI.setBalance(data.balance);
-         * });
-         *
-         * // 2. WebSocket 推送驱动开奖与状态
-         * const ws = new WebSocket('wss://your-platform.com/ws/sicbo');
-         * ws.onmessage = (event) => {
-         *     const msg = JSON.parse(event.data);
-         *     if (msg.type === 'BALANCE') window.SicBoAPI.setBalance(msg.balance);
-         *     if (msg.type === 'ROUND_OPEN') window.SicBoAPI.setBettingOpen(msg.roundId);
-         *     if (msg.type === 'COUNTDOWN') window.SicBoAPI.setRoundInfo({ roundId: msg.roundId, status: msg.status, countdown: msg.countdown });
-         *     if (msg.type === 'START_ROLL') window.SicBoAPI.startRoll();
-         *     if (msg.type === 'RESULT') window.SicBoAPI.showResult(msg.dice, msg.payoutAmount);
-         * };
-         * ===================================================================== */
+        const SICBO_MEMBER_API = 'https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api';
+        const SICBO_MEMBER_KEY = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
+        const sicboUsername = () => sessionStorage.getItem('marksix_front_user') || localStorage.getItem('marksix_front_user') || '';
+        let sicboRefreshBusy = false, sicboLastIssue = 0;
+        function sicboServerNow() { return Date.now() + game.serverOffsetMs; }
+        async function sicboMemberCall(action, values = {}) {
+            const username = sicboUsername();
+            const token = sessionStorage.getItem('marksix_member_token_v1') || '';
+            if (!username || !token) throw new Error('请先登录会员');
+            const response = await fetch(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok === false) throw new Error(data.error || '会员服务请求失败');
+            return data;
+        }
+        function sicboBetOdds(key) {
+            if (['small','big','odd','even'].includes(key)) return 2;
+            if (key === 'any_triple') return 31;
+            if (key.startsWith('triple_')) return 181;
+            if (key.startsWith('single_')) return 3;
+            const sum = Number(key.slice(4));
+            return Number.isInteger(SUM_ODDS[sum]) ? SUM_ODDS[sum] + 1 : 0;
+        }
+        function renderMemberHistory() {
+            const root = document.getElementById('bet-history-list');
+            if (!root) return;
+            root.replaceChildren();
+            const labels = { small:'小', big:'大', odd:'单', even:'双', any_triple:'任意围骰' };
+            const rows = (game.memberBets || []).slice(0, 100);
+            if (!rows.length) { const empty=document.createElement('p'); empty.className='text-center text-gray-400 py-8'; empty.textContent='暂无下注记录'; root.appendChild(empty); return; }
+            rows.forEach(row => {
+                const item=document.createElement('div');item.className='grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs';
+                const target=labels[row.target]||String(row.target||'').replace(/^sum_/,'和值 ').replace(/^triple_/,'围骰 ').replace(/^single_/,'单骰 ');
+                const values=[`第 ${row.issue} 期`,target,`${Number(row.amount||0).toLocaleString()} USDT`,`${row.status==='PENDING'?'待开奖':row.status==='WIN'?'中奖':row.status==='REFUND'?'已退还':'未中奖'}${Number(row.payout||0)>0?` · 派彩 ${Number(row.payout).toLocaleString()} USDT`:''}`];
+                values.forEach((value,index)=>{const span=document.createElement('span');span.textContent=value;if(index===3)span.className=row.status==='WIN'?'text-yellow-300':'text-gray-300';item.appendChild(span);});
+                root.appendChild(item);
+            });
+        }
+        async function refreshSicBoMember() {
+            if (sicboRefreshBusy || game.resolving) return;
+            sicboRefreshBusy = true;
+            try {
+                const sent=Date.now(), data=await sicboMemberCall('balance',{game:'sicbo'}), received=Date.now();
+                const serverTime=Date.parse(data.serverNow);
+                if (Number.isFinite(serverTime)) game.serverOffsetMs=serverTime-(sent+received)/2;
+                const username=sicboUsername(), profile=data.profile||{};
+                document.getElementById('ui-member').textContent=String(profile.nickname||profile.displayName||profile.name||username);
+                game.serverBalance=Number(data.balance||0);
+                game.memberBets=Array.isArray(data.memberBets)?data.memberBets:[];
+                if (data.round) {
+                    const issue=Number(data.round.issue), opensAt=Date.parse(data.round.opensAt), closesAt=Date.parse(data.round.closesAt);
+                    if (sicboLastIssue && sicboLastIssue!==issue) { game.bets={};game.betHistory=[];game.confirmed=false;game.submitting=false; }
+                    sicboLastIssue=issue;
+                    game.roundId=String(issue);game.opensAt=opensAt;game.closesAt=closesAt;
+                    const pending=game.memberBets.filter(row=>Number(row.issue)===issue&&row.status==='PENDING');
+                    if (pending.length && !game.confirmed) {
+                        game.bets=Object.fromEntries(pending.map(row=>[String(row.target),Number(row.amount||0)]));
+                        game.confirmed=true;game.betHistory=[];
+                    }
+                    const now=sicboServerNow();
+                    const status=now<opensAt?'WAITING':now<closesAt-20000?'OPEN':now<closesAt?'LOCKED':'LOCKED';
+                    if (game.status!=='ROLLING'&&game.status!=='RESULT') window.SicBoAPI.setRoundInfo({roundId:issue,opensAt,closesAt,status,countdown:Math.max(0,Math.ceil((closesAt-20000-now)/1000))});
+                }
+                game.balance=Math.max(0,game.serverBalance-(game.confirmed?0:getTotalBet()));
+                const history=Array.isArray(data.sicboHistory)?data.sicboHistory:[];
+                if (history.length) {
+                    game.history=history.map(row=>{const dice=(row.result||[]).map(Number),sum=dice.reduce((a,n)=>a+n,0);return{sum,isTriple:dice.length===3&&dice[0]===dice[1]&&dice[1]===dice[2],isBig:sum>=11&&sum<=17};});
+                    renderBeadRoad();
+                }
+                renderMemberHistory();updateUI();
+            } catch (error) {
+                if (/登录|会话/.test(error.message)) { document.getElementById('ui-member').textContent='请登录'; game.balance=null;game.status='WAITING';window.SicBoAPI.setRoundInfo({status:'WAITING'}); }
+                setStatusUI(error.message,'bg-red-400');updateUI();
+            } finally { sicboRefreshBusy=false; }
+        }
+        function renderBeadRoad() {
+            document.getElementById('bead-road').innerHTML=game.history.slice(0,12).map(item=>{const bg=item.isTriple?'bg-amber-400 text-black':item.isBig?'bg-red-600 text-white':'bg-blue-600 text-white',txt=item.isTriple?'围':item.isBig?'大':'小';return `<span title="总和 ${item.sum}" class="w-6 h-6 rounded-full ${bg} text-[10px] font-black flex items-center justify-center shrink-0 shadow">${txt}</span>`;}).join('');
+        }
+        async function submitSicBoBets(payload) {
+            try {
+                if (Number(payload.roundId)!==Number(game.roundId)) throw new Error('期号已变化，请核对当前期号后重新下注');
+                const bets=Object.entries(payload.bets).map(([target,amount])=>({id:`sicbo-${payload.roundId}-${target}`,type:'sicbo_bet',target,amount:Number(amount),odds:sicboBetOdds(target)}));
+                if (bets.some(row=>!row.odds)) throw new Error('下注内容无效');
+                const result=await sicboMemberCall('wager_submit',{game:'sicbo',issue:Number(payload.roundId),bets});
+                window.SicBoAPI.setBetAccepted(Number(result.balance));
+                setBetLock(true,'本期已确认下注');
+                for(const bet of bets)game.memberBets=[{...bet,issue:Number(payload.roundId),status:'PENDING',payout:0,created_at:new Date().toISOString()},...game.memberBets.filter(row=>String(row.id)!==String(bet.id))];
+                renderMemberHistory();setStatusUI(`第 ${payload.roundId} 期下注已确认 · ${Number(payload.totalAmount).toLocaleString()} USDT`,'bg-emerald-400');
+            } catch(error) {
+                window.SicBoAPI.setBetRejected();
+                game.balance=game.serverBalance===null?null:Math.max(0,game.serverBalance-getTotalBet());
+                setStatusUI(error.message||'下注未能提交','bg-red-400');updateUI();
+                await refreshSicBoMember();
+            }
+        }
+        function renderSicBoClock() {
+            if (!game.roundId||!game.closesAt) return;
+            const now=sicboServerNow(), lockAt=game.closesAt-20000;
+            const remaining=Math.max(0,Math.ceil((lockAt-now)/1000));
+            document.getElementById('ui-countdown').textContent=String(remaining).padStart(2,'0');
+            if (game.status!=='ROLLING'&&game.status!=='RESULT') {
+                const status=now<game.opensAt?'WAITING':now<lockAt?'OPEN':'LOCKED';
+                if(status!==game.status)window.SicBoAPI.setRoundInfo({roundId:game.roundId,opensAt:game.opensAt,closesAt:game.closesAt,status,countdown:remaining});
+            }
+            if(now>=game.closesAt&&!game.resolving)void resolveSicBoRound();
+        }
+        async function resolveSicBoRound() {
+            if(game.resolving||!game.roundId||sicboServerNow()<game.closesAt)return;
+            game.resolving=true;const requestedIssue=Number(game.roundId);
+            try {
+                const sent=Date.now(),draw=await sicboMemberCall('draw_resolve',{game:'sicbo'}),received=Date.now();
+                const serverTime=Date.parse(draw.serverNow);if(Number.isFinite(serverTime))game.serverOffsetMs=serverTime-(sent+received)/2;
+                let issue=Number(draw.issue),dice=draw.result;
+                if(draw.status!=='drawn') { if(Number(draw.lastResultIssue)!==requestedIssue||!Array.isArray(draw.lastResult)){if(Number.isFinite(Number(draw.closesAt)))game.closesAt=Number(draw.closesAt);return;} issue=Number(draw.lastResultIssue);dice=draw.lastResult; }
+                if(issue!==requestedIssue||!Array.isArray(dice)||dice.length!==3) { await refreshSicBoMember();return; }
+                window.SicBoAPI.setRoundInfo({roundId:issue,status:'ROLLING'});window.SicBoAPI.startRoll();
+                const settled=await sicboMemberCall('game_settle',{game:'sicbo',issue});
+                const payout=(settled.settled||[]).filter(row=>row.username===sicboUsername()).reduce((sum,row)=>sum+Number(row.payout||0),0);
+                game.balance=Number(settled.balance??game.serverBalance??0);game.serverBalance=game.balance;
+                const nextIssue=Number(draw.status==='drawn'?draw.nextIssue:draw.issue),nextClose=Number(draw.closesAt)||game.closesAt+90000;
+                game.roundId=String(nextIssue);game.opensAt=nextClose-90000;game.closesAt=nextClose;
+                window.SicBoAPI.showResult(dice,payout,()=>{
+                    game.confirmed=false;game.submitting=false;game.bets={};game.betHistory=[];
+                    const now=sicboServerNow(),status=now<game.opensAt?'WAITING':now<game.closesAt-20000?'OPEN':'LOCKED';
+                    window.SicBoAPI.setRoundInfo({roundId:nextIssue,opensAt:game.opensAt,closesAt:game.closesAt,status,countdown:Math.max(0,Math.ceil((game.closesAt-20000-now)/1000))});
+                    void refreshSicBoMember();
+                });
+            } catch(error) {
+                setStatusUI(`开奖/结算同步失败：${error.message}`,'bg-red-400');
+                game.status='LOCKED';setBetLock(true,'开奖同步中，请稍候');
+                setTimeout(()=>{game.resolving=false;void resolveSicBoRound();},1200);
+                return;
+            } finally { game.resolving=false; }
+        }
+        window.SicBoAPI.onBetSubmit(submitSicBoBets);
+        document.getElementById('btn-bet-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('hidden','flex'));
+        document.getElementById('btn-close-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('flex','hidden'));
+        document.getElementById('bet-history-modal').addEventListener('click',event=>{if(event.target.id==='bet-history-modal')document.getElementById('bet-history-modal').classList.replace('flex','hidden');});
+        window.addEventListener('load',()=>{void refreshSicBoMember();setInterval(renderSicBoClock,500);setInterval(refreshSicBoMember,5000);});
+
+
     </script>
 </body>
 </html>
