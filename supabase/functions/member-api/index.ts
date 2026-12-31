@@ -183,6 +183,50 @@ function wildFiveSlotOutcome(stake: number, startStep: number, isFree: boolean) 
  const scatters=grid.flat().filter(id=>id===scatter).length;let freeAward=payout<5000*stake&&scatters>=3?10+(scatters-3)*2:0;if(freeAward>0&&!isFree)step=0;return {grid:boards[0]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,nextStep:step};
 }
 
+function sandTempleSlotRound(stake: number, isFree: boolean, startingOrbTotal: number) {
+  const symbols = [
+    { weight: 20, pays: [0.25, 0.75, 2] },
+    { weight: 19, pays: [0.4, 0.9, 4] },
+    { weight: 18, pays: [0.5, 1, 5] },
+    { weight: 16, pays: [0.8, 1.2, 8] },
+    { weight: 14, pays: [1, 1.5, 10] },
+    { weight: 11, pays: [1.5, 2, 12] },
+    { weight: 10, pays: [2, 5, 15] },
+    { weight: 8, pays: [2.5, 10, 25] },
+    { weight: 6, pays: [10, 25, 50] },
+  ];
+  const orbs = [[2,90],[5,25],[10,12],[20,7],[50,3.5],[100,1.5],[250,.5],[500,.2],[1000,.05]] as const;
+  const SCATTER = 9, ORB = 10;
+  const table = [...symbols.map((symbol,index)=>[index,symbol.weight] as [number,number]),[SCATTER,3],[ORB,1.125]] as [number,number][];
+  const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  const pick = (items: readonly (readonly [number,number])[] | [number,number][]) => {
+    let value = random() * items.reduce((sum,item)=>sum+item[1],0);
+    for (const [result,weight] of items) { value -= weight; if (value < 0) return result; }
+    return items[items.length-1][0];
+  };
+  const cell = () => { const type=pick(table); return {t:type,m:type===ORB?pick(orbs):0}; };
+  const grid = () => Array.from({length:6},()=>Array.from({length:5},cell));
+  const round = (free:boolean,orbStart:number) => {
+    let current=grid(),base=0,orbTotal=orbStart;
+    const steps:Array<{g:{t:number;m:number}[][];hit?:number[]}>= [{g:current}];
+    for (;;) {
+      const counts=Array(9).fill(0);current.flat().forEach(item=>{if(item.t<9)counts[item.t]++;});
+      const hit=counts.map((count,index)=>count>=8?index:-1).filter(index=>index>=0);
+      if(!hit.length)break;
+      hit.forEach(index=>{base+=symbols[index].pays[counts[index]>=12?2:counts[index]>=10?1:0];});
+      steps[steps.length-1].hit=hit;
+      current=current.map(column=>{const kept=column.filter(item=>!hit.includes(item.t));return[...Array.from({length:5-kept.length},cell),...kept];});
+      steps.push({g:current});
+    }
+    const orbValue=current.flat().reduce((sum,item)=>sum+item.m,0);
+    let multiplier=1;
+    if(base&&orbValue){if(free){orbTotal+=orbValue;multiplier=orbTotal;}else multiplier=orbValue;}
+    return {steps,win:base*multiplier,mult:multiplier,sc:current.flat().filter(item=>item.t===SCATTER).length,orbTotal};
+  };
+  if(!Number.isFinite(stake)||stake<=0||!Number.isFinite(startingOrbTotal)||startingOrbTotal<0)throw new Error('invalid sand temple spin');
+  return round(isFree,startingOrbTotal);
+}
+
 function mahjongSlotOutcome(stake: number, isFree: boolean) {
   const scatter=9,wild=10,weights=[9,10,11,12,13,14,15,15,15,2.2];
   const pays=[[.3,.8,2],[.25,.6,1.5],[.2,.5,1.2],[.15,.4,1],[.1,.3,.8],[.1,.25,.6],[.08,.2,.5],[.08,.2,.5],[.08,.2,.5]];
@@ -414,6 +458,40 @@ Deno.serve(async (req) => {
       const { data, error } = await db.rpc('member_mines_transaction', { p_username: member, p_game: game, p_request_id: requestId, p_action: action === 'mines_wager' ? 'wager' : 'cashout', p_amount: amount, p_mines: mines, p_safe: safe });
       if (error) { const message = String(error.message || ''); if (message.includes('insufficient balance')) return reply(409, { error: '余额不足' }); if (message.includes('round already') || message.includes('round not found')) return reply(409, { error: '本局状态已变化，请刷新后重试' }); throw error; }
       return reply(200, data || {});
+    }
+    if (action === 'sand_temple_slot_state') {
+      const {error:insertError}=await db.from('member_sand_temple_slot_state').upsert({username:member},{onConflict:'username',ignoreDuplicates:true});
+      if(insertError)throw insertError;
+      const {data,error}=await db.from('member_sand_temple_slot_state').select('free_spins,free_bet,orb_total').eq('username',member).single();
+      if(error)throw error;
+      return reply(200,{ok:true,freeSpins:Number(data.free_spins||0),freeBet:Number(data.free_bet||0),orbTotal:Number(data.orb_total||0)});
+    }
+    if (action === 'sand_temple_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake),buy=body.buy===true;
+      const allowedStakes=[0.2,0.4,1,2,5,10,20,50,100];
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!allowedStakes.includes(stake))return reply(400,{error:'沙暴神殿下注金额或请求编号无效'});
+      const {error:insertError}=await db.from('member_sand_temple_slot_state').upsert({username:member},{onConflict:'username',ignoreDuplicates:true});
+      if(insertError)throw insertError;
+      const {data:state,error:stateError}=await db.from('member_sand_temple_slot_state').select('free_spins,free_bet,orb_total').eq('username',member).single();
+      if(stateError)throw stateError;
+      const expectedFreeSpins=Number(state.free_spins||0),expectedOrbTotal=Number(state.orb_total||0),isFree=expectedFreeSpins>0;
+      if(isFree&&buy)return reply(409,{error:'免费游戏进行中，暂不能购买免费游戏'});
+      const effectiveStake=isFree?Number(state.free_bet||0):stake;
+      if(!Number.isFinite(effectiveStake)||effectiveStake<=0)return reply(409,{error:'沙暴神殿免费游戏状态异常，请刷新后重试'});
+      let round: ReturnType<typeof sandTempleSlotRound>;
+      if(buy){do{round=sandTempleSlotRound(effectiveStake,false,0)}while(round.sc<4||round.steps.length>1);}
+      else round=sandTempleSlotRound(effectiveStake,isFree,isFree?expectedOrbTotal:0);
+      const freeAward=buy?15:isFree?(round.sc>=3?5:0):(round.sc>=4?15:0);
+      const payout=Number((round.win*effectiveStake).toFixed(2));
+      const outcome={round,freeAward,freeSpin:isFree,spinStake:effectiveStake,buyFreeGame:buy,orbTotal:round.orbTotal};
+      const {data:played,error:playError}=await db.rpc('member_play_sand_temple_slot',{
+        p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,
+        p_is_free:isFree,p_is_buy:buy,p_expected_free_spins:expectedFreeSpins,p_expected_orb_total:expectedOrbTotal,
+        p_orb_total:Number(round.orbTotal||0),p_outcome:outcome,
+      });
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('sand temple state changed')||message.includes('free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
+      const confirmed=played.outcome||outcome;
+      return reply(200,{...played,round:confirmed.round||round,payout:Number(played.payout??payout),freeAward:Number(confirmed.freeAward||0),freeSpin:Boolean(confirmed.freeSpin??isFree),spinStake:Number(confirmed.spinStake??effectiveStake),freeSpins:Number(played.freeSpins??0)});
     }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
