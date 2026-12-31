@@ -348,6 +348,7 @@ Deno.serve(async (req) => {
     }
 
     const token = text(req.headers.get('x-member-token'), 256);
+    if (!token) return reply(401, { error: '会员会话已失效，请重新登录' });
     const { data: session } = await db.from('member_sessions').select('username').eq('token_hash', await digest(token)).gt('expires_at', new Date().toISOString()).maybeSingle();
     if (!token || !session || (username && username !== session.username)) return reply(401, { error: 'ä¼šå‘˜ä¼šè¯å·²å¤±æ•ˆï¼Œè¯·é‡æ–°ç™»å½•' });
     const member = session.username;
@@ -582,6 +583,6 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'æœªçŸ¥ä¼šå‘˜æ“ä½œ' });
   } catch (error) {
     console.error('member-api:', error);
-    return reply(500, { error: 'ä¼šå‘˜æœåŠ¡æš‚ä¸å¯ç”¨' });
+    return reply(500, { error: '会员服务暂时不可用' });
   }
 });
