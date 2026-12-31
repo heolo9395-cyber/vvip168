@@ -112,7 +112,13 @@ async function show(g,prev){
     const s=sym(c);s.position.set(x*W+W/2,y*W+W/2);app.stage.addChild(s);
     // 掉落：新格子从上方落下，留下的格子从原位滑下
     let from=y-5;
-    if(prev){const i=prev.col[x].indexOf(c);if(i>=0)from=i}
+    if(prev){
+      // Server JSON clones each board, so map surviving cells by row rather than object identity.
+      const removed=new Set(prev.hit||[]),old=prev.col[x]||[],keptRows=[];
+      old.forEach((cell,row)=>{if(!removed.has(cell.t))keptRows.push(row)});
+      const newRows=old.length-keptRows.length,keepAt=y-newRows;
+      if(keepAt>=0&&keepAt<keptRows.length)from=keptRows[keepAt];
+    }
     if(from!==y){tl.from(s,{y:from*W+W/2,duration:dur,ease:slow?'power1.in':'back.out(1.1)'},start);end=Math.max(end,start+dur);if(slow&&y===0)tl.call(tone,[220+x*90,.35],start)}
     return s})});
   if(tl.duration())await tw(tl);
@@ -150,7 +156,7 @@ async function play(r,bet){
       await tw(gsap.to(gone.map(s=>s.scale),{x:1.2,y:1.2,duration:.18,yoyo:true,repeat:1}));
       await tw(gsap.to(gone,{alpha:0,duration:.18}));
     }
-    prev={col:st.g};
+    prev={col:st.g,hit:st.hit||[]};
   }
   if(r.win&&r.mult>1){setMult(r.mult);chime(6)}
 }
