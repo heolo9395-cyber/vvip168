@@ -167,26 +167,29 @@ function applySpinBoard(board){
 function setServerBoard(board,animate=true){
  if(!Array.isArray(board?.grid))throw new Error('服务端未返回有效牌面');
  const previous=grid;
- grid=board.grid.map((col,c)=>col.map((id,row)=>{const tileId=Number(id),gold=Boolean(board.gold?.[c]?.[row]),old=previous[c]?.[row];if(old){old.face.color.setScalar(1);old.m.position.z=0;if(old.i===tileId&&old.gold===gold)return old;drop(old)}const t=make(tileId,gold);t.m.position.set(X(c),Y(row)+(animate?7+c*1.5:0),0);t.v=animate?-.1:0;return t}));
+ grid=board.grid.map((col,c)=>col.map((id,row)=>{const tileId=Number(id),gold=Boolean(board.gold?.[c]?.[row]),old=previous[c]?.[row];if(old){old.face.color.setScalar(1);old.m.position.z=0;if(old.i===tileId&&old.gold===gold)return old;drop(old)}const t=make(tileId,gold);t.m.position.set(X(c),Y(row)+(animate?1.4+c*.15:0),0);t.v=animate?-.1:0;return t}));
 }
 async function cascade(boards,isFree,totalBefore,firstBoardReady=false){
  if(!Array.isArray(boards)||!boards.length)throw new Error('\u670d\u52a1\u7aef\u6ca1\u6709\u786e\u8ba4\u724c\u9762');
  let total=0,step=0;
  for(const [boardIndex,board] of boards.entries()){
   if(!(firstBoardReady&&boardIndex===0))setServerBoard(board,true);const cells=Array.isArray(board.winCells)?board.winCells:[],amount=Number(board.payout||0);
-  if(!amount||!cells.length){await wait(300);break}
+  if(!amount||!cells.length){if(boardIndex>0)await wait(420);break}
   const multiple=mults(isFree)[Math.min(step,3)];total=Number((total+amount).toFixed(2));
   const hit=cells.map(([c,row])=>grid[c]?.[row]).filter(Boolean);hit.forEach(tile=>{tile.face.color.setScalar(1.8);tile.m.position.z=.35});
   sfx.peng(step);$('msg').textContent=`\u78b0\uff01\u00d7${multiple}\uff0c\u8d62\u5f97 ${fmt(amount)}`;$('msg').classList.add('show');$('got').textContent=fmt((isFree?totalBefore:0)+total);hud(step,isFree);
-  await wait(650);$("msg").classList.remove("show");step++;
+  await wait(420);$("msg").classList.remove("show");step++;
  }
  return total;
 }
-async function deal(force){
- grid.flat().forEach(drop);
+async function deal(force,shouldStop=()=>true){
  const at=force?[0,2,4]:[];
- grid=grid.map((_,c)=>{const rr=at.includes(c)?Math.floor(Math.random()*5):-1;const col=[];for(let r=4;r>=0;r--){const t=col[r]=roll(c,r===rr,col[r+1]);t.m.position.set(X(c),Y(r)+7+c*.55,0);t.v=-.1}return col});
- await wait(700);
+ do{
+  grid.flat().forEach(drop);
+  grid=grid.map((_,c)=>{const rr=at.includes(c)?Math.floor(Math.random()*5):-1;const col=[];for(let r=4;r>=0;r--){const t=col[r]=roll(c,r===rr,col[r+1]);t.m.position.set(X(c),Y(r)+7+c*.55,0);t.v=-.1}return col});
+  const cycleEnd=performance.now()+500;
+  while(performance.now()<cycleEnd&&!shouldStop())await wait(16);
+ }while(!shouldStop());
 }
 //ART
 // 大奖艺术字与金额牌匾
@@ -263,7 +266,7 @@ async function play(){
  if(!pendingSpinId){pendingSpinId=sessionStorage.getItem(PENDING_KEY)||crypto.randomUUID();sessionStorage.setItem(PENDING_KEY,pendingSpinId)}
  try{
   const request=memberRequest("mahjong_slot_spin",{stake:bet,requestId:pendingSpinId}).then(data=>({data}),error=>({error}));
-  const spinAnimation=deal(false);const response=await request;if(response.error){await spinAnimation;throw response.error}const data=response.data;
+  let serverReady=false;const spinAnimation=deal(false,()=>serverReady);const response=await request;serverReady=true;if(response.error){await spinAnimation;throw response.error}const data=response.data;
   const playedFree=Boolean(data.freeSpin),spinBet=Number(data.spinStake);const serverBetIndex=BETS.indexOf(spinBet);if(serverBetIndex>=0)bi=serverBetIndex;
   bal=Number(data.balance);free=Number(data.freeSpins||0);hud();
   const payout=Number(data.payout||0),before=freeTotal;
