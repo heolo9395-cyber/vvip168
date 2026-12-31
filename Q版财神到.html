@@ -178,7 +178,7 @@ async function spin(){
   const serverBetIndex=BETS.indexOf(Number(data.spinStake));if(serverBetIndex>=0)bi=serverBetIndex;
   serverPayout=Number(data.payout||0);serverFreeAward=Number(data.freeAward||0);free=Number(data.freeSpins||0);inFree=free>0;total=0;spinPay=0;step=Number(data.multiplierStart||0);
   serverBoards=Array.isArray(data.boards)?data.boards:[];boardIndex=0;force=data.grid;awaitingSpin=false;
-  const t=performance.now();reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=t+(turbo?100+c*35:160+c*90)});ui();
+  const t=performance.now();reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=t+(turbo?60+c*35:100+c*80)});ui();
  }catch(error){awaitingSpin=false;reels.forEach(r=>{r.spinning=false;r.land=0});busy=false;force=null;msg(error.message||'服务端未确认，本次未扣款');ui()}
 }
 function evaluate(){
