@@ -392,6 +392,16 @@ Deno.serve(async (req) => {
     const { data: session } = await db.from('member_sessions').select('username').eq('token_hash', await digest(token)).gt('expires_at', new Date().toISOString()).maybeSingle();
     if (!token || !session || (username && username !== session.username)) return reply(401, { error: 'ä¼šå‘˜ä¼šè¯å·²å¤±æ•ˆï¼Œè¯·é‡æ–°ç™»å½•' });
     const member = session.username;
+    if (action === 'mines_wager' || action === 'mines_cashout') {
+      const game = text(body.game, 32), requestId = text(body.requestId, 80);
+      const amount = Number(body.amount), mines = Number(body.mines || 0), safe = Number(body.safe || 0);
+      if (!['caishen_mines', 'mines_battle'].includes(game) || !/^[0-9a-f-]{36}$/i.test(requestId)) return reply(400, { error: '游戏请求无效' });
+      if (action === 'mines_wager' && (!Number.isFinite(amount) || amount < 10 || amount > 10000 || !Number.isInteger(mines) || mines < 1 || mines > 24)) return reply(400, { error: '下注金额或地雷数无效' });
+      if (action === 'mines_cashout' && (!Number.isFinite(amount) || amount < 0 || amount > 50000000 || !Number.isInteger(mines) || mines < 1 || mines > 24 || !Number.isInteger(safe) || safe < 1 || safe > 25-mines)) return reply(400, { error: '收款金额无效' });
+      const { data, error } = await db.rpc('member_mines_transaction', { p_username: member, p_game: game, p_request_id: requestId, p_action: action === 'mines_wager' ? 'wager' : 'cashout', p_amount: amount, p_mines: mines, p_safe: safe });
+      if (error) { const message = String(error.message || ''); if (message.includes('insufficient balance')) return reply(409, { error: '余额不足' }); if (message.includes('round already') || message.includes('round not found')) return reply(409, { error: '本局状态已变化，请刷新后重试' }); throw error; }
+      return reply(200, data || {});
+    }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || ![0.2,0.5,1,2,5,10,20,50,100].includes(stake)) return reply(400,{error:'老虎机下注金额或请求编号无效'});
