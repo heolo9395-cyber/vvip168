@@ -53,7 +53,6 @@
     .back:active { transform: scale(.97); }
     @media(max-width:560px){ .back { padding: 8px 11px 8px 8px; font-size: 11px; gap: 5px; } .back::before { width: 20px; height: 20px; font-size: 18px; } }
   </style>
-  <style>.balance{display:inline-block;margin-left:9px;padding:8px 12px;border:1px solid rgba(74,222,128,.35);border-radius:999px;background:rgba(6,35,28,.7);color:#86efac;font:800 12px ui-monospace,monospace}</style>
   <style>
     .art.caishen { display:grid;place-items:center;background:linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.22)),url('./pharaoh-vault-cover.webp');background-size:cover;background-position:center; }
     .art.mahjong { display:grid;place-items:center;background:linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.22)),url('./mahjong-slot-cover.webp');background-size:cover;background-position:center;background-color:#06402f; }
@@ -84,7 +83,6 @@
       .top{flex-wrap:wrap;gap:10px;margin-bottom:20px}
       .brand{flex:1 1 100%;min-width:0}
       .back{margin-left:0}
-      .balance{margin-left:auto}
       .grid{grid-template-columns:minmax(0,1fr);gap:12px}
       .card .art{width:100%;height:auto;aspect-ratio:16/9;background-size:cover;background-position:center}
     }
@@ -95,7 +93,6 @@
     <header class="top">
       <div class="brand"><div class="brand-mark">🎰</div><div><h1>老虎机大厅</h1><p class="sub">VVIP168 · 精选老虎机游戏</p></div></div>
       <a class="back" href="./index.html">返回国际彩大厅</a>
-      <div class="balance" id="slotBalance">余额同步中…</div>
     </header>
     <section class="hero"><h2>选择你的老虎机</h2><p>所有老虎机游戏集中在这里，点击卡片即可进入独立游戏。</p></section>
     <section class="grid" aria-label="老虎机游戏列表">
@@ -109,26 +106,7 @@
           </section>
     <p class="note">更多老虎机游戏将陆续加入大厅。</p>
   </main>
-  <script>
-    (() => {
-      const sessionKey='marksix_front_user',tokenKey='marksix_member_token_v1';
-      const api='https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api';
-      const apiKey='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
-      const balanceEl=document.getElementById('slotBalance');
-      const fmt=value=>`${Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT`;
-      async function refresh(){
-        const user=sessionStorage.getItem(sessionKey)||localStorage.getItem(sessionKey)||'';
-        const token=sessionStorage.getItem(tokenKey)||'';
-        if(!user||!token){balanceEl.textContent='请先登录会员';return}
-        try{
-          const response=await fetch(api,{method:'POST',headers:{apikey:apiKey,Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action:'balance',username:user})});
-          const data=await response.json();if(!response.ok)throw new Error();
-          balanceEl.textContent=`${user} · ${fmt(data.balance)}`;
-        }catch{balanceEl.textContent='余额同步失败'}
-      }
-      refresh();setInterval(refresh,5000);window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);
-    })();
-  </script>
+  
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
 </body>
 </html>
