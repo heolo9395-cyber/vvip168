@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="manifest" href="./site.webmanifest" />
   <meta name="theme-color" content="#07101d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -72,6 +72,22 @@
   <style>/* Fill every lobby game cover tile consistently, matching Sugar Rush. */
     .card .art{display:grid;width:100%;height:auto;aspect-ratio:16/9;background-size:cover;background-position:center;background-repeat:no-repeat}
     .card .art span{display:none}
+  </style>
+
+  <style id="iphone-lobby-adaptation">
+    html{min-height:100%;-webkit-text-size-adjust:100%}
+    body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
+    .wrap{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-right:env(safe-area-inset-right,0px);padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px)}
+    .card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    @media(max-width:560px){
+      .wrap{width:calc(100% - 24px);padding-top:calc(16px + env(safe-area-inset-top,0px));padding-right:env(safe-area-inset-right,0px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px)}
+      .top{flex-wrap:wrap;gap:10px;margin-bottom:20px}
+      .brand{flex:1 1 100%;min-width:0}
+      .back{margin-left:0}
+      .balance{margin-left:auto}
+      .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+      .card .art{width:100%;height:auto;aspect-ratio:16/9;background-size:cover;background-position:center}
+    }
   </style>
 </head>
 <body>
