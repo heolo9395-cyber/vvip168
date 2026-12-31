@@ -57,13 +57,15 @@ button:disabled{filter:brightness(.4);background:#0006}button.on{box-shadow:0 0 
 <script src="https://cdn.jsdelivr.net/npm/@esotericsoftware/spine-pixi-v8@4.2.74/dist/iife/spine-pixi-v8.js"></script>
 <script type="module">
 const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms/(turbo?2.5:1)));
-let turbo=false,auto=false,busy=false,muted=false,free=0,freeTotal=0,bal=0,bi=2,THREE,PP,R,zz,pendingSpinId="";
+let turbo=false,auto=false,busy=false,muted=false,free=0,freeTotal=0,bal=0,bi=2,THREE,PP,R,zz,pendingSpinId="",spinTimer=0,balanceRefreshVersion=0;
 const BETS=[.2,.5,1,2,5,10,20,50,100];
 const API_URL="https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api",API_KEY="sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43",USER_KEY="marksix_front_user",TOKEN_KEY="marksix_member_token_v1",PENDING_KEY="mahjong_slot_pending_spin";
 const authUser=()=>sessionStorage.getItem(USER_KEY)||localStorage.getItem(USER_KEY)||"",authToken=()=>sessionStorage.getItem(TOKEN_KEY)||"";
 async function memberRequest(action,values={}){const token=authToken();if(!token)throw new Error("请先登录会员");const response=await fetch(API_URL,{method:"POST",headers:{apikey:API_KEY,Authorization:`Bearer ${API_KEY}`,"Content-Type":"application/json","x-member-token":token},body:JSON.stringify({action,username:authUser(),...values})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||"会员服务暂不可用");return data}
 function showMessage(text){const el=$("msg");el.textContent=text;el.classList.add("show");clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.classList.remove("show"),2600)}
-async function refreshBalance(){try{const result=await memberRequest("balance");bal=Number(result.balance||0);hud()}catch{showMessage(authToken()?"余额同步失败，请稍后重试":"请先登录会员")}}
+function cancelScheduledSpin(){if(spinTimer){clearTimeout(spinTimer);spinTimer=0}}
+function scheduleSpin(delay){cancelScheduledSpin();spinTimer=setTimeout(()=>{spinTimer=0;void play()},delay)}
+async function refreshBalance(){if(busy)return;const version=++balanceRefreshVersion;try{const result=await memberRequest("balance");if(version!==balanceRefreshVersion||busy)return;bal=Number(result.balance||0);hud()}catch{if(version===balanceRefreshVersion&&!busy)showMessage(authToken()?"余额同步失败，请稍后重试":"请先登录会员")}}
 try{THREE=await import('three');}catch(e){$('msg').textContent='3D 组件加载失败，请检查网络后刷新页面';$('msg').className='show';throw e}
 try{PP=await import('https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js')}catch{}
 try{R=(await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js')).default;await R.init()}catch{R=null}
@@ -250,6 +252,7 @@ function enterFree(n){return new Promise(done=>{
 })}
 async function play(){
  if(busy)return;
+ cancelScheduledSpin();balanceRefreshVersion++;
  if(!authToken()||!authUser()){showMessage("\u8bf7\u5148\u767b\u5f55\u4f1a\u5458");setTimeout(()=>location.href="./index.html",900);return}
  const bet=BETS[bi],isFree=free>0;busy=true;if(!isFree)$("got").textContent="0.00";hud();sfx.spin();
  if(!pendingSpinId){pendingSpinId=sessionStorage.getItem(PENDING_KEY)||crypto.randomUUID();sessionStorage.setItem(PENDING_KEY,pendingSpinId)}
@@ -266,16 +269,16 @@ async function play(){
   const awarded=Number(data.freeAward||0);
   if(awarded>0&&!playedFree){sfx.big();coins(40);await wait(500);await enterFree(awarded);hud()}
   if(playedFree&&!free){await celebrate(freeTotal,"\u514d\u8d39\u6e38\u620f\u603b\u8d62");showMessage(`\u514d\u8d39\u6e38\u620f\u7ed3\u675f\uff0c\u5171\u8d62 ${fmt(freeTotal)}`);freeTotal=0}
-  pendingSpinId="";sessionStorage.removeItem(PENDING_KEY);busy=false;hud();if(free||auto)setTimeout(()=>play(),free?1200:(turbo?200:600));
- }catch(error){busy=false;auto=false;$("auto").classList.remove("on");showMessage(error.message||"\u6ca1\u6709\u6536\u5230\u670d\u52a1\u7aef\u786e\u8ba4\uff0c\u8bf7\u91cd\u8bd5\u540c\u6b65");hud()}
+  pendingSpinId="";sessionStorage.removeItem(PENDING_KEY);busy=false;hud();if(free||auto)scheduleSpin(free?1200:(turbo?200:600));
+ }catch(error){busy=false;auto=false;cancelScheduledSpin();$("auto").classList.remove("on");showMessage(error.message||"\u6ca1\u6709\u6536\u5230\u670d\u52a1\u7aef\u786e\u8ba4\uff0c\u8bf7\u91cd\u8bd5\u540c\u6b65");hud()}
 }
 const unlock=()=>zz?.ZZFX?.audioContext?.resume();
-$('spin').onclick=()=>{unlock();play()};
+$('spin').onclick=()=>{cancelScheduledSpin();unlock();void play()};
 
 $('minus').onclick=()=>{bi=Math.max(0,bi-1);hud()};
 $('plus').onclick=()=>{bi=Math.min(BETS.length-1,bi+1);hud()};
 $('turbo').onclick=e=>{turbo=!turbo;e.target.classList.toggle('on',turbo)};
-$('auto').onclick=e=>{unlock();auto=!auto;e.target.classList.toggle('on',auto);if(auto)play()};
+$('auto').onclick=e=>{unlock();auto=!auto;e.target.classList.toggle('on',auto);if(auto)void play();else if(!free)cancelScheduledSpin()};
 $('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'静':'音'};
 $('help').onclick=()=>{$('msg').textContent='\u76f8\u540c\u724c\u4ece\u5de6\u8d77\u8fde\u7eed 3 \u5217\u5373\u8d62\uff1b\u91d1\u724c\u4e2d\u5956\u540e\u53d8\u767e\u642d\uff1b3 \u4e2a\u80e1\u724c\u53ef\u83b7\u514d\u8d39\u65cb\u8f6c\u3002\u4f59\u989d\u3001\u724c\u9762\u548c\u6d3e\u5956\u7531\u670d\u52a1\u7aef\u786e\u8ba4\u3002';$('msg').classList.toggle('show')};
 size();hud();pendingSpinId=sessionStorage.getItem(PENDING_KEY)||"";
