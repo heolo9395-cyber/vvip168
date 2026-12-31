@@ -70,6 +70,8 @@ const $=id=>document.getElementById(id),R=Math.random;
 
 /* 音效 ZzFX */
 let zz=null,mute=false;
+const bgm=new Audio('./assets/pharaoh-vault-bgm.mp3');bgm.loop=true;bgm.volume=.35;
+const startBgm=()=>{if(!mute&&bgm.paused)bgm.play().catch(()=>{})};document.addEventListener('pointerdown',startBgm);
 import('https://cdn.jsdelivr.net/npm/zzfx@1.3.0/ZzFX.js').then(m=>zz=m.zzfx).catch(()=>{});
 const play=(...a)=>{if(!mute&&zz)try{zz(...a)}catch{}};
 const sfx={spin:()=>play(.6,0,200,.02,.1,.2,1,1.5,8),stop:()=>play(.7,0,120,0,.02,.08,1,2),coin:()=>play(.5,.05,1400,0,.03,.2,0,1.5,0,0,500,.05),
@@ -196,7 +198,7 @@ function show(title,value){$('wt').textContent=title;$('win').style.display='gri
 $('win').onclick=()=>{if(roll&&roll.t<3){roll.t=3;return}$('win').style.display='none';roll=null;rain=0;finish()};let pend=0;
 const closeFG=go=>{$('fg').style.display='none';busy=false;ui();if(go)spin()};$('fgo').onclick=()=>closeFG(true);$('fgx').onclick=()=>{auto=false;closeFG(false)};
 function done(ms){setTimeout(()=>{if(pend){$('fgn').textContent='获得 '+pend+' 次免费旋转';$('fg').style.display='grid';pend=0;sfx.win();for(let i=0;i<40;i++)coin(true);return}busy=false;ui();if(free||auto)setTimeout(()=>spin(),300)},ms)}
-$('spin').onclick=()=>spin();$('auto').onclick=()=>{auto=!auto;ui();if(auto)spin()};$('turbo').onclick=()=>{turbo=!turbo;$('turbo').classList.toggle('on',turbo);msg(turbo?'快速模式开':'快速模式关')};$('more').onclick=()=>{const m=$('menu');m.style.display=m.style.display==='grid'?'none':'grid'};$('dec').onclick=()=>{bi=Math.max(0,bi-1);ui()};$('inc').onclick=()=>{bi=Math.min(4,bi+1);ui()};$('snd').onclick=e=>{mute=!mute;e.target.textContent=mute?'声音关':'声音开'};
+$('spin').onclick=()=>spin();$('auto').onclick=()=>{auto=!auto;ui();if(auto)spin()};$('turbo').onclick=()=>{turbo=!turbo;$('turbo').classList.toggle('on',turbo);msg(turbo?'快速模式开':'快速模式关')};$('more').onclick=()=>{const m=$('menu');m.style.display=m.style.display==='grid'?'none':'grid'};$('dec').onclick=()=>{bi=Math.max(0,bi-1);ui()};$('inc').onclick=()=>{bi=Math.min(4,bi+1);ui()};$('snd').onclick=e=>{mute=!mute;e.target.textContent=mute?'声音关':'声音开';if(mute)bgm.pause();else startBgm()};
 let last=performance.now(),acc=0,tick=0;
 ren.setAnimationLoop(now=>{
  if(document.hidden)return;

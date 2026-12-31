@@ -35,6 +35,8 @@ const at=(e,x,y,w,h)=>Object.assign(e.style,{left:x/8+'%',top:y/12.64+'%',width:
 const el=(tag,x,y,w,h,fs)=>{const e=document.createElement(tag);at(e,x,y,w,h);if(fs)e.style.fontSize=fs+'cqw';m.append(e);return e};
 const btn=(x,y,w,h,label,fn)=>{const b=el('button',x,y,w,h);b.ariaLabel=label;b.onclick=()=>{zz?.ZZFX?.audioContext?.resume();fn(b)};return b};
 let THREE,PP,R,zz,muted=false;
+const bgm=new Audio('./assets/mines-battle-bgm.mp3');bgm.loop=true;bgm.volume=.35;
+const startBgm=()=>{if(!muted&&bgm.paused)bgm.play().catch(()=>{})};document.addEventListener('pointerdown',startBgm);
 try{THREE=await import('three')}catch(e){$('pop').textContent='3D 组件加载失败，请检查网络后刷新';$('pop').style.display='block';throw e}
 try{PP=await import('https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js')}catch{}
 try{R=(await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js')).default;await R.init()}catch{R=null}
@@ -131,7 +133,7 @@ const bDown=btn(137,1047,35,36,'减少下注',()=>setBet(bet-10)),bUp=btn(281,10
  bHalf=btn(334,1047,49,36,'下注减半',()=>setBet(bet/2)),bDbl=btn(393,1047,49,36,'下注加倍',()=>setBet(bet*2)),bMax=btn(452,1047,51,36,'最大下注',()=>setBet(bal)),
  mUp=btn(633,1045,31,19,'增加地雷',()=>{mines=Math.min(24,mines+1);ui()}),mDn=btn(633,1065,31,19,'减少地雷',()=>{mines=Math.max(1,mines-1);ui()}),
  bAuto=btn(133,1126,133,58,'自动玩',b=>{auto=!auto;b.classList.toggle('on',auto);if(auto)autoRun()}),bCash=btn(289,1108,224,80,'立即收钱',cash),bGo=btn(534,1126,134,58,'开始游戏',start);
-btn(324,1210,46,34,'声音开关',b=>{muted=!muted;b.style.background=muted?'#0005':''});
+btn(324,1210,46,34,'声音开关',b=>{muted=!muted;b.style.background=muted?'#0005':'';if(muted)bgm.pause();else startBgm()});
 const pop=t=>{const p=$('pop');p.textContent=t;p.style.display=p.style.display==='block'&&p.dataset.t===t?'none':'block';p.dataset.t=t};
 $('pop').onclick=()=>$('pop').style.display='none';
 btn(378,1210,46,34,'玩法',()=>pop('选下注和地雷数，点“开始游戏”。\n翻到宝石倍数升高，翻到炸弹本局下注归零。\n随时可“立即收钱”。返还率 97%，会员余额实时结算。'));
