@@ -1528,7 +1528,8 @@
         document.addEventListener('pointerdown', () => { if (bgMusicEnabled && bgMusic.paused) void startBgMusic(); }, { once: true });
         if (bgMusicEnabled) void startBgMusic();
         updateBgMusicButton();
-        window.addEventListener('load',()=>{void refreshSicBoMember();setInterval(renderSicBoClock,500);setInterval(refreshSicBoMember,5000);});
+        const startSicBoMemberSync=()=>{void refreshSicBoMember();setInterval(renderSicBoClock,500);setInterval(refreshSicBoMember,5000);};
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startSicBoMemberSync,{once:true});else startSicBoMemberSync();
 
 
     </script>
