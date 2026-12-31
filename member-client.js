@@ -15,6 +15,7 @@
   };
   const pageGame = () => ({'bingo-racing.html':'bingo','ca28-racing.html':'ca28','d09-racing.html':'digit09','horse-racing.html':'horse_racing','l539-racing.html':'l539','pk10-racing.html':'pk10','macau-lottery.html':'marksix'})[location.pathname.split('/').pop()] || '';
   function applyRound(payload, game, round) {
+    if (game === 'marksix' && pageGame() === 'marksix') return false;
     const fields = roundFields[game], issue = Number(round?.issue), closesAt = Date.parse(round?.closesAt);
     if (!fields || !Number.isSafeInteger(issue) || issue < 1 || !Number.isFinite(closesAt)) return false;
     const changed = Number(payload[fields[0]]) !== issue || Number(payload[fields[1]]?.nextDrawAt || 0) !== closesAt;
