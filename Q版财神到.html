@@ -83,6 +83,7 @@ const S=[
 {img:'ingot',p:[5,12,25,50],w:8},{img:'god',p:[0,0,0,0],w:1.5},{img:'cat',p:[0,0,0,0],w:1.8}];
 const K=.172,STACK=.45,CAP=5000,WILD=7,SC=8,TOT=S.reduce((a,s)=>a+s.w,0);
 const rnd=c=>{let i;do{let r=R()*TOT;i=S.findIndex(s=>(r-=s.w)<0)}while(c===0&&i===WILD);return i};
+const gen=(c,n)=>{const a=[];for(let i=0;i<n;i++)a.push(i&&a[i-1]!==SC&&R()<STACK?a[i-1]:rnd(c));return a};
 
 function art(s,hit){
  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
@@ -168,10 +169,11 @@ async function refreshBalance(){try{const result=await memberRequest('balance');
 async function spin(){
  if(busy)return;
  if(!authToken()||!authUser()){msg('请先登录会员');setTimeout(()=>location.href='./index.html',900);return}
- const bet=BETS[bi];busy=true;awaitingSpin=true;step=0;serverPayout=0;serverFreeAward=0;serverBoards=[];boardIndex=0;jackpotShown=false;spinPay=0;clearHot();msg('祝你好运');ui();sfx.spin();
- force=H.map((h,c)=>gen(c,h));const spinStart=performance.now();
- reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=spinStart+(turbo?160+c*40:450+c*145)});
+ const bet=BETS[bi];busy=true;awaitingSpin=true;step=0;serverPayout=0;serverFreeAward=0;serverBoards=[];boardIndex=0;jackpotShown=false;spinPay=0;clearHot();
  try{
+  msg('祝你好运');ui();sfx.spin();
+  force=H.map((h,c)=>gen(c,h));const spinStart=performance.now();
+  reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=spinStart+(turbo?160+c*40:450+c*145)});
   if(!pendingSpinId){pendingSpinId=sessionStorage.getItem('caishen_slot_pending_spin')||crypto.randomUUID();sessionStorage.setItem('caishen_slot_pending_spin',pendingSpinId)}
   const data=await memberRequest('slot_spin',{stake:bet,requestId:pendingSpinId});
   pendingSpinId='';sessionStorage.removeItem('caishen_slot_pending_spin');bal=Number(data.balance);
