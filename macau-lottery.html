@@ -1276,7 +1276,8 @@ else if(!nextSettled&&prevSettled)mergedTransactions.set(key,{...tx,...prev});
 else mergedTransactions.set(key,{...prev,...tx});
 }
 return{
-...local,...remote,
+ ...local,...remote,
+ status:'OPEN',
 issue:useLocalMs?local.issue:remote.issue,
 history:useLocalMs?local.history:remote.history,
 bingoIssue:useLocalBg?local.bingoIssue:remote.bingoIssue,
@@ -1876,7 +1877,7 @@ function formatBetCountdown(sec){return sec<=20?`\u5c01\u76d8 ${formatCountdown(
 
 function updateCountdownUI(status){
 const msFmt=formatBetCountdown(roundLeft),bgFmt=formatBetCountdown(bingoRoundLeft),f539Fmt=formatBetCountdown(l539RoundLeft),d09Fmt=formatBetCountdown(d09RoundLeft),ca28Fmt=formatBetCountdown(ca28RoundLeft),pk10Fmt=formatBetCountdown(pk10RoundLeft);
-document.getElementById('roundCountdownTime').textContent=status!=='OPEN'?'已封盘':msFmt;
+document.getElementById('roundCountdownTime').textContent=msFmt;
 const bingoCountdownTimeNode=document.getElementById('bingoCountdownTime');if(bingoCountdownTimeNode)bingoCountdownTimeNode.textContent=bgFmt;
 const l539CountdownTimeNode=document.getElementById('l539CountdownTime');if(l539CountdownTimeNode)l539CountdownTimeNode.textContent=f539Fmt;
 document.getElementById('d09CountdownTime').textContent=d09Fmt;
@@ -1888,7 +1889,7 @@ document.getElementById('l539Countdown')?.classList.toggle('urgent',l539RoundLef
 document.getElementById('d09Countdown')?.classList.toggle('urgent',d09RoundLeft<=20);
 document.getElementById('ca28Countdown')?.classList.toggle('urgent',ca28RoundLeft<=20);
 document.getElementById('pk10Countdown')?.classList.toggle('urgent',pk10RoundLeft<=20);
-document.getElementById('barCountdown').textContent=`⏱ ${activeGame==='bingo'?bgFmt:activeGame==='l539'?f539Fmt:activeGame==='digit09'?d09Fmt:activeGame==='ca28'?ca28Fmt:activeGame==='pk10'?pk10Fmt:(status!=='OPEN'?'已封盘':msFmt)}`;
+document.getElementById('barCountdown').textContent=`⏱ ${activeGame==='bingo'?bgFmt:activeGame==='l539'?f539Fmt:activeGame==='digit09'?d09Fmt:activeGame==='ca28'?ca28Fmt:activeGame==='pk10'?pk10Fmt:msFmt}`;
 }
 function archiveSettledBets(s){
   const issueByGame={marksix:Number(s.issue||0),bingo:Number(s.bingoIssue||0),l539:Number(s.l539Issue||0),digit09:Number(s.d09Issue||0),ca28:Number(s.ca28Issue||0),pk10:Number(s.pk10Issue||0)};
@@ -2112,7 +2113,7 @@ lastD09SettleAt=Date.now();render();return true;
 
 function settleAndAdvanceCa28Round(expectedIssue,expectedDrawAt){if(Date.now()-lastCa28SettleAt<3000)return false;let advanced=false;mutateState(s=>{if((s.ca28History||[]).some(h=>Number(h.issue)===Number(expectedIssue))){s.ca28Issue=Math.max(Number(s.ca28Issue),Number(expectedIssue)+1);s.ca28Round={nextDrawAt:Date.now()+CA28_ROUND_SECONDS*1000};reconcilePendingBets(s);advanced=true;return;}const drawAt=Number(s.ca28Round?.nextDrawAt||0);if(Number(s.ca28Issue)!==Number(expectedIssue)||drawAt!==Number(expectedDrawAt)||drawAt>Date.now())return;const rec={issue:s.ca28Issue,numbers:generateCa28Numbers()};(s.bets||[]).forEach(b=>{if(b.game!=='ca28'||Number(b.issue)!==Number(s.ca28Issue)||b.status!=='PENDING')return;settleSingleBetByResult(s,b,'ca28',rec);});s.ca28History=s.ca28History||[];s.ca28History.unshift(rec);s.ca28History=s.ca28History.slice(0,ROUND_KEEP_COUNT);s.ca28Issue+=1;s.ca28Round={nextDrawAt:Date.now()+CA28_ROUND_SECONDS*1000};archiveSettledBets(s);advanced=true;lastCa28SettleAt=Date.now();});if(advanced)render();return advanced;}
 
-function ensureRoundClock(){const snap=loadState(),now=Date.now();let dirty=false;state=snap;[['round',ROUND_SECONDS],['bingoRound',BINGO_ROUND_SECONDS],['l539Round',L539_ROUND_SECONDS],['d09Round',D09_ROUND_SECONDS],['ca28Round',CA28_ROUND_SECONDS]].forEach(([k,sec])=>{const due=Number(snap[k]?.nextDrawAt||0);if(!snap[k]||!Number.isFinite(due)||due<=0||(due-now)>sec*1000){state[k]={nextDrawAt:now+sec*1000};dirty=true;}});if(dirty)saveState(false);}
+function ensureRoundClock(){const snap=loadState(),now=Date.now();let dirty=false;state=snap;if(state.status!=='OPEN'){state.status='OPEN';dirty=true;}[['round',ROUND_SECONDS],['bingoRound',BINGO_ROUND_SECONDS],['l539Round',L539_ROUND_SECONDS],['d09Round',D09_ROUND_SECONDS],['ca28Round',CA28_ROUND_SECONDS]].forEach(([k,sec])=>{const due=Number(snap[k]?.nextDrawAt||0);if(!snap[k]||!Number.isFinite(due)||due<=0||(due-now)>sec*1000){state[k]={nextDrawAt:now+sec*1000};dirty=true;}});if(dirty)saveState(false);}
 function withRoundLock(task){if(navigator.locks?.request)return navigator.locks.request('marksix-round-advance-v1',{mode:'exclusive'},task);const owner=`${Date.now()}-${Math.random().toString(16).slice(2)}`;let lock;try{lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(lock&&lock.expiresAt>Date.now())return Promise.resolve(false);localStorage.setItem(ROUND_LOCK_KEY,JSON.stringify({owner,expiresAt:Date.now()+5000}));lock=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(!lock||lock.owner!==owner)return Promise.resolve(false);}catch{return Promise.resolve(false);}return Promise.resolve().then(task).finally(()=>{try{const latest=JSON.parse(localStorage.getItem(ROUND_LOCK_KEY)||'null');if(latest?.owner===owner)localStorage.removeItem(ROUND_LOCK_KEY);}catch{}});}
 function startRoundCountdown(){ensureRoundClock();const tick=async()=>{try{await withRoundLock(async()=>{const snap=loadState(),now=Date.now();const msDue=Number(snap.round?.nextDrawAt||0);roundLeft=Math.max(0,Math.ceil((msDue-now)/1000));if(snap.status==='OPEN'&&msDue<=now)settleAndAdvanceRound(snap.issue,msDue);const bgDue=Number(snap.bingoRound?.nextDrawAt||0);bingoRoundLeft=Math.max(0,Math.ceil((bgDue-now)/1000));if(bgDue<=now)settleAndAdvanceBingoRound(snap.bingoIssue,bgDue);const f539Due=Number(snap.l539Round?.nextDrawAt||0);l539RoundLeft=Math.max(0,Math.ceil((f539Due-now)/1000));if(f539Due<=now||last539ResolveRequestAt===0||now-last539ResolveRequestAt>=5000)settleAndAdvance539Round(snap.l539Issue,f539Due);const d09Due=Number(snap.d09Round?.nextDrawAt||0);d09RoundLeft=Math.max(0,Math.ceil((d09Due-now)/1000));if(d09Due<=now||lastD09ResolveRequestAt===0||now-lastD09ResolveRequestAt>=5000)settleAndAdvanceD09Round();const ca28Due=Number(snap.ca28Round?.nextDrawAt||0);ca28RoundLeft=Math.max(0,Math.ceil((ca28Due-now)/1000));if(ca28Due<=now)settleAndAdvanceCa28Round(snap.ca28Issue,ca28Due);const latestSnap=loadState();const hasUnsettled=(latestSnap.bets||[]).some(b=>{if(b.status!=='PENDING')return false;const g=b.game||'marksix',iss=Number(b.issue),hist=g==='bingo'?latestSnap.bingoHistory:g==='l539'?latestSnap.l539History:g==='digit09'?latestSnap.d09History:g==='ca28'?latestSnap.ca28History:g==='pk10'?latestSnap.pk10History:latestSnap.history;return(hist||[]).some(h=>Number(h.issue)===iss);});if(hasUnsettled){mutateState(s=>{reconcilePendingBets(s);});render();}updateCountdownUI(snap.status);});}catch{}};tick();setInterval(tick,250);}
 
