@@ -170,6 +170,46 @@ function caishenSlotOutcome(stake: number, startStep: number, isFree: boolean) {
   if(freeAward>0&&!isFree)step=0;
   return {grid:boards[0]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,nextStep:step};
 }
+function mahjongSlotOutcome(stake: number, isFree: boolean) {
+  const scatter=9,wild=10,weights=[9,10,11,12,13,14,15,15,15,2.2];
+  const pays=[[.3,.8,2],[.25,.6,1.5],[.2,.5,1.2],[.15,.4,1],[.1,.3,.8],[.1,.25,.6],[.08,.2,.5],[.08,.2,.5],[.08,.2,.5]];
+  const multipliers=isFree?[2,4,6,10]:[1,2,3,5],totalWeight=weights.reduce((a,b)=>a+b,0);
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  const pick=()=>{let n=random()*totalWeight;for(let i=0;i<weights.length;i++){n-=weights[i];if(n<0)return i;}return 0;};
+  const newTile=(column:number,below:number|null)=>{let id=below!==null&&below<scatter&&random()<.38?below:pick();return{id,gold:column>0&&column<4&&id<scatter&&random()<(isFree?.22:.1)};};
+  let cells=Array.from({length:5},(_,column)=>{const col=Array.from({length:5},()=>({id:0,gold:false}));for(let row=4;row>=0;row--)col[row]=newTile(column,row<4?col[row+1].id:null);return col;});
+  const boards:Array<{grid:number[][];gold:boolean[][];payout:number;winCells:number[][]}>=[];
+  let payout=0,step=0;
+  const snapshot=()=>({grid:cells.map(col=>col.map(t=>t.id)),gold:cells.map(col=>col.map(t=>t.gold))});
+  for(let cascade=0;cascade<12;cascade++){
+    const wins=new Set<string>();let amount=0;
+    for(let symbol=0;symbol<scatter;symbol++){
+      let ways=1,columns=0;const found:string[]=[];
+      for(let column=0;column<5;column++){
+        const matches:number[]=[];cells[column].forEach((tile,row)=>{if(tile.id===symbol||tile.id===wild)matches.push(row);});
+        if(!matches.length)break;columns++;ways*=matches.length;matches.forEach(row=>found.push(`${column}:${row}`));
+      }
+      if(columns>=3)amount+=pays[symbol][Math.min(columns-3,2)]*ways*.347*stake*multipliers[Math.min(step,3)];
+      if(columns>=3)found.forEach(cell=>wins.add(cell));
+    }
+    if(amount<=0){boards.push({...snapshot(),payout:0,winCells:[]});break;}
+    amount=Math.min(Math.round(amount*100)/100,Math.round(stake*5000*100)/100-payout);
+    if(amount<=0)break;
+    payout=Math.round((payout+amount)*100)/100;
+    boards.push({...snapshot(),payout:amount,winCells:[...wins].map(cell=>cell.split(':').map(Number))});
+    cells=cells.map((col,column)=>{
+      const kept: {id:number;gold:boolean}[]=[];
+      col.forEach((tile,row)=>{if(!wins.has(`${column}:${row}`))kept.push(tile);else if(tile.gold)kept.push({id:wild,gold:false});});
+      const fill:{id:number;gold:boolean}[]=[];while(fill.length+kept.length<5){const below=fill.length?fill[fill.length-1].id:(kept[0]?.id??null);fill.push(newTile(column,below));}
+      return [...fill,...kept];
+    });
+    step=Math.min(3,step+1);
+    if(payout>=stake*5000)break;
+  }
+  const scatterCount=cells.flat().filter(tile=>tile.id===scatter).length;
+  const freeAward=payout<stake*5000&&scatterCount>=3?10+(scatterCount-3)*2:0;
+  return {grid:boards[0]?.grid||snapshot().grid,boards,payout,freeAward};
+}
 function bingoStats(numbers: number[]) {
   const big = numbers.filter(n => n >= 41).length, small = numbers.length-big, odd = numbers.filter(n=>n%2).length, even=numbers.length-odd;
   return { bigSmall: big>=13?'å¤§':small>=13?'å°':'å’Œ', oddEven: odd>=13?'å•':even>=13?'åŒ':'å’Œ', superNum: numbers[19] };
@@ -364,6 +404,19 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:outcome.payout,p_free_award:outcome.freeAward,p_is_free:isFree,p_start_step:startStep,p_next_step:outcome.nextStep,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('slot spin state changed')||message.includes('free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
       return reply(200,{...played,grid:played.outcome?.grid||outcome.grid,boards:played.outcome?.boards||outcome.boards,freeAward:played.outcome?.freeAward||0,freeSpin:isFree,multiplierStart:startStep,spinStake:effectiveStake});
+    }
+    if (action === 'mahjong_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![0.2,0.5,1,2,5,10,20,50,100].includes(stake))return reply(400,{error:'麻将老虎机下注金额或请求编号无效'});
+      const {data:slotState,error:stateError}=await db.from('member_mahjong_slot_state').select('free_spins,free_bet').eq('username',member).maybeSingle();
+      if(stateError)throw stateError;
+      const isFree=Number(slotState?.free_spins||0)>0,effectiveStake=isFree?Number(slotState?.free_bet||0):stake;
+      if(!Number.isFinite(effectiveStake)||effectiveStake<=0)return reply(409,{error:'免费旋转状态异常，请刷新后重试'});
+      const outcome={...mahjongSlotOutcome(effectiveStake,isFree),freeSpin:isFree,spinStake:effectiveStake};
+      const {data:played,error:playError}=await db.rpc('member_play_mahjong_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:outcome.payout,p_free_award:outcome.freeAward,p_is_free:isFree,p_outcome:outcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('mahjong slot state changed')||message.includes('mahjong free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
+      const result=played.outcome||outcome;
+      return reply(200,{...played,grid:result.grid||outcome.grid,boards:result.boards||outcome.boards,payout:Number(played.payout??outcome.payout),freeAward:Number(result.freeAward??outcome.freeAward),freeSpin:Boolean(result.freeSpin??isFree),spinStake:Number(result.spinStake??effectiveStake)});
     }
     if (action === 'balance') {
       const { data, error } = await db.from('member_accounts').select('balance,profile').eq('username', member).single();
