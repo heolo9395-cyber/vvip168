@@ -1,5 +1,5 @@
 const CACHE_NAME = 'vvip168-shell-v1';
-const APP_SHELL = ['./', './index.html', './slot-lobby.html', './Q\u7248\u8d22\u795e\u5230.html', './sugar-rush-7x7.htm', './site.webmanifest', './pwa-icon.svg'];
+const APP_SHELL = ['./', './index.html', './slot-lobby.html', './Q\u7248\u8d22\u795e\u5230.html', './pharaoh-vault-cover.webp', './sugar-rush-7x7.htm', './site.webmanifest', './pwa-icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
