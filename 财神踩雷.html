@@ -26,7 +26,17 @@ main>span.he{z-index:1;font:900 7cqw 'Kaiti SC',STKaiti,serif;color:#ffe45c;-web
 @keyframes he{15%{opacity:1;transform:scale(1.3)}70%{opacity:1}100%{opacity:0;transform:translateY(-7cqw)}}
 @media(prefers-reduced-motion:reduce){main>button.god,main>button.god.laugh{animation:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script><style>
+#gameExitOpen{position:fixed;z-index:9998;top:max(10px,env(safe-area-inset-top,10px));left:max(10px,env(safe-area-inset-left,10px));padding:9px 14px;border:1px solid rgba(255,226,160,.75);border-radius:999px;background:rgba(28,18,12,.88);color:#fff0c2;font:800 14px/1.2 "Microsoft YaHei",sans-serif;box-shadow:0 4px 16px #0008;backdrop-filter:blur(8px);cursor:pointer}
+#gameExitOpen:active,#gameExitDialog button:active{transform:scale(.97)}
+#gameExitDialog{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:rgba(8,10,18,.72);backdrop-filter:blur(5px);font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+#gameExitDialog[aria-hidden="false"]{display:grid}
+#gameExitDialog .exit-box{width:min(360px,100%);padding:24px 22px 20px;border:1px solid rgba(255,220,130,.72);border-radius:20px;background:linear-gradient(145deg,#382319,#181421);color:#fff1c8;text-align:center;box-shadow:0 18px 60px #0009}
+#gameExitDialog h2{margin:0 0 9px;font-size:21px}#gameExitDialog p{margin:0 0 20px;color:#e5d5b9;font-size:14px;line-height:1.6}
+#gameExitDialog .exit-actions{display:flex;gap:10px;justify-content:center}
+#gameExitDialog button{min-width:122px;padding:11px 14px;border:1px solid rgba(255,225,150,.52);border-radius:12px;background:#312e36;color:#fff4dc;font:800 14px "Microsoft YaHei",sans-serif;cursor:pointer}
+#gameExitDialog #exitGameConfirm{border-color:#ffd778;background:linear-gradient(145deg,#efbd4b,#b86d20);color:#351b09}
+</style></head>
 <body><div id="fit"><main id="m"><div id="pop"></div><div id="win"><canvas id="title" width="640" height="250"></canvas><canvas id="amt" width="720" height="210"></canvas></div></main></div>
 <script type="module">
 const $=i=>document.getElementById(i),m=$('m'),wait=t=>new Promise(r=>setTimeout(r,t));
@@ -249,4 +259,23 @@ function laugh(force){
 // 闲置时偶尔笑一下（需先点过页面，浏览器才允许出声）
 let touched=false;addEventListener('pointerdown',()=>touched=true,{once:true});
 setInterval(()=>{if(touched&&!playing&&!busy&&!document.hidden&&performance.now()-lastLaugh>15000)laugh()},3000);
+</script><button id="gameExitOpen" type="button">退出游戏</button>
+<div id="gameExitDialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="gameExitTitle">
+  <section class="exit-box"><h2 id="gameExitTitle">退出游戏？</h2><p>本局游戏会结束，确定返回游戏大厅吗？</p>
+    <div class="exit-actions"><button id="exitGameStay" type="button">继续游戏</button><button id="exitGameConfirm" type="button">返回游戏大厅</button></div>
+  </section>
+</div>
+<script>
+(()=>{
+ const dialog=document.getElementById('gameExitDialog');
+ const show=()=>{dialog.setAttribute('aria-hidden','false');document.getElementById('exitGameStay').focus()};
+ const hide=()=>{dialog.setAttribute('aria-hidden','true');document.getElementById('gameExitOpen').focus()};
+ document.getElementById('gameExitOpen').addEventListener('click',show);
+ document.getElementById('exitGameStay').addEventListener('click',hide);
+ document.getElementById('exitGameConfirm').addEventListener('click',()=>{location.href='./slot-lobby.html'});
+ dialog.addEventListener('click',e=>{if(e.target===dialog)hide()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.getAttribute('aria-hidden')==='false')hide()});
+ history.pushState({gameExitGuard:true},'',location.href);
+ addEventListener('popstate',()=>{show();history.pushState({gameExitGuard:true},'',location.href)});
+})();
 </script></body></html>
