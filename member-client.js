@@ -36,7 +36,7 @@
   }
   function displayBalance(value) {
     confirmedBalance = Number(value || 0);
-    const text = `${confirmedBalance.toFixed(2)} USDT`;
+    const text = `${confirmedBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
     for (const id of ['hdrBalance', 'pfBalance', 'balance', 'topBalance']) {
       const node = document.getElementById(id);
       const rendered = id === 'hdrBalance' || id === 'pfBalance' ? text : `余额 ${text}`;
