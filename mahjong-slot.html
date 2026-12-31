@@ -159,16 +159,16 @@ function hud(step=0,freeMode=free>0){
  $('mult').innerHTML=mults(freeMode).map((m,k)=>`<span class="${k===Math.min(step,3)?'on':''}">\u00d7${m}</span>`).join('');
  ['spin','minus','plus'].forEach(id=>$(id).disabled=busy||(id!=='spin'&&free>0));$('auto').classList.toggle('on',auto);
 }
-function setServerBoard(board){
+function setServerBoard(board,animate=true){
  if(!Array.isArray(board?.grid))throw new Error('\u670d\u52a1\u7aef\u672a\u8fd4\u56de\u6709\u6548\u724c\u9762');
  grid.flat().forEach(drop);
- grid=board.grid.map((col,c)=>col.map((id,row)=>{const t=make(Number(id),Boolean(board.gold?.[c]?.[row]));t.m.position.set(X(c),Y(row)+7+c*1.5,0);t.v=-.1;return t}));
+ grid=board.grid.map((col,c)=>col.map((id,row)=>{const t=make(Number(id),Boolean(board.gold?.[c]?.[row]));t.m.position.set(X(c),Y(row)+(animate?7+c*1.5:0),0);t.v=animate?-.1:0;return t}));
 }
 async function cascade(boards,isFree,totalBefore){
  if(!Array.isArray(boards)||!boards.length)throw new Error('\u670d\u52a1\u7aef\u6ca1\u6709\u786e\u8ba4\u724c\u9762');
  let total=0,step=0;
- for(const board of boards){
-  setServerBoard(board);const cells=Array.isArray(board.winCells)?board.winCells:[],amount=Number(board.payout||0);
+ for(const [boardIndex,board] of boards.entries()){
+  setServerBoard(board,boardIndex>0);const cells=Array.isArray(board.winCells)?board.winCells:[],amount=Number(board.payout||0);
   if(!amount||!cells.length){await wait(300);break}
   const multiple=mults(isFree)[Math.min(step,3)];total=Number((total+amount).toFixed(2));
   const hit=cells.map(([c,row])=>grid[c]?.[row]).filter(Boolean);hit.forEach(tile=>{tile.face.color.setScalar(1.8);tile.m.position.z=.35});
@@ -260,7 +260,7 @@ async function play(){
   const request=memberRequest("mahjong_slot_spin",{stake:bet,requestId:pendingSpinId}).then(data=>({data}),error=>({error}));
   await deal(false);const response=await request;if(response.error)throw response.error;const data=response.data;
   const playedFree=Boolean(data.freeSpin),spinBet=Number(data.spinStake);const serverBetIndex=BETS.indexOf(spinBet);if(serverBetIndex>=0)bi=serverBetIndex;
-  bal=Number(data.balance);free=Number(data.freeSpins||0);
+  bal=Number(data.balance);free=Number(data.freeSpins||0);hud();
   const payout=Number(data.payout||0),before=freeTotal;
   await cascade(data.boards,playedFree,before);
   if(playedFree)freeTotal=Number((freeTotal+payout).toFixed(2));else freeTotal=payout;
