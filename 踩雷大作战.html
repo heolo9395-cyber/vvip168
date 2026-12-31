@@ -128,7 +128,7 @@ btn(378,1210,46,34,'玩法',()=>pop('选下注和地雷数，点“开始游戏�
 btn(432,1210,46,34,'记录',()=>pop(hist.length?hist.join('\n'):'还没有记录'));
 function setBet(v){bet=Math.max(10,Math.min(Math.floor(v),Math.floor(bal),10000));ui()}
 function ui(){
- T.bal.textContent=fmt(bal);T.today.textContent=(today>=0?'+':'')+fmt(today);T.mine.textContent=`地雷: ${mines} / 25`;T.safe.textContent=`安全: ${safe} / ${25-mines}`;
+ T.bal.textContent=fmt(bal);T.today.textContent=fmt(today);T.mine.textContent=`地雷: ${mines} / 25`;T.safe.textContent=`安全: ${safe} / ${25-mines}`;
  T.now.textContent=`当前倍数: x${mult(safe).toFixed(2)}`;T.next.textContent=safe<25-mines?`下格倍数: x${mult(safe+1).toFixed(2)}`:'全部找到';
  T.bet.textContent=fmt(bet);T.n.textContent=mines;T.take.textContent=`可拿 ${fmt(playing&&safe?Math.floor(bet*mult(safe)*100)/100:0)} 币`;
  const from=Math.max(1,Math.min(safe-2,25-mines-6));ribbon.forEach((s,i)=>{const k=from+i;s.textContent=k<=25-mines?'x'+(mult(k)<100?mult(k).toFixed(1):Math.round(mult(k))):'';s.style.fontSize=k===safe?'3.8cqw':'2.7cqw'});
@@ -139,22 +139,21 @@ async function start(){
  if(playing||busy)return;if(!Number.isFinite(bal)||bal<10){pop('会员余额不足，无法下注');return}bet=Math.min(bet,Math.floor(bal),10000);busy=true;ui();const requestId=roundId||crypto.randomUUID();roundId=requestId;
  try{await memberApi('mines_wager',{requestId,amount:bet,mines})}catch(e){busy=false;pop(e.message);ui();return}
  roundId=requestId;cells.forEach(c=>{if(c.obj){scene.remove(c.obj);c.obj=null}c.t=0;c.dim=false;c.cover.visible=true;c.cover.rotation.y=0});
- bombs=new Set();while(bombs.size<mines)bombs.add(Math.random()*25|0);opened=new Set();safe=0;playing=true;busy=false;today-=bet;sfx.tap();ui();
+ bombs=new Set();while(bombs.size<mines)bombs.add(Math.random()*25|0);opened=new Set();safe=0;playing=true;busy=false;today=0;sfx.tap();ui();
 }
 function show(i,dim){const c=cells[i];if(c.obj)return;const bad=bombs.has(i),o=new THREE.Group();
  const item=bad?bomb():gem();if(bad)o.add(mesh(plane,new THREE.MeshBasicMaterial({map:insets[1],transparent:true}),0,0,-.45));
  o.add(item);o.userData.spark=item.userData.spark;o.position.set(...W(c.x,c.y),.6);o.scale.setScalar(0);scene.add(o);c.obj=o;c.dim=dim;c.t=0}
 async function pick(i){
  if(!playing||busy||opened.has(i))return;opened.add(i);show(i);const c=cells[i],[x,y]=W(c.x,c.y);
- if(bombs.has(i)){playing=false;busy=true;sfx.boom();shake=.35;spray(30,shardG,shardM,x,y,6,8);spray(10,gemS,glint,x,y,5,6);ui();
-  hist=[`踩雷 −${fmt(bet)}`,...hist].slice(0,8);await wait(600);cells.forEach((_,k)=>show(k,k!==i));await wait(500);busy=false;roundId="";return ui()}
+ if(bombs.has(i)){playing=false;busy=true;sfx.boom();shake=.35;spray(30,shardG,shardM,x,y,6,8);spray(10,gemS,glint,x,y,5,6);ui();await wait(600);cells.forEach((_,k)=>show(k,k!==i));await wait(500);busy=false;roundId="";return ui()}
  safe++;sfx.gem(safe);
  const tip=el('span',c.x-70,c.y-50,140,56,6);tip.className='tip';tip.textContent='x'+mult(safe).toFixed(2);tip.onanimationend=()=>tip.remove();spray(7,gemS,gemM,x,y,3,3);ui();if(safe===25-mines)cash();
 }
 async function cash(){
  if(!playing||!safe||busy)return;const x=mult(safe),won=Math.floor(bet*x*100)/100;busy=true;ui();
  try{await memberApi('mines_cashout',{requestId:roundId,amount:won,mines,safe})}catch(e){busy=false;pop(e.message);ui();return}
- playing=false;roundId="";hist=['收钱 x'+x.toFixed(2)+' +'+fmt(won),...hist].slice(0,8);today+=won;sfx.cash();ui();cells.forEach((_,k)=>show(k,!opened.has(k)));
+ playing=false;roundId="";hist=['收钱 x'+x.toFixed(2)+' +'+fmt(won),...hist].slice(0,8);today=won;sfx.cash();ui();cells.forEach((_,k)=>show(k,!opened.has(k)));
  if(x>=2)await celebrate(x,won);else{spray(24,coinG,coinM,0,-4,9,5);await wait(700)}busy=false;ui();
 }
 async function celebrate(x,won){
