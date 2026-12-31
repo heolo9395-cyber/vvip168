@@ -54,6 +54,7 @@
   </style>
   <style>.balance{display:inline-block;margin-left:9px;padding:8px 12px;border:1px solid rgba(74,222,128,.35);border-radius:999px;background:rgba(6,35,28,.7);color:#86efac;font:800 12px ui-monospace,monospace}</style>
   <style>
+    .art.caishen { display:grid;place-items:center;background:radial-gradient(circle at 50% 36%,#ffdf73,#a91613 72%,#410d08);font-size:72px; }
     .card { display: block; }
     .card .art.sugar { display: grid; width: 100%; height: auto; aspect-ratio: 16 / 9; background-size: cover; }
     .art.sugar { aspect-ratio: 1 / 1; background-size: cover; background-repeat: no-repeat; background-color: #b8e7ff; }
@@ -73,25 +74,28 @@
     <section class="grid" aria-label="老虎机游戏列表">
       <article class="card"><div class="art bonanza" role="link" tabindex="0" aria-label="进入 Sugar Bonanza 1000" onclick="window.location.href='./sugar-bonanza-1000.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='./sugar-bonanza-1000.html'}"><span>SUGAR BONANZA</span></div><div class="body"><h3>Sugar Bonanza 1000</h3><p>6×5 集群消除 · 连续掉落 · 免费旋转</p></div></article>
       <article class="card"><div class="art sugar" role="link" tabindex="0" aria-label="进入糖果狂潮" onclick="window.location.href='./sugar-rush-7x7.htm'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='./sugar-rush-7x7.htm'}"><span>糖果狂潮</span></div><div class="body"><h3>糖果狂潮</h3><p>7×7 集群消除 · 连续掉落 · 免费旋转</p></div></article>
+      <article class="card"><div class="art caishen" role="link" tabindex="0" aria-label="进入Q版财神到老虎机" onclick="window.location.href='./Q版财神到.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='./Q版财神到.html'}">🧧</div><div class="body"><h3>Q版财神到</h3><p>5×5 财神主题 · 会员余额服务端结算</p></div></article>
     </section>
     <p class="note">更多老虎机游戏将陆续加入大厅。</p>
   </main>
   <script>
     (() => {
-      const stateKey = 'marksix_vip_split_v1';
-      const sessionKey = 'marksix_front_user';
-      const balanceEl = document.getElementById('slotBalance');
-      const fmt = value => `${Number(value || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT`;
-      function refresh(){
+      const sessionKey='marksix_front_user',tokenKey='marksix_member_token_v1';
+      const api='https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api';
+      const apiKey='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
+      const balanceEl=document.getElementById('slotBalance');
+      const fmt=value=>`${Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} USDT`;
+      async function refresh(){
+        const user=sessionStorage.getItem(sessionKey)||localStorage.getItem(sessionKey)||'';
+        const token=sessionStorage.getItem(tokenKey)||'';
+        if(!user||!token){balanceEl.textContent='请先登录会员';return}
         try{
-          const user = sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey) || '';
-          const payload = JSON.parse(localStorage.getItem(stateKey) || 'null');
-          const account = payload?.users?.[user];
-          balanceEl.textContent = account ? `${user} · ${fmt(account.balance)}` : '请先登录会员';
-        }catch{ balanceEl.textContent = '余额暂不可用'; }
+          const response=await fetch(api,{method:'POST',headers:{apikey:apiKey,Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action:'balance',username:user})});
+          const data=await response.json();if(!response.ok)throw new Error();
+          balanceEl.textContent=`${user} · ${fmt(data.balance)}`;
+        }catch{balanceEl.textContent='余额同步失败'}
       }
-      refresh();
-      window.addEventListener('storage', event => { if(event.key === stateKey || event.key === sessionKey) refresh(); });
+      refresh();setInterval(refresh,5000);window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);
     })();
   </script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
