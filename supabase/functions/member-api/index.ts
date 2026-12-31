@@ -354,7 +354,7 @@ Deno.serve(async (req) => {
     const member = session.username;
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || ![20,50,100,200,500].includes(stake)) return reply(400,{error:'老虎机下注金额或请求编号无效'});
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || ![0.2,0.5,1,2,5,10,20,50,100].includes(stake)) return reply(400,{error:'老虎机下注金额或请求编号无效'});
       const {data: slotState,error:stateError}=await db.from('member_slot_state').select('free_spins,free_bet,multiplier_step').eq('username',member).maybeSingle();
       if(stateError)throw stateError;
       const isFree=Number(slotState?.free_spins||0)>0, effectiveStake=isFree?Number(slotState?.free_bet||0):stake;
