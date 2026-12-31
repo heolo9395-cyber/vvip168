@@ -158,14 +158,29 @@ const API_URL='https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api'
 const API_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
 const TOKEN_KEY='marksix_member_token_v1',USER_KEY='marksix_front_user';
 const BETS=[0.2,0.5,1,2,5,10,20,50,100],MS=Array.from({length:11},(_,i)=>2**i);
-let bal=0,bi=1,free=0,inFree=false,step=0,total=0,busy=false,auto=false,turbo=false,force=null,hot=[],rain=0,shake=0,roll=null,falling=false,spinPay=0,serverPayout=0,serverFreeAward=0,serverBoards=[],boardIndex=0,jackpotShown=false,pendingSpinId='';
+let bal=0,bi=1,free=0,inFree=false,step=0,total=0,busy=false,awaitingSpin=false,auto=false,turbo=false,force=null,hot=[],rain=0,shake=0,roll=null,falling=false,spinPay=0,serverPayout=0,serverFreeAward=0,serverBoards=[],boardIndex=0,jackpotShown=false,pendingSpinId='';
 const msg=t=>$('msg').textContent=t;function clearHot(){for(const m of hot){m.position.z=0;m.rotation.y=0;m.scale.setScalar(1);m.material.color.setScalar(1)}hot=[]}
 const authUser=()=>sessionStorage.getItem(USER_KEY)||localStorage.getItem(USER_KEY)||'';
 const authToken=()=>sessionStorage.getItem(TOKEN_KEY)||'';
 function ui(){const bet=BETS[bi];$('bal').textContent=Number(bal||0).toFixed(2);$('bet').textContent=Number(bet).toFixed(2);$('got').textContent=Number(total||0).toFixed(2);const from=Math.max(0,Math.min(step-3,6));$('mults').innerHTML=MS.slice(from,from+5).map((m,i)=>`<span class="${from+i===step?'on':''}" style="left:${[23.6,36,49,62,75.4][i]}%;top:${[11.3,10.4,10.1,10.4,11.3][i]}%">x${m}</span>`).join('');['spin','dec','inc'].forEach(k=>{if($(k))$(k).disabled=busy||free>0});$('auto').classList.toggle('on',auto);$('spin').classList.toggle('busy',busy)}
 async function memberRequest(action,values={}){const token=authToken();if(!token)throw new Error('请先登录会员');const response=await fetch(API_URL,{method:'POST',headers:{apikey:API_KEY,Authorization:`Bearer ${API_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:authUser(),...values})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||'会员服务暂不可用');return data}
 async function refreshBalance(){try{const result=await memberRequest('balance');bal=Number(result.balance||0);ui()}catch{msg(authToken()?'余额同步失败，请稍后重试':'请先登录会员')}}
-async function spin(){if(busy)return;if(!authToken()||!authUser()){msg('请先登录会员');setTimeout(()=>location.href='./index.html',900);return}const bet=BETS[bi];busy=true;step=0;serverPayout=0;serverFreeAward=0;serverBoards=[];boardIndex=0;jackpotShown=false;spinPay=0;hot=[];msg('正在向服务端确认旋转');ui();sfx.spin();try{if(!pendingSpinId){pendingSpinId=sessionStorage.getItem('caishen_slot_pending_spin')||crypto.randomUUID();sessionStorage.setItem('caishen_slot_pending_spin',pendingSpinId)}const data=await memberRequest('slot_spin',{stake:bet,requestId:pendingSpinId});pendingSpinId='';sessionStorage.removeItem('caishen_slot_pending_spin');bal=Number(data.balance);const serverBetIndex=BETS.indexOf(Number(data.spinStake));if(serverBetIndex>=0)bi=serverBetIndex;serverPayout=Number(data.payout||0);serverFreeAward=Number(data.freeAward||0);free=Number(data.freeSpins||0);inFree=free>0;total=0;spinPay=0;step=Number(data.multiplierStart||0);serverBoards=Array.isArray(data.boards)?data.boards:[];boardIndex=0;force=data.grid;const t=performance.now();reels.forEach((r,c)=>{r.spinning=true;r.stopAt=t+(turbo?160+c*40:450+c*145)});ui()}catch(error){busy=false;msg(error.message||'服务端未确认，旋转尚未完成');ui()}}
+async function spin(){
+ if(busy)return;
+ if(!authToken()||!authUser()){msg('请先登录会员');setTimeout(()=>location.href='./index.html',900);return}
+ const bet=BETS[bi];busy=true;awaitingSpin=true;step=0;serverPayout=0;serverFreeAward=0;serverBoards=[];boardIndex=0;jackpotShown=false;spinPay=0;clearHot();msg('祝你好运');ui();sfx.spin();
+ force=H.map((h,c)=>gen(c,h));const spinStart=performance.now();
+ reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=spinStart+(turbo?160+c*40:450+c*145)});
+ try{
+  if(!pendingSpinId){pendingSpinId=sessionStorage.getItem('caishen_slot_pending_spin')||crypto.randomUUID();sessionStorage.setItem('caishen_slot_pending_spin',pendingSpinId)}
+  const data=await memberRequest('slot_spin',{stake:bet,requestId:pendingSpinId});
+  pendingSpinId='';sessionStorage.removeItem('caishen_slot_pending_spin');bal=Number(data.balance);
+  const serverBetIndex=BETS.indexOf(Number(data.spinStake));if(serverBetIndex>=0)bi=serverBetIndex;
+  serverPayout=Number(data.payout||0);serverFreeAward=Number(data.freeAward||0);free=Number(data.freeSpins||0);inFree=free>0;total=0;spinPay=0;step=Number(data.multiplierStart||0);
+  serverBoards=Array.isArray(data.boards)?data.boards:[];boardIndex=0;force=data.grid;awaitingSpin=false;
+  const t=performance.now();reels.forEach((r,c)=>{r.spinning=true;r.land=0;r.stopAt=t+(turbo?100+c*35:160+c*90)});ui();
+ }catch(error){awaitingSpin=false;reels.forEach(r=>{r.spinning=false;r.land=0});busy=false;force=null;msg(error.message||'服务端未确认，本次未扣款');ui()}
+}
 function evaluate(){
  const board=serverBoards[boardIndex];
  if(!board){finish();return}
@@ -188,7 +203,7 @@ ren.setAnimationLoop(now=>{
  reels.forEach(r=>{
   if(r.spinning){
    r.cells.forEach(m=>{m.position.y-=dt*16;if(m.position.y<r.top-r.h*STEP){m.position.y+=(r.h+1)*STEP;set(m,rnd(r.c))}});
-   if(now>=r.stopAt){r.spinning=false;r.land=.0001;r.cells.sort((a,b)=>b.position.y-a.position.y);
+   if(now>=r.stopAt){if(awaitingSpin){r.stopAt=now+180;return}r.spinning=false;r.land=.0001;r.cells.sort((a,b)=>b.position.y-a.position.y);
     r.cells.forEach((m,y)=>{if(y<r.h)set(m,force[r.c][y])});sfx.stop()}
   }else if(r.land){
    r.land=Math.min(1,r.land+dt*3.5);const k=r.land-1,e=1+2.7*k*k*k+1.7*k*k;
