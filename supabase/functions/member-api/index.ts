@@ -170,6 +170,18 @@ function caishenSlotOutcome(stake: number, startStep: number, isFree: boolean) {
   if(freeAward>0&&!isFree)step=0;
   return {grid:boards[0]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,nextStep:step};
 }
+
+function wildFiveSlotOutcome(stake: number, startStep: number, isFree: boolean) {
+ const symbols=[{pay:[2,4,8,12],weight:20},{pay:[2,4,8,12],weight:19},{pay:[2,4,8,12],weight:18},{pay:[2,4,8,12],weight:17},{pay:[3,6,12,20],weight:15},{pay:[3,6,12,20],weight:14},{pay:[3,6,12,20],weight:13},{pay:[5,12,25,50],weight:3},{pay:[8,20,40,80],weight:1.5}];
+ const wild=9,scatter=10,weights=[...symbols.map(s=>s.weight),.65,.55],totalWeight=weights.reduce((a,b)=>a+b,0);const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+ const pick=(column:number)=>{let n=random()*totalWeight;while(column===0&&n>=weights.slice(0,9).reduce((a,b)=>a+b,0)&&n<weights.slice(0,10).reduce((a,b)=>a+b,0))n=random()*weights.slice(0,9).reduce((a,b)=>a+b,0);for(let i=0;i<weights.length;i++){n-=weights[i];if(n<0)return i;}return 0;};
+ const generate=(column:number,count:number)=>{const out:number[]=[];for(let i=0;i<count;i++)out.push(i>0&&out[i-1]!==scatter&&random()<.30?out[i-1]:pick(column));return out;};
+ let grid=Array.from({length:5},(_,c)=>generate(c,5));const boards:Array<{grid:number[][];payout:number;winCells:number[][]}>=[];let payout=0,step=Math.max(0,Math.min(10,Math.trunc(startStep)));
+ for(let cascade=0;cascade<12;cascade++){const wins=new Set<string>();let amount=0;for(let symbol=0;symbol<symbols.length;symbol++){let ways=1,columns=0;const found:string[]=[];for(let c=0;c<5;c++){const matches:number[]=[];grid[c].forEach((id,row)=>{if(id===symbol||id===wild)matches.push(row);});if(!matches.length)break;columns++;ways*=matches.length;matches.forEach(row=>found.push(`${c}:${row}`));}if(columns>=3){amount+=symbols[symbol].pay[Math.min(columns-3,3)]*ways*stake*.1577/20;found.forEach(cell=>wins.add(cell));}}
+  if(amount<=0){boards.push({grid:grid.map(col=>[...col]),payout:0,winCells:[]});break;}amount=Math.min(Math.round(amount*Math.pow(2,step)*100)/100,5000*stake-payout);if(amount<=0)break;payout+=amount;boards.push({grid:grid.map(col=>[...col]),payout:amount,winCells:[...wins].map(cell=>cell.split(':').map(Number))});grid=grid.map((col,c)=>{const keep=col.filter((_,row)=>!wins.has(`${c}:${row}`));return [...generate(c,col.length-keep.length),...keep];});step=Math.min(10,step+1);if(payout>=5000*stake)break;}
+ const scatters=grid.flat().filter(id=>id===scatter).length;let freeAward=payout<5000*stake&&scatters>=3?10+(scatters-3)*2:0;if(freeAward>0&&!isFree)step=0;return {grid:boards[0]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,nextStep:step};
+}
+
 function mahjongSlotOutcome(stake: number, isFree: boolean) {
   const scatter=9,wild=10,weights=[9,10,11,12,13,14,15,15,15,2.2];
   const pays=[[.3,.8,2],[.25,.6,1.5],[.2,.5,1.2],[.15,.4,1],[.1,.3,.8],[.1,.25,.6],[.08,.2,.5],[.08,.2,.5],[.08,.2,.5]];
@@ -409,8 +421,9 @@ Deno.serve(async (req) => {
       if(stateError)throw stateError;
       const isFree=Number(slotState?.free_spins||0)>0, effectiveStake=isFree?Number(slotState?.free_bet||0):stake;
       if(!Number.isFinite(effectiveStake)||effectiveStake<=0)return reply(409,{error:'免费旋转状态异常，请刷新后重试'});
-      const outcome=caishenSlotOutcome(effectiveStake,isFree?Number(slotState?.multiplier_step||0):0,isFree);
-      const startStep=isFree?Number(slotState?.multiplier_step||0):0;
+      const gameName=text(body.game,32),startStep=isFree?Number(slotState?.multiplier_step||0):0;
+      if(gameName&&gameName!=='wild_five')return reply(400,{error:'invalid slot game'});
+      const outcome=gameName==='wild_five'?wildFiveSlotOutcome(effectiveStake,startStep,isFree):caishenSlotOutcome(effectiveStake,startStep,isFree);
       const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:outcome.payout,p_free_award:outcome.freeAward,p_is_free:isFree,p_start_step:startStep,p_next_step:outcome.nextStep,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('slot spin state changed')||message.includes('free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
       return reply(200,{...played,grid:played.outcome?.grid||outcome.grid,boards:played.outcome?.boards||outcome.boards,freeAward:played.outcome?.freeAward||0,freeSpin:isFree,multiplierStart:startStep,spinStake:effectiveStake});
