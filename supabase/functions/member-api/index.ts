@@ -644,6 +644,23 @@ Deno.serve(async (req) => {
       const confirmed=played.outcome||savedOutcome;
       return reply(200,{ok:true,...played,balance:Number(played.balance||0),spins:confirmed.spins||outcome.spins,totalWin:Number(confirmed.payout||outcome.payout),payout:Number(confirmed.payout||outcome.payout),freeLeft:Number(played.freeSpins||0),capped:Number(confirmed.payout||0)>=effectiveStake*5000});
     }
+    if (action === 'thunder_slot_state') {
+      const [{data:account,error:accountError},{data:slot,error:slotError}]=await Promise.all([db.from('member_accounts').select('balance').eq('username',member).single(),db.from('member_slot_state').select('free_spins,free_bet').eq('username',member).maybeSingle()]);
+      if(accountError)throw accountError;if(slotError)throw slotError;
+      return reply(200,{ok:true,balance:Number(account.balance||0),freeSpins:Number(slot?.free_spins||0),freeBet:Number(slot?.free_bet||0)});
+    }
+    if (action === 'thunder_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![2,5,10,20,50,100].includes(stake))return reply(400,{error:'invalid thunder slot wager'});
+      const {data:slot,error:slotError}=await db.from('member_slot_state').select('free_spins,free_bet,multiplier_step').eq('username',member).maybeSingle();if(slotError)throw slotError;
+      const isFree=Number(slot?.free_spins||0)>0,effectiveStake=isFree?Number(slot?.free_bet||0):stake,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+      const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,13,8,5,3,2,1.2,.7,.09,.01];let roll=random()*weights.reduce((sum,n)=>sum+n,0),index=0;while(index<weights.length-1&&roll>=weights[index])roll-=weights[index++];
+      const payout=Number((effectiveStake*multipliers[index]).toFixed(2)),freeAward=!isFree&&random()<.012?10:0,startStep=isFree?Number(slot?.multiplier_step||0):0;
+      const outcome={game:'thunder_slot',multiplier:multipliers[index],freeSpin:isFree,freeAward,payout,stake};
+      const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_start_step:startStep,p_next_step:startStep,p_outcome:outcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('slot spin state changed')||message.includes('free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
+      return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0)});
+    }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) || ![0.2,0.5,1,2,5,10,20,50,100].includes(stake)) return reply(400,{error:'老虎机下注金额或请求编号无效'});
