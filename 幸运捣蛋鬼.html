@@ -126,7 +126,9 @@ async function play(d,free){
   for(const[i,j]of d.converted){set(i,j,{id:'W',x:0});cells[i][j].userData.t0=performance.now()}
   await sleep(700)}
  const xm=d.multiplier||1,wins=d.lines.map(l=>({line:LINES[l.line],k:l.line,len:l.count,best:l.win}));
- wins.forEach(w=>{for(let i=0;i<w.len;i++)winFx(i,+w.line[i],'')});showLines(wins,xm);
+ wins.forEach(w=>{for(let i=0;i<w.len;i++)winFx(i,+w.line[i],'')});
+ for(const l of d.lines||[])for(const [i,j]of(l.winCells||[])){cells[i][j].userData.win=true;winFx(i,j,'')}
+ showLines(wins,xm);
  if(d.win){say(`赢得 ${f(d.win)}${xm>1?'（x'+xm+'）':''}`);beep(880,.25);await sleep(Math.min(4000,800*(wins.length+1)))}
  last+=d.win;bal+=d.win;ui();
  if(free&&xm>1&&d.win){const mults=grid.flat().filter(c=>c.x).map(c=>`<span class="chip">x${Number(c.x)}</span>`).join('+');

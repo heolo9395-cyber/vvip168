@@ -189,22 +189,46 @@ function luckyImpSlotOutcome(stake: number, isFree: boolean) {
  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
  const pick=()=>{let n=random()*weights.reduce((a,b)=>a+b,0);for(let i=0;i<weights.length;i++){n-=weights[i];if(n<0)return ids[i]}return ids[0]};
  const generate=()=>Array.from({length:5},()=>Array.from({length:5},()=>{const id=pick();const x=id==='Z'?1+Math.floor(random()*4):0;return {id,x}}));
+ const paylines=('00000 11111 22222 33333 44444 01210 43234 12321 32123 02420 42024 01234 43210 00100 44344 11011 33433 10001 34443 21012 23432 13131 31313 20202 24242').split(' ');
+ const pays:Record<string,number[]>={a:[0,0,.2,.5,1],b:[0,0,.2,.5,1],c:[0,0,.25,.6,1.2],d:[0,0,.25,.6,1.2],e:[0,0,.3,.8,1.5],f:[0,0,.4,1,2],g:[0,0,.5,1.2,2.5],h:[0,0,.8,2,4],i:[0,0,1.5,4,8],j:[0,0,2.5,6,12]};
  const makeSpin=(free:boolean)=>{
-  const board=generate();
-  const treasure=board.flat().filter(cell=>cell.id==='S').length;
-  const freeAward=!free?(treasure>=5?20:treasure===4?15:treasure===3?10:0):(treasure>=5?25:treasure===4?15:treasure>=3?10:0);
-  const baseWin=random()<.16?Math.round((stake*(2+random()*18))*100)/100:0;
-  const wildMultiplier=board.flat().reduce((sum,cell)=>sum+(cell.id==='Z'?Number(cell.x||0):0),0);
-  const win=Math.min(Math.round((baseWin*(1+wildMultiplier*.25))*100)/100,stake*5000);
-  return {grid:board,lines:[],converted:[],win,multiplier:1+wildMultiplier*.25,freeLeft:freeAward,freeAwarded:freeAward};
+ const board=generate();
+ const treasure=board.flat().filter(cell=>cell.id==='S').length;
+ const freeAward=!free?(treasure>=5?20:treasure===4?15:treasure===3?10:0):(treasure>=5?25:treasure===4?15:treasure>=3?10:0);
+ const lines:Array<{line:number;count:number;win:number;winCells:number[][]}>=[];
+ let lineWin=0;
+ for(let lineIndex=0;lineIndex<paylines.length;lineIndex++){
+  const rows=paylines[lineIndex].split('').map(Number);
+  let symbol='';
+  const ordered:number[][]=[];
+  for(let col=0;col<5;col++){
+   const cell=board[col][rows[col]],id=String(cell.id);
+   if(id==='S'||id==='Z')continue;
+   if(!symbol&&id==='W')continue;
+   if(!symbol)symbol=id;
+   if(id===symbol||id==='W'||id==='Z')ordered.push([col,rows[col]]);
+   else break;
+  }
+  if(!symbol){
+   for(let col=0;col<5;col++){const id=String(board[col][rows[col]].id);if(id==='W'){ordered.push([col,rows[col]]);symbol='W'}else break}
+  }
+  const count=ordered.length;
+  if(count>=3){
+   const resolved=symbol==='W'?'a':symbol;
+   const amount=Math.round(stake*(pays[resolved]?.[count]||0)*100)/100;
+   if(amount>0){lines.push({line:lineIndex,count,win:amount,winCells:ordered});lineWin+=amount;}
+  }
+ }
+ const wildMultiplier=board.flat().reduce((sum,cell)=>sum+(cell.id==='Z'?Number(cell.x||0):0),0);
+ const win=Math.min(Math.round((lineWin*(free&&wildMultiplier?1+wildMultiplier*.25:1))*100)/100,stake*5000);
+ return {grid:board,lines,converted:[],win,multiplier:free&&wildMultiplier>0?1+wildMultiplier*.25:1,freeLeft:freeAward,freeAwarded:freeAward};
  };
  const first=makeSpin(isFree);
  const freeAward=first.freeAwarded;
  const freeCount=Math.min(25,freeAward);
  const frees=Array.from({length:freeCount},()=>makeSpin(true));
  const totalWin=Math.min(Math.round((first.win+frees.reduce((sum,spin)=>sum+spin.win,0))*100)/100,stake*5000);
- const spins=[first,...frees];
- return {spins,freeAward,freeLeft:freeAward,payout:totalWin,totalWin,grid:first.grid,lines:[],converted:[]};
+ return {spins:[first,...frees],freeAward,freeLeft:freeAward,payout:totalWin,totalWin,grid:first.grid,lines:first.lines,converted:[]};
 }
 
 function sandTempleSlotRound(stake: number, isFree: boolean, startingOrbTotal: number) {
