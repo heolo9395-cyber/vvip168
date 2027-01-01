@@ -75,7 +75,38 @@ const quickBtn=add('button','',497,1200,114,42,()=>{
   if(auto||busy)return; if(!playing){start().then(ok=>{if(ok)randomPick()});return} randomPick()},'立即下注');
 
 const memberGame='tomboom';
-const memberApi=async(action,payload={})=>{const token=sessionStorage.getItem('marksix_member_token_v1')||'';if(!token)throw new Error('请先登录会员');const r=await fetch('https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api',{method:'POST',headers:{apikey:'sb_publishable_YcJn-7PVCU7qr0nX5hEIxg_5aFLVm43',Authorization:'Bearer sb_publishable_YcJn-7PVCU7qr0nX5hEIxg_5aFLVm43','Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,game:memberGame,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'会员余额服务暂不可用');balance=Number(d.balance);balanceSynced=true;ui();say(balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT');return d};
+const memberApi=async(action,payload={},notify=true)=>{
+  const username=sessionStorage.getItem('marksix_front_user')||localStorage.getItem('marksix_front_user')||'';
+  const token=sessionStorage.getItem('marksix_member_token_v1')||localStorage.getItem('marksix_member_token_v1')||'';
+  if(!username||!token)throw new Error('请先登录会员');
+  const r=await fetch('https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api',{
+    method:'POST',
+    headers:{
+      apikey:'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43',
+      Authorization:'Bearer sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43',
+      'Content-Type':'application/json',
+      'x-member-token':token
+    },
+    body:JSON.stringify({action,username,game:memberGame,...payload})
+  });
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok)throw new Error(d.error||'会员余额服务暂不可用');
+  balance=Number(d.balance||0);
+  balanceSynced=true;
+  ui();
+  if(notify)say(username+' · '+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT');
+  return d;
+};
+function refreshMemberBalance(){
+  if(busy||playing)return;
+  memberApi('balance',{},false).catch(error=>say(error.message));
+}
+addEventListener('storage',event=>{
+  if(['marksix_front_user','marksix_member_token_v1'].includes(event.key))refreshMemberBalance();
+});
+addEventListener('focus',refreshMemberBalance);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMemberBalance()});
+setInterval(refreshMemberBalance,10000);
 function say(t){hud.textContent=t}
 const mult=k=>{let m=EDGE;for(let i=0;i<k;i++)m*=(N-i)/(N-mines-i);return k?m:1};
 function ui(){
@@ -313,5 +344,5 @@ function toggleMusic(){
 // 第一次点击任意位置时开始
 function first(e){if(e.target===musicBtn)return;removeEventListener('click',first,true);startMusic()}
 addEventListener('click',first,true);
-resize();ui();say('会员余额同步中…');memberApi('balance').catch(error=>say(error.message));
+resize();ui();say('会员余额同步中…');memberApi('balance',{},false).catch(error=>say(error.message));
 </script></body></html>
