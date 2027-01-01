@@ -192,13 +192,6 @@ function jingle(lv){if(music&&!mute)music.gain.value=.1;
 const unduck=()=>{if(music)music.gain.value=mute?0:.5};
 let freeTotal=0;
 async function syncUfoMember(){
- try{
-  const token=memberToken(),username=memberUser();if(!token||!username)return;
-  const r=await fetch(UFO_API,{method:'POST',headers:{apikey:UFO_KEY,Authorization:`Bearer ${UFO_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action:'ufo_slot_session',username,game:'ufo'})});
-  const d=await r.json();if(r.ok&&d.ok!==false){bal=Number(d.balance||0);hud()}
- }catch{}
-}
-async function syncUfoMember(){
  try{const s=await ufoApi('ufo_slot_session');bal=Number(s.balance||0);hud()}catch{say('会员余额同步失败，请重新登录')}
 }
 function open(h){$('body').innerHTML=h;$('dlg').showModal()}
