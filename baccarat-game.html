@@ -72,10 +72,13 @@
   .betting-panel{position:relative;z-index:6;flex:none;padding:10px 14px 12px;background:linear-gradient(180deg,#0a1712,#07100d);border-top:1px solid rgba(212,175,106,.35);box-shadow:0 -12px 36px rgba(0,0,0,.28)}
   .betting-head{display:flex;justify-content:space-between;align-items:center;margin:0 auto 8px;max-width:1180px;color:var(--gold);font:700 14px "Noto Serif SC",serif;letter-spacing:.16em}
   .betting-head small{font:11px system-ui,sans-serif;letter-spacing:0;color:rgba(244,236,216,.6)}
-  .bet-zone-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:1180px;margin:0 auto 9px}
+  .bet-zone-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;max-width:1180px;margin:0 auto 9px}
   .bet-zone{min-height:60px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:7px;border:1px solid rgba(212,175,106,.38);border-radius:11px;background:rgba(244,236,216,.045);color:var(--ivory);cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
-  .bet-zone[data-zone="player"],.bet-zone[data-zone="tie"],.bet-zone[data-zone="banker"]{grid-column:span 2}
-  .bet-zone[data-zone="pp"],.bet-zone[data-zone="bp"]{grid-column:span 3;min-height:48px}
+  .bet-zone[data-zone="player"]{grid-column:1/span 5;grid-row:1}
+  .bet-zone[data-zone="tie"]{grid-column:6/span 2;grid-row:1}
+  .bet-zone[data-zone="banker"]{grid-column:8/span 5;grid-row:1}
+  .bet-zone[data-zone="pp"]{grid-column:4/span 3;grid-row:2;min-height:48px}
+  .bet-zone[data-zone="bp"]{grid-column:7/span 3;grid-row:2;min-height:48px}
   .bet-zone:hover:not(:disabled){transform:translateY(-1px);border-color:var(--gold);background:rgba(212,175,106,.12)}
   .bet-zone:disabled{opacity:.5;cursor:not-allowed}
   .bet-zone[data-zone="player"]{border-color:rgba(58,123,213,.62)} .bet-zone[data-zone="banker"]{border-color:rgba(200,69,58,.62)} .bet-zone[data-zone="tie"]{border-color:rgba(212,175,106,.72)}
