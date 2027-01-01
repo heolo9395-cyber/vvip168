@@ -224,13 +224,11 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
       const fsCount=grid.flat().filter(cell=>cell.s===8).length;
       if(fsCount>=3&&!free)freeAward=Math.max(freeAward,10);
     }
-    return {grid:boards[boards.length-1]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,freeLeft:freeAward};
+    if(boards.length)boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:0,winCells:[]});
+    return {grid:grid.map(col=>col.map(cell=>({...cell}))),boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,freeLeft:freeAward};
   };
   const first=makeSpin(isFree);
-  const freeCount=isFree?0:first.freeAward;
-  const frees=Array.from({length:freeCount},()=>makeSpin(true));
-  const totalWin=Math.min(Math.round((first.payout+frees.reduce((sum,spin)=>sum+spin.payout,0))*100)/100,stake*5000);
-  return {spins:[first,...frees],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:totalWin,totalWin,grid:first.grid,boards:first.boards};
+  return {spins:[first],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:first.payout,totalWin:first.payout,grid:first.grid,boards:first.boards};
 }
 
 function luckyImpSlotOutcome(stake: number, isFree: boolean) {
