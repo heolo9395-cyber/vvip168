@@ -123,8 +123,15 @@ async function play(d,free){
  clearFx();const grid=d.grid,now=performance.now();
  grid.forEach((col,i)=>col.forEach((c,j)=>{set(i,j,c);cells[i][j].userData.t0=now+(turbo?20:110)*i+j*15}));
  beep(220);await sleep(turbo?180:240);
+ if(d.treasures?.length){
+  say(`夺宝 ${d.treasures.length} 个`);
+  for(const[i,j]of d.treasures){cells[i][j].userData.win=true;winFx(i,j,'S')}
+ }
  if(d.converted?.length){say('召唤百搭！相邻符号变为百搭');beep(660,.3);
-  for(const[i,j]of d.converted){set(i,j,{id:'W',x:0});cells[i][j].userData.t0=performance.now()}
+  for(const[i,j]of d.converted){
+   if(grid[i]?.[j]?.id==='S'||grid[i]?.[j]?.id==='Z')continue;
+   set(i,j,{id:'W',x:0});cells[i][j].userData.t0=performance.now()
+  }
   await sleep(700)}
  const xm=d.multiplier||1,wins=d.lines.map(l=>({line:LINES[l.line],k:l.line,len:l.count,best:l.win}));
  wins.forEach(w=>{for(let i=0;i<w.len;i++)winFx(i,+w.line[i],'')});

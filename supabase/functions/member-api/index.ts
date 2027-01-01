@@ -194,6 +194,7 @@ function luckyImpSlotOutcome(stake: number, isFree: boolean) {
  const makeSpin=(free:boolean)=>{
  const board=generate();
  const treasure=board.flat().filter(cell=>cell.id==='S').length;
+ const treasures=board.flatMap((column:any[],col:number)=>column.map((cell:any,row:number)=>cell.id==='S'?[col,row]:null).filter((value:any)=>value!==null));
  const freeAward=!free?(treasure>=5?20:treasure===4?15:treasure===3?10:0):(treasure>=5?25:treasure===4?15:treasure>=3?10:0);
  const lines:Array<{line:number;count:number;win:number;winCells:number[][]}>=[];
  let lineWin=0;
@@ -203,7 +204,8 @@ function luckyImpSlotOutcome(stake: number, isFree: boolean) {
   const ordered:number[][]=[];
   for(let col=0;col<5;col++){
    const cell=board[col][rows[col]],id=String(cell.id);
-   if(id==='S'||id==='Z')continue;
+    if(id==='S')break;
+    if(id==='Z')continue;
    if(!symbol&&id==='W')continue;
    if(!symbol)symbol=id;
    if(id===symbol||id==='W'||id==='Z')ordered.push([col,rows[col]]);
@@ -221,7 +223,7 @@ function luckyImpSlotOutcome(stake: number, isFree: boolean) {
  }
  const wildMultiplier=board.flat().reduce((sum,cell)=>sum+(cell.id==='Z'?Number(cell.x||0):0),0);
  const win=Math.min(Math.round((lineWin*(free&&wildMultiplier?1+wildMultiplier*.25:1))*100)/100,stake*5000);
- return {grid:board,lines,converted:[],win,multiplier:free&&wildMultiplier>0?1+wildMultiplier*.25:1,freeLeft:freeAward,freeAwarded:freeAward};
+ return {grid:board,lines,converted:[],treasures,win,multiplier:free&&wildMultiplier>0?1+wildMultiplier*.25:1,freeLeft:freeAward,freeAwarded:freeAward};
  };
  const first=makeSpin(isFree);
  const freeAward=first.freeAwarded;
