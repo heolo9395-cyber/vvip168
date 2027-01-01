@@ -4,27 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>骰宝 SIC BO</title>
-    <script>
-        window.__sicboEarlyMemberPromise = (() => {
-            const username = sessionStorage.getItem('marksix_front_user') || localStorage.getItem('marksix_front_user') || '';
-            const token = sessionStorage.getItem('marksix_member_token_v1') || '';
-            if (!username || !token) { const noSession=Promise.reject(Object.assign(new Error('请先登录会员'), { status: 401 }));noSession.catch(()=>{});return noSession; }
-            const key = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
-            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 3000);
-            const request = fetch('https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api', {
-                method: 'POST',
-                headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'x-member-token': token },
-                body: JSON.stringify({ action: 'balance', username, game: 'sicbo' }),
-                signal: controller.signal
-            }).then(async response => {
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok || data.ok === false) throw Object.assign(new Error(data.error || `会员同步失败（HTTP ${response.status}）`), { status: response.status });
-                return data;
-            }).finally(() => clearTimeout(timer));
-            request.catch(() => {});
-            return request;
-        })();
-    </script>
     <!-- Tailwind CSS -->
     <script defer src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js r128 -->
@@ -1388,16 +1367,11 @@
         const sicboUsername = () => sessionStorage.getItem('marksix_front_user') || localStorage.getItem('marksix_front_user') || '';
         let sicboRefreshBusy = false, sicboLastIssue = 0;
         function sicboServerNow() { return Date.now() + game.serverOffsetMs; }
-        function sicboFetchWithTimeout(url, options, timeout=10000) { const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer)); }
+        function sicboFetchWithTimeout(url, options, timeout=10000) { const controller=new AbortController();let timer;const request=fetch(url,{...options,signal:controller.signal});const timeoutRequest=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Object.assign(new Error(`请求超过 ${timeout/1000} 秒`),{name:'AbortError'}));},timeout);});return Promise.race([request,timeoutRequest]).finally(()=>clearTimeout(timer)); }
         async function sicboMemberCall(action, values = {}) {
-            if (action === 'balance' && values.game === 'sicbo' && window.__sicboEarlyMemberPromise) {
-                const earlyRequest = window.__sicboEarlyMemberPromise;
-                window.__sicboEarlyMemberPromise = null;
-                return await earlyRequest;
-            }
             const username = sicboUsername();
             const token = sessionStorage.getItem('marksix_member_token_v1') || '';
-            if (!username || !token) throw new Error('请先登录会员');
+            if (!username || !token) throw Object.assign(new Error('请先登录会员'), { status: 401 });
             const response = await sicboFetchWithTimeout(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) }, action==='balance'?3000:10000);
             const data = await response.json().catch(() => ({}));
             if (!response.ok || data.ok === false) throw Object.assign(new Error(data.error || `会员服务请求失败（HTTP ${response.status}）`), { status: response.status });
