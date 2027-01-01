@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>UFO é»„é‡‘è¿žæ¶ˆ</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>UFO é»„é‡‘连消</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:dark;--bg:#1a1020;--ink:#ffe9b0;--panel:#2b1c14;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:700 16px system-ui,sans-serif}body{display:grid;place-items:center;overflow:hidden}
@@ -10,7 +10,7 @@ dialog{background:var(--panel);color:var(--ink);border:4px solid #c99a35;border-
 #pop img{width:430px;animation:in .5s cubic-bezier(.2,1.6,.4,1)}#pop h2{margin:0;font:italic 900 88px system-ui,sans-serif;color:#ffd94a;-webkit-text-stroke:10px #4a1d00;paint-order:stroke fill;animation:in .6s cubic-bezier(.2,1.6,.4,1)}
 #pop p{margin:0;font-size:60px;color:#fff;text-shadow:0 4px 0 #4a1d00}#st #pop button{position:static;transform:none;border-radius:60px;background:linear-gradient(#ffe27a,#e09a12);border:6px solid #5a3000;color:#3a1c00;font:900 40px system-ui,sans-serif;padding:16px 70px}
 @keyframes in{from{transform:scale(.2);opacity:0}}@media(prefers-reduced-motion:reduce){#pop *{animation:none!important}}</style></head><body>
-<div id="st"><div id="pop" role="alertdialog" aria-label="ä¸­å¥–æç¤º"></div><div class="v" id="msg" aria-live="polite">æŒ‰ SPIN å¼€å§‹</div><div class="v" id="bal" style="left:183px;top:1295px"></div><div class="v" id="bet" style="left:592px;top:1295px"></div></div>
+<div id="st"><div id="pop" role="alertdialog" aria-label="中奖æç¤º"></div><div class="v" id="msg" aria-live="polite">æŒ‰ SPIN 开始</div><div class="v" id="bal" style="left:183px;top:1295px"></div><div class="v" id="bet" style="left:592px;top:1295px"></div></div>
 <dialog id="dlg"><div id="body"></div><form method="dialog"><button>å…³é—­</button></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
@@ -123,7 +123,7 @@ function fx(now){if(calm)return;
  dog.position.y=dog.home.y+hop;dog.scale.set(1-Math.sin(t*3)*.012,1+Math.sin(t*3)*.025,1);
  dog.rotation.z=Math.sin(t*1.6)*.035+(c<1?Math.sin(c*22)*.08:0)}
 (function loop(now=performance.now()){for(let i=tweens.length;i--;){const t=tweens[i],p=Math.min(1,Math.max(0,(now-t.t)/t.ms));t.f(p);if(p>=1){tweens.splice(i,1);t.done()}}if(model)model.rotation.y=now/900;fx(now);comp.render();requestAnimationFrame(loop)})();
-// å£°éŸ³
+// 声音
 let mute=false,ac;function beep(f,d=.12){if(mute)return;ac||=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 // èƒŒæ™¯éŸ³ä¹ï¼šç‰¹é›·é—¨ç´æ—‹å¾‹ + ä½ŽéŸ³å—¡é¸£ + å¤ªç©ºç¶éŸ³ï¼ˆä»£ç åˆæˆï¼‰
 let music,step=0,at=0;
@@ -145,8 +145,8 @@ for(const e of ['pointerdown','keydown'])addEventListener(e,startMusic);
 const BETS=[0.2,0.4,0.6,0.8,1,2,3,5,8,10,20,30,50,80,100];let bi=4,bal=0,busy=false,auto=false,left=0,grid=newGrid(-1),hist=[];
 const say=t=>$('msg').textContent=t,money=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
 const hud=()=>{$('bal').textContent=money(bal);$('bet').textContent=BETS[bi]};
-async function spin(){if(busy)return;const free=left>0,bet=BETS[bi];if(!free&&bal<bet){auto=false;btnAuto.classList.remove('on');return say('ä½™é¢ä¸è¶³ï¼Œè¯·é™ä½Ž BET')}
- busy=true;if(free)left--;else bal-=bet;hud();setMult(0);say('æ­£åœ¨æäº¤æ³¨å•');beep(320);
+async function spin(){if(busy)return;const free=left>0,bet=BETS[bi];if(!free&&bal<bet){auto=false;btnAuto.classList.remove('on');return say('余额不足，请降低下注')}
+ busy=true;if(free)left--;else bal-=bet;hud();setMult(0);say('正在提交注单');beep(320);
  try{
   const res=await ufoApi('ufo_slot_spin',{requestId:crypto.randomUUID(),stake:bet,buy:false});
   const old=[...meshes.values()];
@@ -161,26 +161,26 @@ async function spin(){if(busy)return;const free=left>0,bet=BETS[bi];if(!free&&ba
   left=Number(res.freeLeft||0);
   bal=Number(res.balance??bal);
   setMult(total>=bet*5?4:total>=bet*2?2:total>0?1:0);
-  say(total>0?`æœ¬è½®èµ¢å¾— ${money(total)} `:'å†æ¥ä¸€æ¬¡');
+  say(total>0?`本轮赢得 ${money(total)} `:'再来一次');
   if(total>0){cheer();await winPop(total,bet)}
-  if(res.freeAward||res.freeAwarded||res.freeLeft){jingle(1);await popup('å…è´¹æ¸¸æˆ',8,`èŽ·å¾—å…è´¹æ—‹è½¬`, 'ç»§ç»­',5000)}
-  hist.unshift(`${free?'å…è´¹':'ä¸‹æ³¨ '+bet}ï¼šèµ¢ ${money(total)}`);hist.length=Math.min(hist.length,30);
+  if(res.freeAward||res.freeAwarded||res.freeLeft){jingle(1);await popup('免费游戏',8,`èŽ·å¾—免费旋转`, '继续',5000)}
+  hist.unshift(`${free?'免费':'下注 '+bet}ï¼šèµ¢ ${money(total)}`);hist.length=Math.min(hist.length,30);
  }catch(e){
   if(!free)bal+=bet;
-  auto=false;btnAuto.classList.remove('on');say(e.message||'ä¸‹æ³¨æœªæäº¤ï¼Œè¯·é‡è¯•');
+  auto=false;btnAuto.classList.remove('on');say(e.message||'下注未提交，请重试');
  }
  freeBoard.visible=left>0;hud();busy=false;
  if(auto||left)setTimeout(spin,700)}
 function btn(label,x,y,r,fn){const b=document.createElement('button');b.ariaLabel=label;b.style.cssText=`left:${x}px;top:${y}px;width:${r*2}px;height:${r*2}px`;b.onclick=()=>fn(b);st.append(b);return b}
-// å¼¹çª—ï¼šamount å¤§äºŽ 0 æ—¶åšæ•°å­—æ»šåŠ¨ï¼›ms åŽè‡ªåŠ¨å…³é—­
+// å¼¹çª—ï¼šamount å¤§äºŽ 0 æ—¶åšæ•°å­—æ»šåŠ¨ï¼›ms åŽ自动å…³é—­
 function popup(title,art,text,label,ms,amount){return new Promise(done=>{const el=$('pop');el.innerHTML=`<h2>${title}</h2><img src="${ART[art].src}" alt=""><p>${text}</p><button>${label}</button>`;el.style.display='flex';
  let open=true;const close=()=>{if(!open)return;open=false;clearTimeout(timer);el.style.display='none';done()},timer=setTimeout(close,ms);
  el.querySelector('button').onclick=close;if(amount){const n=el.querySelector('p');tween(1600,k=>n.textContent=money(amount*k))}})}
-const winPop=(w,bet)=>{const r=w/bet;jingle(r>=40?2:r>=15?1:0);return popup(r>=40?'SUPER WIN':r>=15?'MEGA WIN':'BIG WIN',10,'0.00','æ”¶ä¸‹',4500,w).then(unduck)};
-const freePop=more=>popup(more?'å†åŠ  10 æ¬¡':'å…è´¹æ¸¸æˆ',8,'èŽ·å¾— 10 æ¬¡å…è´¹æ—‹è½¬<br><small>å€æ•° x2 â†’ x20</small>',more?'ç»§ç»­':'å¼€å§‹',6000);
-// ä¸­å¥–éŸ³æ•ˆ
+const winPop=(w,bet)=>{const r=w/bet;jingle(r>=40?2:r>=15?1:0);return popup(r>=40?'SUPER WIN':r>=15?'MEGA WIN':'BIG WIN',10,'0.00','收下',4500,w).then(unduck)};
+const freePop=more=>popup(more?'å†åŠ  10 æ¬¡':'免费游戏',8,'èŽ·å¾— 10 æ¬¡免费旋转<br><small>å€æ•° x2 â†’ x20</small>',more?'继续':'开始',6000);
+// 中奖éŸ³æ•ˆ
 function tone(type,f,delay,dur,vol,to){if(mute)return;ac||=new AudioContext();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
-// æ¯æ¬¡è¿žæ¶ˆï¼šä¸Šè¡Œç¶éŸ³ï¼Œè¿žå¾—è¶Šå¤šéŸ³è°ƒè¶Šé«˜
+// æ¯æ¬¡连消ï¼šä¸Šè¡Œç¶éŸ³ï¼Œè¿žå¾—è¶Šå¤šéŸ³è°ƒè¶Šé«˜
 const winSfx=k=>{const b=523*Math.pow(1.122,Math.min(k,6));[1,1.25,1.5,2].forEach((m,i)=>tone('triangle',b*m,i*.06,.22,.09));tone('sine',b*4,.24,.3,.04)};
 // å¤§å¥–å·è§’ + é‡‘å¸å£°ï¼Œlv è¶Šé«˜è¶Šé•¿
 function jingle(lv){if(music&&!mute)music.gain.value=.1;
@@ -192,16 +192,16 @@ function jingle(lv){if(music&&!mute)music.gain.value=.1;
 const unduck=()=>{if(music)music.gain.value=mute?0:.5};
 let freeTotal=0;
 async function syncUfoMember(){
- try{const s=await ufoApi('ufo_slot_session');bal=Number(s.balance||0);hud()}catch{say('ä¼šå‘˜ä½™é¢åŒæ­¥å¤±è´¥ï¼Œè¯·é‡æ–°ç™»å½•')}
+ try{const s=await ufoApi('ufo_slot_session');bal=Number(s.balance||0);hud()}catch{say('会员余额同步失败，请重新登录')}
 }
 function open(h){$('body').innerHTML=h;$('dlg').showModal()}
-btn('æ—‹è½¬',378,1232,90,spin);
-btn('è¯´æ˜Ž',128,1186,39,()=>open(`<h3>çŽ©æ³•</h3><p>ä»Žæœ€å·¦è½´èµ·ï¼Œç›¸é‚»è½´å‡ºçŽ° 3 ä¸ªä»¥ä¸Šç›¸åŒå›¾æ ‡å³ä¸­å¥–ã€‚é»„é‡‘å›¾æ ‡ä¸­å¥–åŽå˜ä¸ºç™¾æ­ã€‚ç¬¬ 5 æ¬¡ç¿»æ»šèµ·å¿…å‡ºé»„é‡‘ä¹‹è§¦ã€‚3 ä¸ªä»¥ä¸Š FS é€ 10 æ¬¡å…è´¹æ—‹è½¬ï¼Œå…è´¹æ¸¸æˆå€æ•°ä¸º x2ã€x4ã€x6ã€x10ã€x20ã€‚</p><h3>èµ”çŽ‡ï¼ˆä¸‹æ³¨ ${BETS[bi]}ï¼Œæ¯ä¸€è·¯ï¼Œ5 / 4 / 3 è¿žï¼‰</h3>${PAY.map((p,i)=>`<img src="${ART[i].src}" width="40" alt="" style="vertical-align:middle"> ${SYM[i][1]}ï¼š<b>${p[2]} / ${p[1]} / ${p[0]}</b><br><small>æœ¬æ³¨å®žèµ” ${[2,1,0].map(n=>money(p[n]*BETS[bi]/K)).join(' / ')}</small>`).join('<br>')}<p>èµ¢é¢ = æ¯è·¯èµ”çŽ‡ Ã— è·¯æ•° Ã— è¿žæ¶ˆå€æ•°</p>`));
-btn('å£°éŸ³',224,1186,39,b=>{mute=!mute;if(music)music.gain.value=mute?0:.5;say(mute?'å£°éŸ³å·²å…³':'å£°éŸ³å·²å¼€')});
-btn('è®°å½•',532,1186,39,()=>open('<h3>æœ€è¿‘è®°å½•</h3>'+(hist.join('<br>')||'è¿˜æ²¡æœ‰è®°å½•ï¼Œå…ˆè½¬ä¸€æ¬¡')));
-const btnAuto=btn('è‡ªåŠ¨',628,1186,39,b=>{auto=!auto;b.classList.toggle('on',auto);if(auto)spin()});
-btn('å‡å°‘ä¸‹æ³¨',520,1296,29,()=>{if(!busy&&!left){bi=Math.max(0,bi-1);hud()}});
-btn('å¢žåŠ ä¸‹æ³¨',664,1296,29,()=>{if(!busy&&!left){bi=Math.min(BETS.length-1,bi+1);hud()}});
+btn('旋转',378,1232,90,spin);
+btn('说明',128,1186,39,()=>open('<h3>玩法</h3><p>相邻轴出现 3 个以上相同图标即中奖。黄金图标中奖后变为百搭。3 个 FS 送 10 次免费旋转。</p>'));
+btn('声音',224,1186,39,b=>{mute=!mute;if(music)music.gain.value=mute?0:.5;say(mute?'声音已关':'声音已开')});
+btn('记录',532,1186,39,()=>open('<h3>最近记录</h3>'+(hist.join('<br>')||'还没有记录，先转一次')));
+const btnAuto=btn('自动',628,1186,39,b=>{auto=!auto;b.classList.toggle('on',auto);if(auto)spin()});
+btn('减少下注',520,1296,29,()=>{if(!busy&&!left){bi=Math.max(0,bi-1);hud()}});
+btn('增加下注',664,1296,29,()=>{if(!busy&&!left){bi=Math.min(BETS.length-1,bi+1);hud()}});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!$('dlg').open){e.preventDefault();spin()}});
 syncUfoMember();drop(grid);
 </script></body></html>
