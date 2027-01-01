@@ -183,6 +183,56 @@ function wildFiveSlotOutcome(stake: number, startStep: number, isFree: boolean) 
  const scatters=grid.flat().filter(id=>id===scatter).length;let freeAward=payout<5000*stake&&scatters>=3?10+(scatters-3)*2:0;if(freeAward>0&&!isFree)step=0;return {grid:boards[0]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,nextStep:step};
 }
 
+function ufoSlotOutcome(stake: number, isFree: boolean) {
+  const pay=[[400,1200,2000],[320,960,1600],[240,720,1200],[160,480,800],[80,240,400],[80,240,400],[40,120,200],[40,120,200]];
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  const pick=()=>random()<.018?8:Math.floor(random()*8);
+  const generate=()=>Array.from({length:5},()=>Array.from({length:4},()=>({s:pick(),g:false,big:false})));
+  const makeSpin=(free:boolean)=>{
+    let grid=generate();
+    let payout=0,combo=0,freeAward=0;
+    const boards:Array<{grid:any[][];payout:number;winCells:number[][]}>=[];
+    for(let cascade=0;cascade<12;cascade++){
+      let cascadePayout=0,waysTotal=0;const winCells:number[][]=[];
+      for(let symbol=0;symbol<8;symbol++){
+        let ways=1,hitCount=0;
+        for(let col=0;col<5;col++){
+          const matches=grid[col].filter(cell=>cell.s===symbol||cell.s===9).length;
+          if(!matches){hitCount=col;break}
+          hitCount++;
+          ways*=matches;
+        }
+        if(hitCount>=3){
+          const count=Math.min(hitCount,5);
+          const linePayout=Math.round(stake*pay[symbol][count-3]*ways/1024*100)/100;
+          cascadePayout+=linePayout;
+          waysTotal+=ways;
+          for(let col=0;col<hitCount;col++)for(let row=0;row<4;row++)if(grid[col][row].s===symbol||grid[col][row].s===9)winCells.push([col,row]);
+        }
+      }
+      if(cascadePayout<=0)break;
+      combo++;
+      const multiplier=[1,2,3,5,10][Math.min(combo-1,4)];
+      const multiplied=Math.round(cascadePayout*multiplier*100)/100;
+      payout+=multiplied;
+      boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:multiplied,winCells});
+      grid=grid.map((col,c)=>col.map((cell,row)=>{
+        if(winCells.some(([wc,wr])=>wc===c&&wr===row))return {s:Math.floor(random()*8),g:false,big:false};
+        if(cell.g){return {s:9,g:false,big:cell.big??false}}
+        return {...cell};
+      }));
+      const fsCount=grid.flat().filter(cell=>cell.s===8).length;
+      if(fsCount>=3&&!free)freeAward=Math.max(freeAward,10);
+    }
+    return {grid:boards[boards.length-1]?.grid||grid,boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,freeLeft:freeAward};
+  };
+  const first=makeSpin(isFree);
+  const freeCount=isFree?0:first.freeAward;
+  const frees=Array.from({length:freeCount},()=>makeSpin(true));
+  const totalWin=Math.min(Math.round((first.payout+frees.reduce((sum,spin)=>sum+spin.payout,0))*100)/100,stake*5000);
+  return {spins:[first,...frees],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:totalWin,totalWin,grid:first.grid,boards:first.boards};
+}
+
 function luckyImpSlotOutcome(stake: number, isFree: boolean) {
  const ids=['a','b','c','d','e','f','g','h','i','j','W','Z','S'];
  const weights=[18,18,16,16,14,13,12,11,9,7,2.5,1.8,1.2];
@@ -543,6 +593,16 @@ Deno.serve(async (req) => {
       const confirmed=played.outcome||outcome;
       return reply(200,{...played,round:confirmed.round||round,payout:Number(played.payout??payout),freeAward:Number(confirmed.freeAward||0),freeSpin:Boolean(confirmed.freeSpin??isFree),spinStake:Number(confirmed.spinStake??effectiveStake),freeSpins:Number(played.freeSpins??0)});
     }
+    if (action === 'ufo_slot_session') {
+      const { data, error }=await db.from('member_accounts').select('balance,profile').eq('username',member).single();
+      if(error)throw error;
+      return reply(200,{ok:true,balance:Number(data.balance),sizes:[0.2,0.4,0.6,0.8,1,2,3,5,8,10,20,30,50,80,100]});
+    }
+    if (action === 'ufo_slot_history') {
+      const {data,error}=await db.from('member_slot_spins').select('request_id,stake,payout,outcome,balance_after,created_at').eq('username',member).order('created_at',{ascending:false}).limit(30);
+      if(error)throw error;
+      return reply(200,{ok:true,items:(data||[]).map((row:any)=>({time:row.created_at,bet:Number(row.stake||0),win:Number(row.payout||0)}))});
+    }
     if (action === 'lucky_imp_slot_session') {
       const { data, error } = await db.from('member_accounts').select('balance,profile').eq('username', member).single();
       if (error) throw error;
@@ -552,6 +612,21 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from('member_slot_spins').select('request_id,stake,payout,outcome,balance_after,created_at').eq('username', member).order('created_at',{ascending:false}).limit(30);
       if (error) throw error;
       return reply(200,{ok:true,items:(data||[]).map((row:any)=>({time:row.created_at,bet:Number(row.stake||0),win:Number(row.payout||0)}))});
+    }
+    if (action === 'ufo_slot_spin') {
+      const requestId=text(body.requestId,80), stake=Number(body.stake);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![0.2,0.4,0.6,0.8,1,2,3,5,8,10,20,30,50,80,100].includes(stake))return reply(400,{error:'UFO下注参数无效'});
+      const {data:slotState,error:stateError}=await db.from('member_slot_state').select('free_spins,free_bet,multiplier_step').eq('username',member).maybeSingle();
+      if(stateError)throw stateError;
+      const isFree=Number(slotState?.free_spins||0)>0,effectiveStake=isFree?Number(slotState?.free_bet||0):stake;
+      if(!Number.isFinite(effectiveStake)||effectiveStake<=0)return reply(409,{error:'免费旋转状态异常，请刷新后重试'});
+      const outcome=ufoSlotOutcome(effectiveStake,isFree);
+      const nextStep=isFree?Number(slotState?.multiplier_step||0):0;
+      const savedOutcome={...outcome,freeSpin:isFree,spinStake:effectiveStake};
+      const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:effectiveStake,p_payout:outcome.payout,p_free_award:outcome.freeAward,p_is_free:isFree,p_start_step:nextStep,p_next_step:nextStep,p_outcome:savedOutcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('slot spin state changed')||message.includes('free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
+      const confirmed=played.outcome||savedOutcome;
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),spins:confirmed.spins||outcome.spins,totalWin:Number(confirmed.payout||outcome.payout),payout:Number(confirmed.payout||outcome.payout),freeLeft:Number(played.freeSpins||0),freeAward:Number(confirmed.freeAward||outcome.freeAward)});
     }
     if (action === 'lucky_imp_slot_spin') {
       if (body.buy === true) return reply(400,{error:'购买奖金游戏功能暂未开放，请使用正式旋转'});
