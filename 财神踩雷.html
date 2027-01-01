@@ -163,6 +163,8 @@ let bal=0,today=0,bet=100,mines=3,playing=false,busy=false,auto=false,safe=0,bom
 const fmt=n=>n.toLocaleString('en',{maximumFractionDigits:2});
 
 const memberGame="caishen_mines";
+const isTransientMemberError=e=>e?.code==='MEMBER_TRANSIENT_UNAVAILABLE';
+let memberSyncTask=null;
 const uuid=()=>crypto.randomUUID?.()??'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const hud=document.createElement('div');hud.id='memberHud';hud.style.cssText='position:fixed;z-index:20;top:env(safe-area-inset-top,8px);left:50%;transform:translateX(-50%);padding:7px 14px;border:1px solid #ffd86e;border-radius:999px;background:#28120fe8;color:#ffe9b0;font:700 13px/1.3 sans-serif;white-space:nowrap;box-shadow:0 3px 14px #0008';hud.textContent='会员余额同步中…';document.body.append(hud);
 const memberApi=async(action,payload={},attempt=1)=>{
@@ -188,14 +190,26 @@ const memberApi=async(action,payload={},attempt=1)=>{
    await new Promise(resolve=>setTimeout(resolve,attempt*500));
    return memberApi(action,payload,attempt+1);
   }
-  if(e.name==='AbortError')throw new Error('会员服务响应超时，请稍后重试');
+   if(e.name==='AbortError'||e.retry||e instanceof TypeError){throw Object.assign(new Error('会员服务连接正在恢复'),{code:'MEMBER_TRANSIENT_UNAVAILABLE'})}
   throw e;
  }finally{clearTimeout(timer)}
 };
 
-const sync=()=>memberApi('balance').then(()=>ui()).catch(e=>{hud.textContent=e.message;throw e});
+const sync=()=>{
+ if(memberSyncTask)return memberSyncTask;
+ memberSyncTask=(async()=>{
+  try{return await memberApi('balance')}catch(e){
+   if(!isTransientMemberError(e)&&String(e.message||'').includes('登录'))hud.textContent=e.message;
+   return null;
+  }
+ })().finally(()=>{memberSyncTask=null});
+ return memberSyncTask;
+};
 sync().catch(()=>{});
-setInterval(()=>sync().catch(()=>{}),10000);
+setInterval(()=>{if(!document.hidden&&!playing&&!busy)sync().catch(()=>{})},10000);
+addEventListener('focus',()=>sync().catch(()=>{}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync().catch(()=>{})});
+window.addEventListener('storage',e=>{if(e.key==='marksix_front_user'||e.key==='marksix_member_token_v1')sync().catch(()=>{})});
 
 const mult=k=>{let v=.97;for(let i=0;i<k;i++)v*=(25-i)/(25-mines-i);return k?v:1};
 const T={bal:el('span',100,372,96,30,3.6),today:el('span',620,372,92,30,3.6),mine:el('span',178,512,94,27,2.4),safe:el('span',304,512,74,27,2.4),now:el('span',390,512,120,27,2.4),next:el('span',522,512,120,27,2.4),bet:el('span',137,1117,86,33,4.2),n:el('span',577,1117,86,33,4.2)};
@@ -225,9 +239,9 @@ function ui(){
 }
 async function start(){
  if(playing||busy)return;$('pop').style.display='none';
- if(!(bal>=10)){busy=true;ui();try{await sync()}catch(e){auto=false;busy=false;say(e.message);return ui()}busy=false;if(!(bal>=10)){auto=false;say('会员余额不足（最低下注 10），无法下注');return ui()}}
+ if(!(bal>=10)){busy=true;ui();try{await sync()}catch(e){auto=false;busy=false;if(!isTransientMemberError(e)&&String(e.message||'').includes('登录'))say(e.message);return ui()}busy=false;if(!(bal>=10)){auto=false;if(bal>0)say('会员余额不足（最低下注 10），无法下注');return ui()}}
  bet=Math.min(bet,Math.floor(bal),10000);busy=true;ui();const requestId=roundId||uuid();roundId=requestId;
- try{await memberApi('mines_wager',{requestId,amount:bet,mines})}catch(e){auto=false;busy=false;say(e.message);ui();return}
+ try{await memberApi('mines_wager',{requestId,amount:bet,mines})}catch(e){auto=false;busy=false;if(!isTransientMemberError(e))say(e.message);ui();return}
  roundId=requestId;cells.forEach(c=>{if(c.obj){scene.remove(c.obj);c.obj=null}c.t=0;c.dim=false;c.cover.visible=true;c.cover.rotation.y=0});
  bombs=new Set();while(bombs.size<mines)bombs.add(Math.random()*25|0);opened=new Set();safe=0;playing=true;busy=false;today=0;sfx.tap();ui();
 }
@@ -242,7 +256,7 @@ async function pick(i){
 }
 async function cash(){
  if(!playing||!safe||busy)return;const x=mult(safe),won=Math.floor(bet*x*100)/100;busy=true;ui();
- try{await memberApi('mines_cashout',{requestId:roundId,amount:won,mines,safe})}catch(e){auto=false;busy=false;say(e.message);ui();return}
+ try{await memberApi('mines_cashout',{requestId:roundId,amount:won,mines,safe})}catch(e){if(isTransientMemberError(e)){busy=false;ui();return}auto=false;busy=false;say(e.message);ui();return}
  playing=false;roundId="";hist=['收钱 x'+x.toFixed(2)+' +'+fmt(won),...hist].slice(0,8);today=won;sfx.cash();ui();cells.forEach((_,k)=>show(k,!opened.has(k)));
  if(x>=2)await celebrate(x,won);else{spray(24,coinG,coinM,0,-4,9,5);await wait(700)}busy=false;ui();
 }

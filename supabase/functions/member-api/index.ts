@@ -526,8 +526,7 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from('member_accounts').select('balance,profile').eq('username', member).single();
       if (error) throw error;
       const { data: rebateData, error: rebateError } = await db.rpc('member_get_wager_rebate', { p_username: member });
-      if (rebateError) throw rebateError;
-      const rebateBalance = Number(rebateData || 0);
+      const rebateBalance = rebateError ? 0 : Number(rebateData || 0);
       const game = text(body.game, 24), { data: round, error: roundError } = await secureRound(game);
       if (roundError) throw roundError;
       let rouletteHistory: any[] = [];
