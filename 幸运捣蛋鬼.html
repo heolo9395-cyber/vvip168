@@ -97,12 +97,18 @@ const clearFx=()=>{clearInterval(cyc);$('ln').innerHTML='';fx.splice(0).forEach(
 
 /* ===== 状态与逻辑 ===== */
 let bal=null,size=.2,mult=1,turbo=false,auto=0,busy=true,mute=false,last=0;
+const bgm=new Audio('./lucky-imps-bgm.mp3');
+bgm.loop=true;
+bgm.preload='auto';
+bgm.volume=.12;
 const CHIPS=[.2,.5,1,1.5,2,3,5,7.5,10,15,20,25,50,75,100];
 const total=()=>size*mult,f=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
 const sleep=ms=>new Promise(r=>setTimeout(r,turbo?ms/3:ms));let ac;
 function beep(hz,d=.08){if(mute)return;ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
  o.frequency.value=hz;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+async function startBgm(){if(mute||bgm.paused===false)return;try{await bgm.play()}catch{}}
+function setMute(value){mute=value;try{bgm.muted=mute;if(!mute)void startBgm()}catch{}}
 function ui(){$('bal').textContent=bal==null?'--':f(bal).replace('.00','');$('bal').title='现金钱包';
  $('win').innerHTML=`<small>赢奖</small>${f(last)}`;$('tot').innerHTML=`<small>投注总额</small>${f(total())}`;
  $('mid').innerHTML=auto?`<small>自动旋转</small>剩 ${auto}`:`25 线<small>${size} × ${mult}倍</small>`}
@@ -203,7 +209,7 @@ B(42,40,70,64,'返回',exit);B(378,865,210,66,'购买奖金游戏',buy);
 B(104,1152,74,74,'极速',b=>{turbo=!turbo;b.classList.toggle('on',turbo)});
 B(216,1152,74,74,'减少投注',()=>step(-1));B(378,1152,158,158,'旋转',()=>{if(!auto)round()});
 B(540,1152,74,74,'增加投注',()=>step(1));B(652,1152,74,74,'自动旋转',autoMenu);
-B(74,1298,110,88,'声音',b=>{mute=!mute;b.classList.toggle('on',mute);say(mute?'声音已关闭':'声音已开启')});
+B(74,1298,110,88,'声音',b=>{setMute(!mute);b.classList.toggle('on',mute);say(mute?'声音已关闭':'声音已开启')});
 B(227,1298,110,88,'赔付表',pay);B(378,1298,110,88,'规则',rules);
 B(529,1298,110,88,'历史',async()=>{if(busy)return;try{const h=await api('/history');
  modal('历史',`<p style="font-size:20px">${h.items.map(x=>`${new Date(x.time).toLocaleString()}｜投注 ${f(Number(x.bet))}｜赢 ${f(Number(x.win))}`).join('<br>')||'暂无记录'}</p>`)}catch(e){say('历史记录读取失败')}});
@@ -212,4 +218,5 @@ $('tot').onclick=betMenu;
 function fit(){const k=Math.min(innerWidth/756,innerHeight/1344);S.style.transform=`scale(${k})`;S.style.left=(innerWidth-756*k)/2+'px';S.style.top=(innerHeight-1344*k)/2+'px'}
 onresize=fit;fit();Promise.all(Object.values(pics).map(p=>p.decode())).then(()=>cells.forEach((col,i)=>col.forEach((m,j)=>set(i,j,deco()))));ui();
 sync().then(ok=>{if(ok){busy=false;ui()}});
+addEventListener('click',()=>void startBgm(),{once:true});
 </script></body></html>
