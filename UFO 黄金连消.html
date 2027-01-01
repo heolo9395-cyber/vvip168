@@ -154,7 +154,7 @@ async function spin(){if(busy)return;const free=left>0,bet=BETS[bi];if(!free&&ba
   const old=[...meshes.values()];
   await Promise.all(old.map(m=>{const y=m.position.y;return tween(180,p=>m.position.y=y-700*p)}));
   old.forEach(m=>S.remove(m));meshes.clear();
-   const boards=Array.isArray(res.boards)?res.boards:[];
+   const boards=Array.isArray(res.boards)?res.boards:Array.isArray(res.outcome?.boards)?res.outcome.boards:[];
    grid=normalizeUfoGrid(boards[0]?.grid||res.grid);
   await drop(grid);
    await playCascades(boards);

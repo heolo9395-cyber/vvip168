@@ -626,7 +626,7 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:effectiveStake,p_payout:outcome.payout,p_free_award:outcome.freeAward,p_is_free:isFree,p_start_step:nextStep,p_next_step:nextStep,p_outcome:savedOutcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'余额不足'});if(message.includes('slot spin state changed')||message.includes('free spin unavailable'))return reply(409,{error:'游戏状态已变化，请刷新后重试'});throw playError;}
       const confirmed=played.outcome||savedOutcome;
-      return reply(200,{ok:true,...played,balance:Number(played.balance||0),spins:confirmed.spins||outcome.spins,totalWin:Number(confirmed.payout||outcome.payout),payout:Number(confirmed.payout||outcome.payout),freeLeft:Number(played.freeSpins||0),freeAward:Number(confirmed.freeAward||outcome.freeAward)});
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),grid:confirmed.grid||outcome.grid,boards:confirmed.boards||outcome.boards,spins:confirmed.spins||outcome.spins,totalWin:Number(confirmed.payout||outcome.payout),payout:Number(confirmed.payout||outcome.payout),freeLeft:Number(played.freeSpins||0),freeAward:Number(confirmed.freeAward||outcome.freeAward)});
     }
     if (action === 'lucky_imp_slot_spin') {
       if (body.buy === true) return reply(400,{error:'购买奖金游戏功能暂未开放，请使用正式旋转'});
