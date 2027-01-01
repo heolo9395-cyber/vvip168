@@ -654,14 +654,16 @@ Deno.serve(async (req) => {
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![2,5,10,20,50,100].includes(stake))return reply(400,{error:'invalid thunder slot wager'});
       const {data:slot,error:slotError}=await db.from('member_thunder_slot_state').select('free_spins,free_bet').eq('username',member).maybeSingle();if(slotError)throw slotError;
       const isFree=Number(slot?.free_spins||0)>0,effectiveStake=isFree?Number(slot?.free_bet||0):stake,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-      // The weights target 96.8% overall RTP, including the 10 free spins awarded on 1.2% of paid spins.
-      const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,4.84234694,8,5,3,2,1.2,8.85765306,.09,.01];let multiplier,comboSymbol=-1,comboCount=0;
+      // These weights target 96.8% overall RTP after applying the board multiplier and 10 free spins on 1.2% of paid spins.
+      const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,3.36135275,24.63864725,5,0,0,0,0,0,0];let multiplier,comboSymbol=-1,comboCount=0;
       if(random()<.3){comboSymbol=Math.floor(random()*5);comboCount=8;multiplier=[.2,.25,.3,.4,.5][comboSymbol];}else{let roll=random()*weights.reduce((sum,n)=>sum+n,0),index=0;while(index<weights.length-1&&roll>=weights[index])roll-=weights[index++];multiplier=multipliers[index];}
-      const payout=Number((effectiveStake*multiplier).toFixed(2)),scatterCount=isFree?Math.floor(random()*4):(random()<.012?4:Math.floor(random()*4)),freeAward=!isFree&&scatterCount>=4?10:0;
-      const outcome={game:'thunder_slot',multiplier,comboSymbol,comboCount,scatterCount,freeSpin:isFree,freeAward,payout,stake:effectiveStake};
+      const multSymbols=[2,5,10,25,50,100,500],multWeights=[45,27,15,8,3.5,1.2,.3],multiplierValues=[];
+      if(comboCount)for(let i=0;i<30;i++)if(random()<.025){let roll=random()*100,index=0;while(index<multWeights.length-1&&roll>=multWeights[index])roll-=multWeights[index++];multiplierValues.push(multSymbols[index]);}
+      const multiplierSum=multiplierValues.reduce((sum,value)=>sum+value,0)||1,payout=Number(Math.min(effectiveStake*multiplier*multiplierSum,effectiveStake*5000).toFixed(2)),scatterCount=isFree?Math.floor(random()*4):(random()<.012?4:Math.floor(random()*4)),freeAward=!isFree&&scatterCount>=4?10:0;
+      const outcome={game:'thunder_slot',multiplier,multiplierValues,multiplierSum,comboSymbol,comboCount,scatterCount,freeSpin:isFree,freeAward,payout,stake:effectiveStake};
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
-      return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount)});
+      return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount),multiplierValues:Array.isArray(played.outcome?.multiplierValues)?played.outcome.multiplierValues:multiplierValues,multiplierSum:Number(played.outcome?.multiplierSum??multiplierSum)});
     }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);

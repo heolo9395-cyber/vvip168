@@ -74,7 +74,7 @@ function blocks(){const used=Array(N).fill(false),out=[];for(const[w,h]of[[5,6],
 function clearTags(){document.querySelectorAll('.tag').forEach(e=>e.remove())}
 function tag(x,y,text){const e=document.createElement('div');e.className='tag';e.textContent=text;e.style.left=(x-cam.left)/(cam.right-cam.left)*100+'%';e.style.top=(cam.top-y)/(cam.top-cam.bottom)*100+'%';$('stage').appendChild(e)}
 const MX=[2,5,10,25,50,100,500],MW=[45,27,15,8,3.5,1.2,.3];
-const rand=(noScatter=false)=>{if(Math.random()<.025){let r=Math.random()*100,j=0;while(j<6&&(r-=MW[j])>0)j++;return 11+j}const x=Math.random();return x<.025?(noScatter?Math.floor(Math.random()*6):10):x<.7?Math.floor((x-.025)/.135):5+Math.floor((x-.7)/.06)};
+const rand=(noScatter=false,noMultiplier=false)=>{if(!noMultiplier&&Math.random()<.025){let r=Math.random()*100,j=0;while(j<6&&(r-=MW[j])>0)j++;return 11+j}const x=Math.random();return x<.025?(noScatter?Math.floor(Math.random()*6):10):x<.7?Math.floor((x-.025)/.135):5+Math.floor((x-.7)/.06)};
 const geo=new THREE.PlaneGeometry(1,1),TEX=ART.map(u=>{const t=new THREE.TextureLoader().load(u);t.encoding=THREE.sRGBEncoding;t.anisotropy=ren.capabilities.getMaxAnisotropy();return t});
 // 立体厚度层 + 投影（同类符号共用材质）
 const SIDE=TEX.map(t=>[0x2a2018,0x5a4630,0x8a6c46].map(c=>new THREE.MeshBasicMaterial({map:t,color:c,alphaTest:.6}))),SHADOW=TEX.map(t=>new THREE.MeshBasicMaterial({map:t,color:0,transparent:true,opacity:.45,depthWrite:false}));
@@ -83,8 +83,8 @@ function make(k,i,drop){const o=new THREE.Mesh(geo,new THREE.MeshStandardMateria
  for(let n=1;n<=9;n++){const l=new THREE.Mesh(geo,SIDE[k][n>6?0:n>3?1:2]);l.position.z=-n*.014;o.add(l)}
  const d=new THREE.Mesh(geo,SHADOW[k]);d.position.set(.06,-.07,-.19);o.add(d);
  o.scale.setScalar(k>=10?.97:k<5?.83:.92);o.position.set(X(i),Y(i)+drop,0);o.userData={k,y:Y(i),v:0};scene.add(o);return o}
-function fill(noScatter=false,avoidSymbol=-1){const counts=Array(10).fill(0);for(let c=0;c<C;c++){const keep=[];for(let r=R-1;r>=0;r--){const o=cells[r*C+c];if(o)keep.push(o)}
- for(let r=R-1,n=0;r>=0;r--,n++){const i=r*C+c;let o=keep[n];if(!o){let k;do{k=rand(noScatter)}while(k===avoidSymbol||(k<10&&counts[k]>=7));o=make(k,i,7)}cells[i]=o;if(o.userData.k<10)counts[o.userData.k]++;o.userData.y=Y(i)}}}
+function fill(noScatter=false,avoidSymbol=-1,noMultiplier=false){const counts=Array(10).fill(0);for(let c=0;c<C;c++){const keep=[];for(let r=R-1;r>=0;r--){const o=cells[r*C+c];if(o)keep.push(o)}
+ for(let r=R-1,n=0;r>=0;r--,n++){const i=r*C+c;let o=keep[n];if(!o){let k;do{k=rand(noScatter,noMultiplier)}while(k===avoidSymbol||(k<10&&counts[k]>=7));o=make(k,i,7)}cells[i]=o;if(o.userData.k<10)counts[o.userData.k]++;o.userData.y=Y(i)}}}
 function add(a){total=Math.min(total+a,cap())}
 async function cascade(){let chain=0;const start=total;while(total<cap()){const cnt=Array(11).fill(0);cells.forEach(o=>cnt[o.userData.k]++);
  const hit=[0,1,2,3,4,5,6,7,8,9].filter(k=>cnt[k]>=8);if(!hit.length)break;chain++;
@@ -97,8 +97,8 @@ async function cascade(){let chain=0;const start=total;while(total<cap()){const 
   add(got*(sum-1));$('info').textContent=`本次赢得 ${fmt(total-start)}`;hud();await sleep(1600)}}
 async function bonus(){const bs=blocks();if(!bs.length||total>=cap())return;$('info').textContent='雷霆降临：奖金符号结算';
  for(const b of bs){const[lo,hi]=BONUS[b.n];const m=+(lo+(hi-lo)*Math.random()**4).toFixed(2);add(m*bet());beep(880,.35);hud();await sleep(b.n>1?900:300);if(total>=cap())break}await sleep(1200)}
-async function drop(scatterCount=0,comboSymbol=-1,comboCount=0){beep(180);cells.forEach(o=>{if(o){scene.remove(o);o.material.dispose()}});cells.fill(null);fill(true,comboSymbol);const positions=Array.from({length:N},(_,i)=>i),place=(symbol)=>{const pos=positions.splice(Math.floor(Math.random()*positions.length),1)[0],old=cells[pos];scene.remove(old);old.material.dispose();cells[pos]=make(symbol,pos,0)};for(let n=0;n<Math.min(N,scatterCount);n++)place(10);if(comboSymbol>=0)for(let n=0;n<Math.min(30-scatterCount,comboCount);n++)place(comboSymbol);cells.forEach((o,i)=>o.position.y+=(R-Math.floor(i/C))*.5);await sleep(750);hud()}
-async function animateServerCombo(symbol,count,payout){if(symbol<0||count<8)return;const ids=cells.map((o,i)=>o.userData.k===symbol?i:-1).filter(i=>i>=0).slice(0,count);if(ids.length<count)return;$('info').textContent=`${CN[symbol]} ×${count} 中奖 ${fmt(payout)} USDT`;ids.forEach(i=>cells[i].userData.pop=true);beep(880,.3);await sleep(550);ids.forEach(i=>{scene.remove(cells[i]);cells[i].material.dispose();cells[i]=null;state[i]=Math.min(2,state[i]+1)});paint();fill(true);hud();await sleep(500)}
+async function drop(scatterCount=0,comboSymbol=-1,comboCount=0,multiplierValues=[]){beep(180);cells.forEach(o=>{if(o){scene.remove(o);o.material.dispose()}});cells.fill(null);fill(true,comboSymbol,true);const positions=Array.from({length:N},(_,i)=>i),place=(symbol)=>{if(!positions.length)return;const pos=positions.splice(Math.floor(Math.random()*positions.length),1)[0],old=cells[pos];scene.remove(old);old.material.dispose();cells[pos]=make(symbol,pos,0)};for(let n=0;n<Math.min(N,scatterCount);n++)place(10);if(comboSymbol>=0)for(let n=0;n<Math.min(comboCount,N-scatterCount-multiplierValues.length);n++)place(comboSymbol);for(const value of multiplierValues){const index=MX.indexOf(Number(value));if(index>=0)place(11+index)}cells.forEach((o,i)=>o.position.y+=(R-Math.floor(i/C))*.5);await sleep(750);hud()}
+async function animateServerCombo(symbol,count,payout,multiplierSum=1){if(symbol<0||count<8)return;const ids=cells.map((o,i)=>o.userData.k===symbol?i:-1).filter(i=>i>=0).slice(0,count);if(ids.length<count)return;$('info').textContent=`${CN[symbol]} ×${count} ×${multiplierSum}X 中奖 ${fmt(payout)} USDT`;ids.forEach(i=>cells[i].userData.pop=true);beep(880,.3);await sleep(550);ids.forEach(i=>{scene.remove(cells[i]);cells[i].material.dispose();cells[i]=null;state[i]=Math.min(2,state[i]+1)});paint();fill(true,-1,true);hud();await sleep(500)}
 const scatters=()=>cells.filter(o=>o.userData.k==10).length;
 function freePop(n,s){return new Promise(res=>{const e=document.createElement('div');e.id='fp';e.setAttribute('role','dialog');e.innerHTML=`<i></i><img src="${ART[10]}" alt="雷神"><h2>免费旋转</h2><strong>${n}</strong><p>${s} 个雷神夺宝降临<br>全盘格子已部分激活，状态保留到免费旋转结束</p><button>开始</button>`;$('app').appendChild(e);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.4),i*140));
 const go=()=>{if(!e.isConnected)return;e.remove();res()};const b=e.querySelector('button');b.onclick=go;b.focus();if(auto)setTimeout(go,3500)})}
@@ -109,7 +109,7 @@ async function play(){
  busy=true;total=0;state.fill(0);paint();hud();memberMessage('\u672a\u4e2d\u5956\uff0c\u518d\u8bd5\u4e00\u6b21');
   const pendingKey='thunder_slot_pending_spin',requestId=sessionStorage.getItem(pendingKey)||crypto.randomUUID?.()||([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
   sessionStorage.setItem(pendingKey,requestId);
-  try{const previousFree=free,result=await thunderRequest('thunder_slot_spin',{requestId,stake:Number((bet()/1000).toFixed(2))});sessionStorage.removeItem(pendingKey);bal=Number(result.balance||0)*1000;free=Number(result.freeSpins||0);const awardedFree=Math.max(0,free-previousFree);total=Number(result.payout||0)*1000;await drop(Number(result.scatterCount||0),Number(result.comboSymbol??-1),Number(result.comboCount||0));await animateServerCombo(Number(result.comboSymbol??-1),Number(result.comboCount||0),total);hud();if(awardedFree>0)await freePop(awardedFree,Number(result.scatterCount||0));memberMessage(total?`\u672c\u6b21\u8d62\u5f97 ${fmt(total)}`:'\u672a\u4e2d\u5956\uff0c\u518d\u8bd5\u4e00\u6b21');log.unshift({t:new Date().toLocaleTimeString('vi-VN'),b:Number(result.stake||0)*1000,w:total});log.length=Math.min(log.length,15)}catch(error){auto=false;memberMessage(error.message||'\u4f1a\u5458\u4f59\u989d\u7ed3\u7b97\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5')}finally{busy=false;hud()}
+  try{const previousFree=free,result=await thunderRequest('thunder_slot_spin',{requestId,stake:Number((bet()/1000).toFixed(2))});sessionStorage.removeItem(pendingKey);bal=Number(result.balance||0)*1000;free=Number(result.freeSpins||0);const awardedFree=Math.max(0,free-previousFree);total=Number(result.payout||0)*1000;await drop(Number(result.scatterCount||0),Number(result.comboSymbol??-1),Number(result.comboCount||0),Array.isArray(result.multiplierValues)?result.multiplierValues:[]);await animateServerCombo(Number(result.comboSymbol??-1),Number(result.comboCount||0),total,Number(result.multiplierSum||1));hud();if(awardedFree>0)await freePop(awardedFree,Number(result.scatterCount||0));memberMessage(total?`\u672c\u6b21\u8d62\u5f97 ${fmt(total)}`:'\u672a\u4e2d\u5956\uff0c\u518d\u8bd5\u4e00\u6b21');log.unshift({t:new Date().toLocaleTimeString('vi-VN'),b:Number(result.stake||0)*1000,w:total});log.length=Math.min(log.length,15)}catch(error){auto=false;memberMessage(error.message||'\u4f1a\u5458\u4f59\u989d\u7ed3\u7b97\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5')}finally{busy=false;hud()}
  if(auto||free>0)setTimeout(()=>{if(auto||free>0)play()},turbo?300:900)
 }
 $('spin').onclick=play;$('turbo').onclick=()=>{turbo=!turbo;hud()};$('auto').onclick=()=>{auto=!auto;hud();if(auto)play()};
@@ -179,7 +179,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #bw i{position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b8,#ffc21e 55%,#a86400);pointer-events:none}
 @keyframes bwp{to{transform:scale(1.07)}}
 </style>`);
-fill(true);
+fill(true,-1,true);
 hud();
 
 // ===== 背景音乐：纯 WebAudio 实时合成。普通局 84 BPM / 免费旋转 126 BPM =====
