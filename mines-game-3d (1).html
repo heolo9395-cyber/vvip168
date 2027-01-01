@@ -344,5 +344,5 @@ function toggleMusic(){
 // 第一次点击任意位置时开始
 function first(e){if(e.target===musicBtn)return;removeEventListener('click',first,true);startMusic()}
 addEventListener('click',first,true);
-resize();ui();say('会员余额同步中…');memberApi('balance',{},false).catch(error=>say(error.message));
+resize();ui();say('欢迎来到 Tom and Jerry 世界');memberApi('balance',{},false).catch(error=>say(error.message));
 </script></body></html>
