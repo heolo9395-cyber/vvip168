@@ -452,8 +452,8 @@ Deno.serve(async (req) => {
     if (action === 'mines_wager' || action === 'mines_cashout') {
       const game = text(body.game, 32), requestId = text(body.requestId, 80);
       const amount = Number(body.amount), mines = Number(body.mines || 0), safe = Number(body.safe || 0);
-      if (!['caishen_mines', 'mines_battle'].includes(game) || !/^[0-9a-f-]{36}$/i.test(requestId)) return reply(400, { error: '游戏请求无效' });
-      if (action === 'mines_wager' && (!Number.isFinite(amount) || amount < 10 || amount > 10000 || !Number.isInteger(mines) || mines < 1 || mines > 24)) return reply(400, { error: '下注金额或地雷数无效' });
+      if (!['caishen_mines', 'mines_battle', 'tomboom'].includes(game) || !/^[0-9a-f-]{36}$/i.test(requestId)) return reply(400, { error: '游戏请求无效' });
+      if (action === 'mines_wager' && (!Number.isFinite(amount) || amount < (game === 'tomboom' ? 1 : 10) || amount > (game === 'tomboom' ? 100 : 10000) || !Number.isInteger(mines) || mines < 1 || mines > 24)) return reply(400, { error: '下注金额或地雷数无效' });
       if (action === 'mines_cashout' && (!Number.isFinite(amount) || amount < 0 || amount > 50000000 || !Number.isInteger(mines) || mines < 1 || mines > 24 || !Number.isInteger(safe) || safe < 1 || safe > 25-mines)) return reply(400, { error: '收款金额无效' });
       const { data, error } = await db.rpc('member_mines_transaction', { p_username: member, p_game: game, p_request_id: requestId, p_action: action === 'mines_wager' ? 'wager' : 'cashout', p_amount: amount, p_mines: mines, p_safe: safe });
       if (error) { const message = String(error.message || ''); if (message.includes('insufficient balance')) return reply(409, { error: '余额不足' }); if (message.includes('round already') || message.includes('round not found')) return reply(409, { error: '本局状态已变化，请刷新后重试' }); throw error; }
