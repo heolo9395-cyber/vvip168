@@ -654,7 +654,8 @@ Deno.serve(async (req) => {
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![2,5,10,20,50,100].includes(stake))return reply(400,{error:'invalid thunder slot wager'});
       const {data:slot,error:slotError}=await db.from('member_thunder_slot_state').select('free_spins,free_bet').eq('username',member).maybeSingle();if(slotError)throw slotError;
       const isFree=Number(slot?.free_spins||0)>0,effectiveStake=isFree?Number(slot?.free_bet||0):stake,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-      const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,13,8,5,3,2,1.2,.7,.09,.01];let multiplier,comboSymbol=-1,comboCount=0;
+      // The weights target 96.8% overall RTP, including the 10 free spins awarded on 1.2% of paid spins.
+      const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,4.84234694,8,5,3,2,1.2,8.85765306,.09,.01];let multiplier,comboSymbol=-1,comboCount=0;
       if(random()<.3){comboSymbol=Math.floor(random()*5);comboCount=8;multiplier=[.2,.25,.3,.4,.5][comboSymbol];}else{let roll=random()*weights.reduce((sum,n)=>sum+n,0),index=0;while(index<weights.length-1&&roll>=weights[index])roll-=weights[index++];multiplier=multipliers[index];}
       const payout=Number((effectiveStake*multiplier).toFixed(2)),scatterCount=isFree?Math.floor(random()*4):(random()<.012?4:Math.floor(random()*4)),freeAward=!isFree&&scatterCount>=4?10:0;
       const outcome={game:'thunder_slot',multiplier,comboSymbol,comboCount,scatterCount,freeSpin:isFree,freeAward,payout,stake:effectiveStake};
