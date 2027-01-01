@@ -1,4 +1,5 @@
-﻿alter table public.member_mines_rounds drop constraint if exists member_mines_rounds_game_check;
+﻿-- Tomboom member mines support
+alter table public.member_mines_rounds drop constraint if exists member_mines_rounds_game_check;
 alter table public.member_mines_rounds add constraint member_mines_rounds_game_check check (game in ('caishen_mines','mines_battle','tomboom'));
 alter table public.member_mines_rounds drop constraint if exists member_mines_rounds_stake_check;
 alter table public.member_mines_rounds add constraint member_mines_rounds_stake_check check (
