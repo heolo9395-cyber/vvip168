@@ -74,14 +74,8 @@ const mainBtn=add('button','',292,1193,174,54,()=>{
 const quickBtn=add('button','',497,1200,114,42,()=>{
   if(auto||busy)return; if(!playing){start().then(ok=>{if(ok)randomPick()});return} randomPick()},'立即下注');
 
-const API_URL='https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api';
-const API_KEY='sb_publishable_YcJn-7PVCU7qr0nX5hEIxg_5aFLVm43';
 const memberGame='tomboom';
-const authUser=()=>sessionStorage.getItem('marksix_front_user')||localStorage.getItem('marksix_front_user')||'';
-const authToken=()=>sessionStorage.getItem('marksix_member_token_v1')||'';
-async function memberRequest(action,values={}){const username=authUser(),token=authToken();if(!username||!token)throw new Error('Please log in to your member account');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(API_URL,{method:'POST',headers:{apikey:API_KEY,Authorization:`Bearer ${API_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username,game:memberGame,...values}),signal:controller.signal});const raw=await response.text();let data={};try{data=JSON.parse(raw)}catch{}if(!response.ok||data.ok===false)throw new Error(data.error||`Member API HTTP ${response.status}`);return data}catch(error){if(error.name==='AbortError')throw new Error('Member API timed out');throw error}finally{clearTimeout(timer)}}
-let balanceRefreshPromise=null;
-function refreshBalance(){if(balanceRefreshPromise)return balanceRefreshPromise;balanceRefreshPromise=(async()=>{try{const data=await memberRequest('balance'),value=Number(data.balance);if(!Number.isFinite(value))throw new Error('Balance response invalid');balance=value;balanceSynced=true;ui();return true}catch(error){balanceSynced=false;ui();say('余额同步失败：'+(error.message||'请返回大厅检查会员登录'));return false}})().finally(()=>{balanceRefreshPromise=null});return balanceRefreshPromise}
+const memberApi=async(action,payload={})=>{const username=sessionStorage.getItem('marksix_front_user')||localStorage.getItem('marksix_front_user')||'',token=sessionStorage.getItem('marksix_member_token_v1')||'';if(!username||!token)throw new Error('请先登录会员');const r=await fetch('https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api',{method:'POST',headers:{apikey:'sb_publishable_YcJn-7PVCU7qr0nX5hEIxg_5aFLVm43',Authorization:'Bearer sb_publishable_YcJn-7PVCU7qr0nX5hEIxg_5aFLVm43','Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username,game:memberGame,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'会员余额服务暂不可用');balance=Number(d.balance);balanceSynced=true;ui();say(username+' · '+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT');return d};
 function say(t){hud.textContent=t}
 const mult=k=>{let m=EDGE;for(let i=0;i<k;i++)m*=(N-i)/(N-mines-i);return k?m:1};
 function ui(){
@@ -226,10 +220,10 @@ function rand(n){const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypt
 function flip(t,to){t.from=t.g.rotation.y;t.to=to;t.t=0}
 function show(t){t.open=true;t.icon=makeIcon(t.mine);t.g.add(t.icon);t.back.material.map=t.mine?catTex:cheeseTex;flip(t,Math.PI)}
 async function start(){
-  if(busy||playing)return false; if(!authToken()||!authUser()){say('会员未登录，请返回大厅登录后再进入游戏');return false}
+  if(busy||playing)return false;
   if(bet<1||bet>100){say('Bet must be between 1 and 100');return false}
   busy=true;ui(); roundId=crypto.randomUUID();
-  try{const data=await memberRequest('mines_wager',{game:'tomboom',requestId:roundId,amount:bet,mines});balance=Number(data.balance);balanceSynced=true}catch(error){busy=false;ui();say(error.message||'Wager failed');return false}
+  try{await memberApi('mines_wager',{requestId:roundId,amount:bet,mines})}catch(error){busy=false;ui();say(error.message);return false}
   closeLose();playing=true;busy=false;picks=0;shake=0;
   const order=[...Array(N).keys()];
   for(let i=N-1;i>0;i--){const j=rand(i+1);[order[i],order[j]]=[order[j],order[i]]}
@@ -250,7 +244,7 @@ function randomPick(){const c=tiles.map((t,i)=>t.open?-1:i).filter(i=>i>=0);reve
 async function cashOut(){
   if(!playing||!picks||busy)return; busy=true;ui();
   const win=Math.floor(bet*mult(picks));
-  try{const data=await memberRequest('mines_cashout',{game:'tomboom',requestId:roundId,amount:win,mines,safe:picks});balance=Number(data.balance);balanceSynced=true;end(mult(picks).toFixed(2)+'x payout '+win);showWin(win)}catch(error){busy=false;ui();say(error.message||'Cashout failed')}
+  try{await memberApi('mines_cashout',{requestId:roundId,amount:win,mines,safe:picks});end(mult(picks).toFixed(2)+'x payout '+win);showWin(win)}catch(error){busy=false;ui();say(error.message)}
 }
 
 function end(msg){
@@ -319,5 +313,5 @@ function toggleMusic(){
 // 第一次点击任意位置时开始
 function first(e){if(e.target===musicBtn)return;removeEventListener('click',first,true);startMusic()}
 addEventListener('click',first,true);
-resize();ui();say('Syncing member balance...');refreshBalance();addEventListener('focus',()=>{if(!playing&&!busy)refreshBalance()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!playing&&!busy)refreshBalance()});
+resize();ui();say('会员余额同步中…');memberApi('balance').catch(error=>say(error.message));
 </script></body></html>
