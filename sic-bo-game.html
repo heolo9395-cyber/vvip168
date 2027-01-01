@@ -10,7 +10,7 @@
             const token = sessionStorage.getItem('marksix_member_token_v1') || '';
             if (!username || !token) { const noSession=Promise.reject(Object.assign(new Error('请先登录会员'), { status: 401 }));noSession.catch(()=>{});return noSession; }
             const key = 'sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43';
-            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
+            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 3000);
             const request = fetch('https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api', {
                 method: 'POST',
                 headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'x-member-token': token },
@@ -542,6 +542,15 @@
 
     <!-- ==================== 核心脚本与平台 API ==================== -->
 
+    <div id="sicbo-balance-sync-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="sicbo-balance-sync-title">
+        <div class="w-full max-w-sm rounded-2xl border border-yellow-400/40 bg-[#101715] p-6 text-center shadow-2xl">
+            <div id="sicbo-balance-sync-spinner" class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-yellow-400/20 border-t-yellow-300"></div>
+            <h2 id="sicbo-balance-sync-title" class="font-casino text-xl font-bold text-yellow-200">余额同步中</h2>
+            <p id="sicbo-balance-sync-message" class="mt-2 text-sm text-gray-300">正在连接会员账户，通常几秒内完成。</p>
+            <button id="btn-retry-balance-sync" type="button" class="mt-5 hidden w-full rounded-xl bg-gradient-to-r from-yellow-500 to-amber-300 px-4 py-2.5 font-bold text-black">重试同步</button>
+            <a id="sicbo-balance-sync-login" href="./index.html" class="mt-3 hidden block text-sm text-yellow-200 underline">返回登录</a>
+        </div>
+    </div>
     <div id="sicbo-win-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-labelledby="sicbo-win-title">
         <section class="w-full max-w-sm rounded-3xl border-2 border-yellow-300/80 bg-gradient-to-b from-[#3c2506] via-[#17120b] to-[#090b0a] p-7 text-center shadow-[0_0_60px_rgba(245,196,81,.4)]">
             <div class="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full border border-yellow-200 bg-yellow-400/15 text-4xl text-yellow-300">&#127881;</div>
@@ -1389,7 +1398,7 @@
             const username = sicboUsername();
             const token = sessionStorage.getItem('marksix_member_token_v1') || '';
             if (!username || !token) throw new Error('请先登录会员');
-            const response = await sicboFetchWithTimeout(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) });
+            const response = await sicboFetchWithTimeout(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) }, action==='balance'?3000:10000);
             const data = await response.json().catch(() => ({}));
             if (!response.ok || data.ok === false) throw Object.assign(new Error(data.error || `会员服务请求失败（HTTP ${response.status}）`), { status: response.status });
             return data;
@@ -1426,11 +1435,20 @@
             clearTimeout(sicboWinTimer);
             sicboWinTimer = setTimeout(() => modal.classList.replace('flex', 'hidden'), 7000);
         }
+        function setBalanceSyncNotice(message,loading=false,loginRequired=false) {
+            const modal=document.getElementById('sicbo-balance-sync-modal');
+            document.getElementById('sicbo-balance-sync-message').textContent=message;
+            document.getElementById('sicbo-balance-sync-spinner').classList.toggle('hidden',!loading);
+            document.getElementById('btn-retry-balance-sync').classList.toggle('hidden',loading);
+            document.getElementById('sicbo-balance-sync-login').classList.toggle('hidden',!loginRequired);
+            modal.classList.replace('hidden','flex');
+        }
         async function refreshSicBoMember() {
             if (sicboRefreshBusy || game.resolving) return;
             sicboRefreshBusy = true;
             const memberLabel=document.getElementById('ui-member');
             if(memberLabel&&sicboUsername()&&memberLabel.textContent==='同步中')memberLabel.textContent=sicboUsername();
+            if(game.serverBalance===null&&!document.getElementById('sicbo-balance-sync-modal').classList.contains('flex'))setBalanceSyncNotice('正在连接会员账户，通常几秒内完成。',true);
             try {
                 const sent=Date.now(), data=await sicboMemberCall('balance',{game:'sicbo'}), received=Date.now();
                 const serverTime=Date.parse(data.serverNow);
@@ -1460,10 +1478,13 @@
                     renderBeadRoad();
                 }
                 renderMemberHistory();updateUI();
+                document.getElementById('sicbo-balance-sync-modal').classList.replace('flex','hidden');
             } catch (error) {
                 if (error.status===401||/登录|会话|sign in|session/i.test(error.message)) { document.getElementById('ui-member').textContent='请登录'; game.balance=null;game.status='WAITING';window.SicBoAPI.setRoundInfo({status:'WAITING'}); }
                 else if(memberLabel&&sicboUsername())memberLabel.textContent=sicboUsername();
-                setStatusUI(error.message,'bg-red-400');updateUI();
+                const message=error.name==='AbortError'?'余额同步超过 3 秒，请检查网络后重试':error.message;
+                if(game.serverBalance===null)setBalanceSyncNotice(message,false,error.status===401);
+                setStatusUI(message,'bg-red-400');updateUI();
             } finally { sicboRefreshBusy=false; }
         }
         function renderBeadRoad() {
@@ -1527,6 +1548,7 @@
             } finally { game.resolving=false; }
         }
         window.SicBoAPI.onBetSubmit(submitSicBoBets);
+        document.getElementById('btn-retry-balance-sync').addEventListener('click',()=>{setBalanceSyncNotice('正在连接会员账户，通常几秒内完成。',true);void refreshSicBoMember();});
         document.getElementById('btn-bet-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('hidden','flex'));
         document.getElementById('btn-close-history').addEventListener('click',()=>document.getElementById('bet-history-modal').classList.replace('flex','hidden'));
         document.getElementById('bet-history-modal').addEventListener('click',event=>{if(event.target.id==='bet-history-modal')document.getElementById('bet-history-modal').classList.replace('flex','hidden');});
