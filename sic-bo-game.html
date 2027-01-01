@@ -1373,7 +1373,7 @@
             const username = sicboUsername();
             const token = sessionStorage.getItem('marksix_member_token_v1') || '';
             if (!username || !token) throw Object.assign(new Error('请先登录会员'), { status: 401 });
-            const response = await sicboFetchWithTimeout(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) }, action==='balance'?3000:10000);
+            const response = await sicboFetchWithTimeout(SICBO_MEMBER_API, { method:'POST', headers:{ apikey:SICBO_MEMBER_KEY, Authorization:`Bearer ${SICBO_MEMBER_KEY}`, 'Content-Type':'application/json', 'x-member-token':token }, body:JSON.stringify({ action, username, ...values }) }, 10000);
             const data = await response.json().catch(() => ({}));
             if (!response.ok || data.ok === false) throw Object.assign(new Error(data.error || `会员服务请求失败（HTTP ${response.status}）`), { status: response.status });
             return data;
@@ -1457,7 +1457,7 @@
             } catch (error) {
                 if (error.status===401||/登录|会话|sign in|session/i.test(error.message)) { document.getElementById('ui-member').textContent='请登录'; game.balance=null;game.status='WAITING';window.SicBoAPI.setRoundInfo({status:'WAITING'}); }
                 else if(memberLabel&&sicboUsername())memberLabel.textContent=sicboUsername();
-                const message=error.name==='AbortError'?'余额同步超过 3 秒，请检查网络后重试':error.message;
+                const message=error.name==='AbortError'?`余额同步超时（${error.message.replace(/^请求超过 /,'') }），请检查网络后重试`:error.message;
                 if(game.serverBalance===null)setBalanceSyncNotice(message,false,error.status===401);
                 setStatusUI(message,'bg-red-400');updateUI();
             } finally { sicboRefreshBusy=false; }
