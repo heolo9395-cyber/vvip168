@@ -22,12 +22,20 @@ const STORAGE_KEY='marksix_vip_split_v1',SESSION_USER_KEY='marksix_front_user',R
 const SUPABASE_URL='https://frbylgagcsefnvuiaecu.supabase.co',SUPABASE_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43',headers={apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json'};
 const ODDS={car:7.35,star2:69,star3:840,noHit5:1.94,sumSides:1.95},AMBIENT_PLAYLIST=['./ambient-music.mp3','./jonasblakewood-chinese-music-645367.mp3','./nastelbom-asian-asian-china-chinese-music-501705.mp3'];
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),formatBalance=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),username=()=>{try{return sessionStorage.getItem(SESSION_USER_KEY)||localStorage.getItem(SESSION_USER_KEY)||''}catch{return''}};
-let state={},play='car',selected=new Set(),busy=false,lastPull=0,lastDrawSignature='',lastSecure539At=0,secure539Busy=false,drawTimers=[],toastTimer=null,ambientTrack=localStorage.getItem('ambientLastTrack')||'',drawFrameReady=false;
+let state={},bal=0,play='car',selected=new Set(),busy=false,lastPull=0,lastDrawSignature='',lastSecure539At=0,secure539Busy=false,drawTimers=[],toastTimer=null,ambientTrack=localStorage.getItem('ambientLastTrack')||'',drawFrameReady=false;
 function defaultState(){return{status:'OPEN',l539Issue:5390102,l539History:[{issue:5390101,numbers:[4,12,19,27,36]}],l539Round:{nextDrawAt:Date.now()+ROUND_SECONDS*1000},users:{},bets:[],betArchive:{}}}
 function loadState(){try{const p=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{};return{...defaultState(),...p,users:p.users||{},bets:Array.isArray(p.bets)?p.bets:[],l539History:Array.isArray(p.l539History)&&p.l539History.length?p.l539History:defaultState().l539History,l539Round:p.l539Round||defaultState().l539Round}}catch{return defaultState()}}
 function mergeRemote(remote){const local=loadState(),out={...local,...remote,users:{...(local.users||{}),...(remote.users||{})}};for(const u of Object.keys(out.users)){const a=local.users?.[u],b=remote.users?.[u];if(a&&b)out.users[u]=Number(b.updatedAt||0)>=Number(a.updatedAt||0)?{...a,...b}:{...b,...a}}const li=Number(local.l539Issue||0),ri=Number(remote.l539Issue||0);if(ri>li){out.l539Issue=remote.l539Issue;out.l539Round=remote.l539Round||local.l539Round}else{out.l539Issue=local.l539Issue;out.l539Round=local.l539Round||remote.l539Round}if(li===ri)out.l539Round={nextDrawAt:Math.max(Number(local.l539Round?.nextDrawAt||0),Number(remote.l539Round?.nextDrawAt||0))};const hist=new Map();for(const h of [...(remote.l539History||[]),...(local.l539History||[])])if(h?.issue!=null)hist.set(Number(h.issue),h);out.l539History=[...hist.values()].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,100);const bets=new Map();for(const b of [...(remote.bets||[]),...(local.bets||[])]){if(!b?.id)continue;const old=bets.get(String(b.id));if(!old)bets.set(String(b.id),b);else{const os=old.status&&old.status!=='PENDING',ns=b.status&&b.status!=='PENDING';bets.set(String(b.id),os&&!ns?{...b,...old}:{...old,...b})}}out.bets=[...bets.values()].slice(0,1000);return out}
 async function pull(){if(busy)return false;busy=true;try{const r=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload`,{headers,cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error(`sync ${r.status}`);const rows=await r.json();state=rows[0]?.payload?mergeRemote(rows[0].payload):loadState();localStorage.setItem(STORAGE_KEY,JSON.stringify(state));return!!rows[0]?.payload}catch{state=loadState();return false}finally{busy=false}}
 async function push(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));try{const r=await fetch(`${SUPABASE_URL}/rest/v1/lottery_state?on_conflict=id`,{method:'POST',headers:{...headers,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{id:STORAGE_KEY,payload:state,updated_at:new Date().toISOString()}]),signal:AbortSignal.timeout(10000)});return r.ok}catch{return false}}
+const memberToken=()=>sessionStorage.getItem('marksix_member_token_v1')||localStorage.getItem('marksix_member_token_v1')||'';
+async function memberApi(action,extra={},timeout=10000){
+ const token=memberToken();if(!token)throw Error('请先登录会员账号');
+ const r=await fetch(`${SUPABASE_URL}/functions/v1/member-api`,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:username(),game:'l539',...extra}),signal:AbortSignal.timeout(timeout)});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||d.ok===false)throw Object.assign(new Error(d.error||`会员服务同步失败（HTTP ${r.status}）`),{code:d.code,status:r.status,currentIssue:d.currentIssue,closesAt:d.closesAt});
+ return d;
+}
 function generateNumbers(){const pool=Array.from({length:39},(_,i)=>i+1),nums=[];while(nums.length<5)nums.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return nums}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -74,7 +82,55 @@ function animateDraw(rec){clearTimeouts();$('drawIssue').textContent=rec.issue;$
 function clearTimeouts(){drawTimers.forEach(clearTimeout);drawTimers=[]}
 function renderPlay(){const area=$('playArea');$('selectionInfo').textContent=`已选 ${selected.size} 项`;if(play==='sumSides'){const opts=['总大','总小','总单','总双'];$('ruleNote').textContent='总和等于 100 退回本金；每个选择各自下注。';area.innerHTML=`<div class="choices">${opts.map(o=>`<button type="button" class="choice ${selected.has(o)?'active':''}" data-opt="${o}">${o}<small>赔率 ${ODDS.sumSides}x</small></button>`).join('')}</div>`;return}const limit=play==='car'?1:play==='star2'?2:play==='star3'?3:5;$('ruleNote').textContent=play==='car'?'选 1 个号码；命中即中奖。':play==='star2'?'选 2 个号码；5 个开奖号码全部包含所选号码即中奖。':play==='star3'?'选 3 个号码；5 个开奖号码全部包含所选号码即中奖。':'选 5 个号码；5 个开奖号码都未命中即中奖。';area.innerHTML=`<div class="number-board">${Array.from({length:39},(_,i)=>i+1).map(n=>`<button type="button" class="number ${selected.has(String(n))?'active':''}" data-num="${n}">${pad(n)}</button>`).join('')}</div>`;$('playArea').dataset.limit=String(limit)}
 function render(){state=loadState();const u=username(),account=state.users?.[u];$('member').textContent=`会员：${u||'未登录'}`;const balanceText=`余额 ${formatBalance(account?.balance)} USDT`;if($('balance').textContent!==balanceText)$('balance').textContent=balanceText;$('issue').textContent=Number(state.l539Issue||0);const left=Math.max(0,Math.ceil((Number(state.l539Round?.nextDrawAt||0)-Date.now())/1000));$('countdown').textContent=`${pad(Math.floor(left/60))}:${pad(left%60)}`;$('countdown').style.color=left<=20?'#f87171':'#d1fae5';$('submit').disabled=left<=20;const latest=state.l539History?.[0];if(latest){const sig=`${latest.issue}:${(latest.numbers||[]).join(',')}`;if(!lastDrawSignature){lastDrawSignature=sig;$('drawIssue').textContent=latest.issue;$('drawBalls').innerHTML=(latest.numbers||[]).map(n=>`<div class="ball">${pad(Number(n))}</div>`).join('')}else if(sig!==lastDrawSignature){lastDrawSignature=sig;animateDraw(latest)}}$('history').innerHTML=(state.l539History||[]).slice(0,10).map(h=>`<div class="row"><strong>第 ${safe(h.issue)} 期</strong><span class="details">${(h.numbers||[]).map(n=>pad(Number(n))).join(' · ')} · 总和 ${(h.numbers||[]).reduce((a,n)=>a+Number(n),0)}</span></div>`).join('')||'<div class="empty-state">暂无开奖记录</div>';$('bets').innerHTML=(state.bets||[]).filter(b=>b.game==='l539'&&b.user===u).slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,12).map(b=>`<div class="row"><strong>第 ${safe(b.issue)} 期 · ${safe(b.typeName)}</strong><span class="details">${safe(b.target)} · ${formatBalance(b.amount)} USDT · ${safe(b.status)}${Number(b.payout||0)>0?` · 派彩 ${formatBalance(b.payout)} USDT`:''}</span></div>`).join('')||'<div class="empty-state">暂无台湾 539 注单</div>'}
-async function submitBets(){const btn=$('submit'),u=username(),amount=Number($('amount').value);if(btn.disabled)return;if(!u)return toast('请先登录会员账号');if(!Number.isFinite(amount)||amount<.01)return toast('请输入有效金额');if(!selected.size)return toast('请先选号');btn.disabled=true;btn.textContent='正在核对开奖…';try{const syncedDraw=await syncSecureDraw(true);if(!syncedDraw){toast('开奖服务器暂时无法同步，请稍后重试');return}btn.textContent='正在提交…';await pull();state=loadState();const user=state.users?.[u],due=Number(state.l539Round?.nextDrawAt||0);if(!user||state.status!=='OPEN'||due-Date.now()<=20000){toast('当前期已封盘，请等待下期');return}const total=amount*(play==='sumSides'?selected.size:1);if(Number(user.balance||0)<total){toast('余额不足');return}const issue=Number(state.l539Issue),before=Number(user.balance||0),items=[];const add=(type,typeName,target,odds)=>{const b={id:crypto.randomUUID(),issue,game:'l539',gameName:'台湾539',user:u,type,typeName,target:String(target),odds,amount,status:'PENDING',payout:0,createdAt:Date.now()};state.bets.unshift(b);items.push(b)};if(play==='sumSides'){for(const opt of selected)add('l539_sum','总和两面',opt,ODDS.sumSides)}else{const picks=[...selected].map(Number).sort((a,b)=>a-b),meta={car:['独支全车',ODDS.car],star2:['二星连碰',ODDS.star2],star3:['三星连碰',ODDS.star3],noHit5:['五不中',ODDS.noHit5]},[name,odd]=meta[play];add(`l539_${play}`,name,picks.map(pad).join(','),odd)}user.balance=Number((before-total).toFixed(2));user.rebateBalance=Number((Number(user.rebateBalance||0)+total*.01).toFixed(2));changedBalance(user,before);const synced=await push();if(!synced){toast('服务端未确认，本次未扣款，请按当前期重新下注');return}selected.clear();renderPlay();render();$('receiptBody').innerHTML=`<div class="receipt-status">✓ 下注成功，注单已受理</div><div class="receipt-grid"><span>期号</span><b>${issue}</b><span>扣款</span><b>${total.toFixed(2)} USDT</b><span>同步</span><b>${synced?'已同步':'等待同步'}</b></div>${items.map(b=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ffffff18"><span>${safe(b.typeName)} · ${safe(b.target)}</span><b>${amount.toFixed(2)} USDT</b></div>`).join('')}`;$('receiptModal').classList.add('show');if(!synced)toast('本地已受理，云端同步稍后重试')}catch(e){console.error(e);toast('下注未提交成功，请检查网络')}finally{btn.textContent='确认下注';render()}}
+async function submitBets(){
+ const btn=$('submit'),u=username(),amount=Number($('amount').value);
+ if(btn.disabled)return;
+ if(!u)return toast('请先登录会员账号');
+ if(!memberToken())return toast('会员登录已失效，请重新登录');
+ if(!Number.isFinite(amount)||amount<.01)return toast('请输入有效金额');
+ if(!selected.size)return toast('请先选号');
+ btn.disabled=true;btn.textContent='正在核对开奖…';
+ try{
+  const balanceResult=await memberApi('balance',{},10000);
+  if(balanceResult.round){
+   state.l539Issue=Number(balanceResult.round.issue);
+   state.l539Round={nextDrawAt:Date.parse(balanceResult.round.closesAt)};
+  }
+  bal=Number(balanceResult.balance||0);
+  if(state.users?.[u])state.users[u].balance=bal;
+  const due=Number(state.l539Round?.nextDrawAt||0);
+  if(!Number.isSafeInteger(state.l539Issue)||due-Date.now()<=20000)return toast('当前期已封盘，请等待下期');
+  const total=amount*(play==='sumSides'?selected.size:1);
+  if(bal<total)return toast('余额不足');
+  const issue=Number(state.l539Issue),items=[];
+  const add=(type,typeName,target,odds)=>{
+   const b={id:crypto.randomUUID(),issue,game:'l539',gameName:'台湾539',user:u,type,typeName,target:String(target),odds,amount,status:'PENDING',payout:0,createdAt:Date.now()};
+   items.push(b);
+  };
+  if(play==='sumSides')for(const opt of selected)add('l539_sum','总和两面',opt,ODDS.sumSides);
+  else{
+   const picks=[...selected].map(Number).sort((a,b)=>a-b);
+   const meta={car:['独支全车',ODDS.car],star2:['二星连碰',ODDS.star2],star3:['三星连碰',ODDS.star3],noHit5:['五不中',ODDS.noHit5]};
+   const [name,odd]=meta[play];add(`l539_${play}`,name,picks.map(pad).join(','),odd);
+  }
+  btn.textContent='正在提交…';
+  const placed=await memberApi('wager_submit',{issue,bets:items.map(b=>({id:b.id,type:b.type,target:b.target,amount:b.amount,odds:b.odds}))},12000);
+  bal=Number(placed.balance||bal);
+  state.users[u]={...(state.users[u]||{}),balance:bal,updatedAt:Date.now()};
+  state.bets=[...items.map(b=>({...b,status:'PENDING',payout:0})),...(state.bets||[])].filter((b,i,a)=>a.findIndex(x=>x.id===b.id)===i).slice(0,1000);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  try{await push()}catch{}
+  selected.clear();renderPlay();render();
+  $('receiptBody').innerHTML=`<div class="receipt-status">✓ 下注成功，注单已受理</div><div class="receipt-grid"><span>期号</span><b>${issue}</b><span>扣款</span><b>${formatBalance(total)} USDT</b><span>同步</span><b>已同步</b></div>${items.map(b=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ffffff18"><span>${safe(b.typeName)} · ${safe(b.target)}</span><b>${formatBalance(b.amount)} USDT</b></div>`).join('')}`;
+  $('receiptModal').classList.add('show');
+ }catch(e){
+  console.error(e);
+  if(e?.code==='round_changed'||String(e.message||'').includes('期号')||String(e.message||'').includes('封盘')){
+   try{const retry=await memberApi('balance',{},10000);if(retry.round){state.l539Issue=Number(retry.round.issue);state.l539Round={nextDrawAt:Date.parse(retry.round.closesAt)};render()} }catch{}
+  }
+  toast(e.message||'下注未提交成功，请检查网络');
+ }finally{btn.textContent='确认下注';render()}
+}
 function chooseAmbient(){const xs=AMBIENT_PLAYLIST.filter(x=>x!==ambientTrack);return xs[Math.floor(Math.random()*xs.length)]||AMBIENT_PLAYLIST[0]}
 async function startAmbient(){const a=$('ambientAudio');ambientTrack=AMBIENT_PLAYLIST.includes(ambientTrack)?ambientTrack:chooseAmbient();a.src=ambientTrack;a.volume=.18;try{await a.play();localStorage.setItem('ambientLastTrack',ambientTrack);localStorage.setItem('ambientMusicEnabled','true');$('musicBtn').textContent='♫ 轻音乐：开'}catch{$('musicBtn').textContent='♫ 点击播放音乐'}}
 function stopAmbient(){ $('ambientAudio').pause();localStorage.setItem('ambientMusicEnabled','false');$('musicBtn').textContent='♫ 轻音乐：关'}
