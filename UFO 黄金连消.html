@@ -76,8 +76,8 @@ function face(x){const art=x.s===WILD&&x.big?10:x.s,k=art+(x.g?'g':'');return ca
 const clip=[new THREE.Plane(new THREE.Vector3(0,-1,0),H-460),new THREE.Plane(new THREE.Vector3(0,1,0),1082-H)],geo=new THREE.PlaneGeometry(118,142),meshes=new Map();
 const tweens=[];const tween=(ms,f,delay=0)=>new Promise(done=>{const begin=()=>tweens.push({t:performance.now(),ms,f,done});if(delay)setTimeout(begin,delay);else begin()});const wait=ms=>tween(ms,()=>{});
 function tile(x){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:face(x),transparent:true,clippingPlanes:clip}));S.add(m);meshes.set(x,m);return m}
-function drop(g){const a=[];g.forEach((col,c)=>col.forEach((x,r)=>{let m=meshes.get(x);const y=H-Y[r];
- if(!m){m=tile(x);m.position.set(X[c],H-Y[0],5)}const y0=m.position.y;if(y0!==y)a.push(tween(220+c*25, p=>m.position.y=y0+(y-y0)*p*p,r*55+c*12))}));return Promise.all(a)}
+function drop(g,instant=false){const a=[];g.forEach((col,c)=>col.forEach((x,r)=>{let m=meshes.get(x);const y=H-Y[r];
+ if(!m){m=tile(x);m.position.set(X[c],H-Y[0],5)}if(instant){m.position.y=y;return}const y0=m.position.y;if(y0!==y)a.push(tween(220+c*25, p=>m.position.y=y0+(y-y0)*p*p,r*55+c*12))}));return Promise.all(a)}
 function normalizeUfoGrid(raw){if(!Array.isArray(raw)||raw.length!==5)return newGrid(-1);return raw.map((col,c)=>Array.from({length:4},(_,r)=>{const x=col?.[r];return x&&Number.isFinite(Number(x.s))?{s:Number(x.s),g:!!x.g,big:!!x.big}:newCell(c,-1)}))}
 async function shuffleBoard(next){const pool=[];grid.forEach(col=>col.forEach(x=>{const m=meshes.get(x);if(m)pool.push(m)}));if(pool.length!==next.flat().length){meshes.forEach(m=>S.remove(m));meshes.clear();grid=next;await drop(grid);return}for(let i=pool.length-1;i>0;i--){const j=rnd(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}meshes.clear();let n=0;const moves=[];grid=next.map((col,c)=>col.map((x,r)=>{const m=pool[n++],x0=m.position.x,y0=m.position.y,x1=X[c],y1=H-Y[r];let changed=false;m.scale.set(1,1,1);m.material.opacity=1;meshes.set(x,m);moves.push(tween(300+c*24,p=>{const e=p*p*(3-2*p);m.position.set(x0+(x1-x0)*e,y0+(y1-y0)*e-Math.sin(p*Math.PI)*22,5);m.scale.x=Math.max(.02,Math.abs(1-2*p));if(p>=.5&&!changed){m.material.map=face(x);m.material.needsUpdate=true;changed=true}},r*28+c*8));return x}));await Promise.all(moves)}
 const UFO_SYMBOL_NAMES=['厨师','老奶奶','蓝怪兽','西装鳄鱼','紫发女角','笑脸怪','蓝尖头怪','外星人','免费旋转','百搭'];
@@ -211,5 +211,5 @@ const btnAuto=btn('自动',628,1186,39,b=>{auto=!auto;b.classList.toggle('on',au
 btn('减少下注',520,1296,29,()=>{if(!busy&&!left){bi=Math.max(0,bi-1);hud()}});
 btn('增加下注',664,1296,29,()=>{if(!busy&&!left){bi=Math.min(BETS.length-1,bi+1);hud()}});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!$('dlg').open){e.preventDefault();spin()}});
-syncUfoMember();initialDropReady=artReady.then(()=>drop(grid)).then(()=>new Promise(resolve=>setTimeout(resolve,260))).then(()=>{$('loadingText').textContent='准备完成';loadingBar.style.width='100%';loadingPct.textContent='100%';$('loadingScreen').classList.add('loaded')});
+syncUfoMember();initialDropReady=artReady.then(()=>drop(grid,true)).then(()=>{$('loadingText').textContent='准备完成';loadingBar.style.width='100%';loadingPct.textContent='100%';$('loadingScreen').classList.add('loaded')});
 </script></body></html>
