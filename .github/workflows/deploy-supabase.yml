@@ -33,11 +33,11 @@ jobs:
           test -n "$PROJECT_ID" || (echo "Missing SUPABASE_PROJECT_ID secret" && exit 1)
           test -n "$SUPABASE_DB_PASSWORD" || (echo "Missing SUPABASE_DB_PASSWORD secret" && exit 1)
 
-      - name: Apply database migrations
-        run: supabase db push --project-ref "$PROJECT_ID" --password "$SUPABASE_DB_PASSWORD" --yes
-
       - name: Deploy member-api
         run: supabase functions deploy member-api --project-ref "$PROJECT_ID" --no-verify-jwt --yes
+
+      - name: Apply database migrations
+        run: supabase db push --project-ref "$PROJECT_ID" --password "$SUPABASE_DB_PASSWORD" --yes
 
       - name: Deploy agent-bot
         run: supabase functions deploy agent-bot --project-ref "$PROJECT_ID" --no-verify-jwt --yes
