@@ -544,7 +544,7 @@ Deno.serve(async (req) => {
     if (action === 'lucky_imp_slot_session') {
       const { data, error } = await db.from('member_accounts').select('balance,profile').eq('username', member).single();
       if (error) throw error;
-      return reply(200, { ok:true, balance:Number(data.balance), sizes:[0.2,0.5,1,2,5,10], multipliers:[1,2,3,5,10], buyX:100, buyMax:10, paytable: {} });
+      return reply(200, { ok:true, balance:Number(data.balance), sizes:[0.2,0.5,1,1.5,2,3,5,7.5,10,15,20,25,50,75,100], multipliers:[1], buyX:100, buyMax:10, paytable: {} });
     }
     if (action === 'lucky_imp_slot_history') {
       const { data, error } = await db.from('member_slot_spins').select('request_id,stake,payout,outcome,balance_after,created_at').eq('username', member).order('created_at',{ascending:false}).limit(30);
@@ -554,8 +554,8 @@ Deno.serve(async (req) => {
     if (action === 'lucky_imp_slot_spin') {
       if (body.buy === true) return reply(400,{error:'购买奖金游戏功能暂未开放，请使用正式旋转'});
       const requestId=text(body.requestId,80), stake=Number(body.stake), size=Number(body.size), mult=Number(body.mult);
-      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![0.2,0.5,1,2,5,10].includes(size)||![1,2,3,5,10].includes(mult))return reply(400,{error:'幸运捣蛋鬼下注参数无效'});
-      const total=Number((size*mult*25).toFixed(2));
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||![.2,.5,1,1.5,2,3,5,7.5,10,15,20,25,50,75,100].includes(size)||mult!==1)return reply(400,{error:'幸运捣蛋鬼下注参数无效'});
+      const total=Number((size*mult).toFixed(2));
       const {data:slotState,error:stateError}=await db.from('member_slot_state').select('free_spins,free_bet,multiplier_step').eq('username',member).maybeSingle();
       if(stateError)throw stateError;
       const isFree=Number(slotState?.free_spins||0)>0;

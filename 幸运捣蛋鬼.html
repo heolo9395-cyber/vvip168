@@ -96,8 +96,9 @@ const clearFx=()=>{clearInterval(cyc);$('ln').innerHTML='';fx.splice(0).forEach(
  fx.forEach(o=>o.rotation.y=t/400);comp.render()})(0);
 
 /* ===== 状态与逻辑 ===== */
-let bal=null,size=80,mult=1,turbo=false,auto=0,busy=true,mute=false,last=0;
-const total=()=>size*mult*25,f=n=>'₫'+n.toLocaleString('en-US',{minimumFractionDigits:2});
+let bal=null,size=.2,mult=1,turbo=false,auto=0,busy=true,mute=false,last=0;
+const CHIPS=[.2,.5,1,1.5,2,3,5,7.5,10,15,20,25,50,75,100];
+const total=()=>size*mult,f=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
 const sleep=ms=>new Promise(r=>setTimeout(r,turbo?ms/3:ms));let ac;
 function beep(hz,d=.08){if(mute)return;ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
  o.frequency.value=hz;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
@@ -121,7 +122,7 @@ async function api(path,body){
 async function play(d,free){
  clearFx();const grid=d.grid,now=performance.now();
  grid.forEach((col,i)=>col.forEach((c,j)=>{set(i,j,c);cells[i][j].userData.t0=now+(turbo?20:110)*i+j*15}));
- beep(220);await sleep(900);
+ beep(220);await sleep(turbo?180:420);
  if(d.converted?.length){say('召唤百搭！相邻符号变为百搭');beep(660,.3);
   for(const[i,j]of d.converted){set(i,j,{id:'W',x:0});cells[i][j].userData.t0=performance.now()}
   await sleep(700)}
@@ -129,7 +130,7 @@ async function play(d,free){
  wins.forEach(w=>{for(let i=0;i<w.len;i++)winFx(i,+w.line[i],'')});
  for(const l of d.lines||[])for(const [i,j]of(l.winCells||[])){cells[i][j].userData.win=true;winFx(i,j,'')}
  showLines(wins,xm);
- if(d.win){say(`赢得 ${f(d.win)}${xm>1?'（x'+xm+'）':''}`);beep(880,.25);await sleep(Math.min(4000,800*(wins.length+1)))}
+ if(d.win){say(`赢得 ${f(d.win)}${xm>1?'（x'+xm+'）':''}`);beep(880,.25);await sleep(turbo?180:Math.min(1600,600*(wins.length+1)))}
  last+=d.win;bal+=d.win;ui();
  if(free&&xm>1&&d.win){const mults=grid.flat().filter(c=>c.x).map(c=>`<span class="chip">x${Number(c.x)}</span>`).join('+');
   beep(1400,.4);await pop('倍数结算','W',`<div class="row"><span>连线奖金</span><b>${f(d.win/xm)}</b></div><div>${mults}</div><div class="big">×${Number(xm)}</div>`,d.win)}}
@@ -147,7 +148,8 @@ async function show(res,cost){
 async function round(bought){
  if(busy)return;
  if(bought){say('购买奖金游戏功能暂未开放');return}
- busy=true;last=0;
+ busy=true;last=0;ui();
+ say('正在提交注单');
  try{const res=await api('/spin',{requestId:crypto.randomUUID(),size,mult,buy:false});
   bal=res.balance;ui();await show(res,total())}
  catch(e){auto=0;say(e.message||'网络异常');await sync()}
@@ -173,11 +175,9 @@ function modal(title,html,acts=[]){$('p').innerHTML=`<h2>${title}</h2>${html}<di
  $('x').onclick=close;for(const[t,fn,sel]of acts){const b=document.createElement('button');b.textContent=t;b.className=sel?'sel':'';b.onclick=fn;$('a').append(b)}
  $('m').style.display='flex'}
 function betMenu(){if(busy)return;
- modal('投注设置',`<p>投注总额 ${f(total())}（大小 × 倍数 × 25线）</p>`,
- [...SIZES.map(v=>['大小 '+v,()=>{size=v;ui();betMenu()},v==size]),...MULTS.map(v=>['倍数 '+v,()=>{mult=v;ui();betMenu()},v==mult])])}
-function step(d){if(busy)return;const all=[...new Set(SIZES.flatMap(s=>MULTS.map(m=>s*m)))].sort((a,b)=>a-b);
- const v=all[Math.max(0,Math.min(all.length-1,all.indexOf(size*mult)+d))];
- size=SIZES.find(s=>MULTS.includes(v/s));mult=v/size;ui()}
+ modal('筹码设置',`<p>当前总投注 ${f(total())}（${CHIPS.length} 个筹码级别）</p>`,
+ CHIPS.map(v=>[`筹码 ${f(v)}`,()=>{size=v;ui();close()},v==size]))}
+function step(d){if(busy)return;const i=Math.max(0,Math.min(CHIPS.length-1,CHIPS.indexOf(size)+d));size=CHIPS[i];ui()}
 function buy(){if(busy||auto)return;modal('奖金游戏','<p>购买奖金游戏功能已关闭，请使用正式旋转触发免费游戏。</p>')}
 function autoMenu(){if(auto){auto=0;ui();return}modal('自动旋转','<p>选择回合数</p>',AUTOS.map(n=>[n+' 次',()=>{close();auto=n;ui();round()}]))}
 const pay=()=>modal('赔付表',`<p>奖励 = 表值 × 投注大小 × 投注倍数</p><table><tr><th>符号<th>3<th>4<th>5</tr>${Object.entries(SYM).map(([k,v])=>[k,[v[0],0,...(P[k]||[])]]).map(([k,v])=>`<tr><td><img src="${IMG[k=='Z'?'W':k]}" width="70" alt=""><br><small>${v[0]}</small><td>${v[2]||'-'}<td>${v[3]||'-'}<td>${v[4]||'-'}</tr>`).join('')}</table>`);
