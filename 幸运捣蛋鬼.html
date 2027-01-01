@@ -116,13 +116,13 @@ async function api(path,body){
    const d=await r.json().catch(()=>({}));if(r.ok&&d.ok!==false)return d;
    if(r.status<500)throw Object.assign(new Error(d.error||d.message||'请求被拒绝'),{final:true});
    throw new Error('服务器繁忙')}
-  catch(e){if(e.final||n>=2)throw e;await new Promise(x=>setTimeout(x,800*(n+1)))}}}
+  catch(e){if(e.final||n>=1)throw e;await new Promise(x=>setTimeout(x,200))}}}
 
 /* 只播放服务器给出的结果，客户端不计算输赢 */
 async function play(d,free){
  clearFx();const grid=d.grid,now=performance.now();
  grid.forEach((col,i)=>col.forEach((c,j)=>{set(i,j,c);cells[i][j].userData.t0=now+(turbo?20:110)*i+j*15}));
- beep(220);await sleep(turbo?180:420);
+ beep(220);await sleep(turbo?180:240);
  if(d.converted?.length){say('召唤百搭！相邻符号变为百搭');beep(660,.3);
   for(const[i,j]of d.converted){set(i,j,{id:'W',x:0});cells[i][j].userData.t0=performance.now()}
   await sleep(700)}
@@ -130,7 +130,7 @@ async function play(d,free){
  wins.forEach(w=>{for(let i=0;i<w.len;i++)winFx(i,+w.line[i],'')});
  for(const l of d.lines||[])for(const [i,j]of(l.winCells||[])){cells[i][j].userData.win=true;winFx(i,j,'')}
  showLines(wins,xm);
- if(d.win){say(`赢得 ${f(d.win)}${xm>1?'（x'+xm+'）':''}`);beep(880,.25);await sleep(turbo?180:Math.min(1600,600*(wins.length+1)))}
+ if(d.win){say(`赢得 ${f(d.win)}${xm>1?'（x'+xm+'）':''}`);beep(880,.25);await sleep(turbo?180:Math.min(800,300*(wins.length+1)))}
  last+=d.win;bal+=d.win;ui();
  if(free&&xm>1&&d.win){const mults=grid.flat().filter(c=>c.x).map(c=>`<span class="chip">x${Number(c.x)}</span>`).join('+');
   beep(1400,.4);await pop('倍数结算','W',`<div class="row"><span>连线奖金</span><b>${f(d.win/xm)}</b></div><div>${mults}</div><div class="big">×${Number(xm)}</div>`,d.win)}}
@@ -138,7 +138,7 @@ async function play(d,free){
 async function show(res,cost){
  const[first,...frees]=res.spins;await play(first,false);
  let left=first.freeLeft;
- if(frees.length){say(`免费旋转 ${left} 次！`);beep(1200,.5);await sleep(1500);
+ if(frees.length){say(`免费旋转 ${left} 次！`);beep(1200,.5);await sleep(300);
   for(const s of frees){say(`免费旋转 剩余 ${left-1}`);await play(s,true);left=s.freeLeft;
    if(s.freeAwarded){say(`额外 +${s.freeAwarded} 次免费旋转`);await sleep(900)}}
   await pop('免费旋转结算','j',`<div class="row"><span>投注总额</span><b>${f(total())}</b></div><div class="row"><span>赢奖倍数</span><b>${+(res.totalWin/total()).toFixed(2)} 倍</b></div>`,res.totalWin,4500)}
@@ -150,7 +150,14 @@ async function round(bought){
  if(bought){say('购买奖金游戏功能暂未开放');return}
  busy=true;last=0;ui();
  say('正在提交注单');
- try{const res=await api('/spin',{requestId:crypto.randomUUID(),size,mult,buy:false});
+ try{
+  const started=performance.now();
+  const promise=api('/spin',{requestId:crypto.randomUUID(),size,mult,buy:false});
+  const spinId=setInterval(()=>cells.forEach((col,i)=>col.forEach((m,j)=>set(i,j,deco()))),50);
+  const res=await promise;
+  clearInterval(spinId);
+  const elapsed=performance.now()-started;
+  if(elapsed<220)await sleep(220-elapsed);
   bal=res.balance;ui();await show(res,total())}
  catch(e){auto=0;say(e.message||'网络异常');await sync()}
  busy=false;ui();
