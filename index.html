@@ -1037,6 +1037,7 @@ mutateState(s=>{
 s.currentUser=u;s.users=s.users||{};const prior={...(s.users[u]||{})};delete prior.password;
 s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email||prior.email||'',balance:Number(auth.balance||0),updatedAt:Date.now()};
 });
+if(authMode==='login'&&loginRequested&&loginReturnPage==='tomboom'){location.href='./tomboom.html';return;}
 enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'注册成功':'登录成功');
 detectClientDeviceSnapshot().then(devInfo=>recordVisitor(authMode==='reg'?`注册新账号 (${email})`:'登录大厅',u,devInfo)).catch(()=>{});
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
@@ -1308,6 +1309,9 @@ window.addEventListener('unhandledrejection',()=>{const b=document.getElementByI
 initGameThumbs();refreshCaptcha();switchAuthTab('reg');
 const refParam=new URLSearchParams(location.search).get('ref');
 if(refParam){const invEl=document.getElementById('authInviteCode');if(invEl)invEl.value=refParam.trim().toUpperCase();}
+const loginRequested=new URLSearchParams(location.search).get('login')==='1';
+const loginReturnPage=new URLSearchParams(location.search).get('return');
+if(loginRequested){try{sessionStorage.removeItem(SESSION_USER_KEY);localStorage.removeItem(SESSION_USER_KEY);sessionStorage.removeItem(MEMBER_TOKEN_KEY);}catch{}}
 const initialSnap=loadState();lastTickerPrevIssue=getPreviousIssueNumber(initialSnap);renderTicker(lastTickerPrevIssue);
 if(!localStorage.getItem(STORAGE_KEY)){state=cloneDefault();saveState(false);}
 const savedUser=currentUsername();
@@ -1316,7 +1320,7 @@ if(savedUser&&loadState().users[savedUser]){
   enterApp(false);
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
-}else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
+}else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();if(loginRequested)openAuthModal('login');}
 const refreshVisibleMemberBalance=()=>{if(document.visibilityState==='visible'&&currentUsername()&&currentMemberToken())refreshConfirmedBalance();};
 setInterval(refreshVisibleMemberBalance,10000);
 window.addEventListener('focus',refreshVisibleMemberBalance);
