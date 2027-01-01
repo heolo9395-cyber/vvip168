@@ -655,11 +655,11 @@ Deno.serve(async (req) => {
       const {data:slot,error:slotError}=await db.from('member_thunder_slot_state').select('free_spins,free_bet').eq('username',member).maybeSingle();if(slotError)throw slotError;
       const isFree=Number(slot?.free_spins||0)>0,effectiveStake=isFree?Number(slot?.free_bet||0):stake,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
       const multipliers=[0,0,0,0.25,0.5,1,2,5,10,25,100],weights=[42,25,13,8,5,3,2,1.2,.7,.09,.01];let roll=random()*weights.reduce((sum,n)=>sum+n,0),index=0;while(index<weights.length-1&&roll>=weights[index])roll-=weights[index++];
-      const payout=Number((effectiveStake*multipliers[index]).toFixed(2)),freeAward=!isFree&&random()<.012?10:0;
-      const outcome={game:'thunder_slot',multiplier:multipliers[index],freeSpin:isFree,freeAward,payout,stake:effectiveStake};
+      const payout=Number((effectiveStake*multipliers[index]).toFixed(2)),scatterCount=isFree?Math.floor(random()*4):(random()<.012?4:Math.floor(random()*4)),freeAward=!isFree&&scatterCount>=4?10:0;
+      const outcome={game:'thunder_slot',multiplier:multipliers[index],scatterCount,freeSpin:isFree,freeAward,payout,stake:effectiveStake};
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
-      return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0)});
+      return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount)});
     }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
