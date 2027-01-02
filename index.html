@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<script>if(!new URLSearchParams(location.search).has("lottery")&&!new URLSearchParams(location.search).has("ref")){location.replace("./slot-lobby.html")}</script>
+<script>const pageParams=new URLSearchParams(location.search);if(pageParams.has("slotLobby"))document.documentElement.classList.add("slot-auth-mode");if(!pageParams.has("lottery")&&!pageParams.has("ref")&&!pageParams.has("slotLobby")){location.replace("./slot-lobby.html")}</script>
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#07101d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -207,8 +207,16 @@ th{color:var(--muted);white-space:nowrap}
 .support-chat-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#080e19;color:#fff;font:inherit;font-size:13px;outline:none}
 .support-chat-compose textarea:focus{border-color:var(--gold)}
   </style>
+<style>
+html.slot-auth-mode,html.slot-auth-mode body{height:100%;overflow:hidden}
+html.slot-auth-mode #appView{display:none!important}
+html.slot-auth-mode #slotLobbyLoginBackdrop{display:block}
+html.slot-auth-mode #authView{background:rgba(4,9,17,.5);backdrop-filter:blur(2px)}
+#slotLobbyLoginBackdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1}
+</style>
 </head>
 <body>
+<iframe id="slotLobbyLoginBackdrop" src="./slot-lobby.html" title="Slot lobby" aria-hidden="true"></iframe>
 <audio id="ambientAudio" preload="auto" playsinline></audio>
 
 <div id="authView">
@@ -1040,7 +1048,7 @@ s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email
 });
 enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'注册成功':'登录成功');
 detectClientDeviceSnapshot().then(devInfo=>recordVisitor(authMode==='reg'?`注册新账号 (${email})`:'登录大厅',u,devInfo)).catch(()=>{});
-if(new URLSearchParams(location.search).get('lottery')==='1'){location.replace('./slot-lobby.html');return;}
+if(new URLSearchParams(location.search).get('lottery')==='1'||new URLSearchParams(location.search).has('slotLobby')){location.replace('./slot-lobby.html');return;}
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
@@ -1319,6 +1327,7 @@ if(savedUser&&loadState().users[savedUser]){
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
 }else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
+if(new URLSearchParams(location.search).has('slotLobby')){if(savedUser&&loadState().users[savedUser])location.replace('./slot-lobby.html');else openAuthModal('login');}
 const refreshVisibleMemberBalance=()=>{if(document.visibilityState==='visible'&&currentUsername()&&currentMemberToken())refreshConfirmedBalance();};
 setInterval(refreshVisibleMemberBalance,10000);
 window.addEventListener('focus',refreshVisibleMemberBalance);
