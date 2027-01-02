@@ -234,6 +234,25 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
   return {spins:[first],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:first.payout,totalWin:first.payout,grid:first.grid,boards:first.boards};
 }
 
+function fruitJungleSlotOutcome(stake: number) {
+  const weights=[5,7,6,9,10,8,11],pays:Record<number,number[]>={0:[15,60,250],2:[10,40,150],1:[8,30,100],5:[5,20,75],3:[4,12,50],4:[3,10,40],6:[2,8,30],7:[15,60,250]};
+  const lines='11111 00000 22222 01210 21012 00100 22122 12221 10001 10101 12121 01010 21212 11011 11211 02020 20202 01110 21110 00200'.split(' ').map(line=>[...line].map(Number));
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  const fruit=()=>{let roll=random()*56;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return i;}return weights.length-1;};
+  const cell=(free:boolean)=>{const roll=random();return roll<.025?7:!free&&roll<.051?8:fruit();};
+  const makeGrid=(free:boolean)=>Array.from({length:5},()=>Array.from({length:3},()=>cell(free)));
+  const evaluate=(grid:number[][])=>{let amount=0;const hits:number[][]=[];for(const line of lines){const symbols=line.map((row,column)=>grid[column][row]);let best=0,length=0;for(let symbol=0;symbol<8;symbol++){let count=0;while(count<5&&(symbols[count]===symbol||symbols[count]===7))count++;if(count>=3&&pays[symbol][count-3]>best){best=pays[symbol][count-3];length=count;}}if(best){amount+=best;hits.push(line.slice(0,length).map((row,column)=>column*3+row));}}return{amount,hits};};
+  const cap=Math.round(stake*5000*100)/100,rounds:any[]=[];let total=0,freeAward=0;
+  const settle=(grid:number[][],kind:'paid'|'free',extra:any={})=>{const result=evaluate(grid),payout=Math.min(Math.round(result.amount*stake/20*100)/100,Math.max(0,cap-total));total+=payout;rounds.push({kind,grid,payout,hits:result.hits,...extra});return payout;};
+  let grid=makeGrid(false),boxCells:number[]=[],boxSymbol=-1;
+  if(random()<.035){const choices=Array.from({length:15},(_,index)=>index);for(let i=choices.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}boxCells=choices.slice(0,5+Math.floor(random()*6));boxSymbol=fruit();for(const index of boxCells)grid[Math.floor(index/3)][index%3]=boxSymbol;}
+  settle(grid,'paid',{boxCells,boxSymbol});
+  const scatters=grid.flat().filter(symbol=>symbol===8).length;if(scatters>=3)freeAward=[8,10,15][Math.min(scatters,5)-3];
+  if(freeAward>0){let sticky=new Set<number>([7]);for(let count=0;count<freeAward&&total<cap;count++){const revealedSymbol=fruit();grid=makeGrid(true);for(let index=0;index<15;index++)if(!sticky.has(index)&&grid[Math.floor(index/3)][index%3]===revealedSymbol)sticky.add(index);for(const index of sticky)grid[Math.floor(index/3)][index%3]=revealedSymbol;settle(grid,'free',{revealedSymbol,sticky:[...sticky]});}}
+  total=Math.min(Math.round(total*100)/100,cap);
+  return{game:'fruit_jungle',rounds,payout:total,totalWin:total,freeAward};
+}
+
 function iceSlotOutcome(stake: number) {
   const symbolValue=[.2,.2,.25,.25,.3,.3,.5,.6,.8,1],symbolColor=[1,2,1,2,1,2,1,2,1,2],weights=[14,14,13,13,12,12,7,6,5,4],lengthMultiplier=[1,2.5,6];
   const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
@@ -698,6 +717,16 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
       return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount),multiplierValues:Array.isArray(played.outcome?.multiplierValues)?played.outcome.multiplierValues:multiplierValues,multiplierSum:Number(played.outcome?.multiplierSum??multiplierSum)});
+    }
+    if (action === 'fruit_jungle_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake);
+      const validStakes=new Set([0.2,0.5,1,2,3,4,5,8,10,12,15,20,25,30,35,40,45,50,60,70,80,90,95,98,100]);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!validStakes.has(stake))return reply(400,{error:'invalid fruit jungle wager'});
+      const outcome=fruitJungleSlotOutcome(stake),savedOutcome={...outcome,spinStake:stake,freeSpin:false};
+      const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:stake,p_payout:outcome.payout,p_free_award:0,p_is_free:false,p_start_step:0,p_next_step:0,p_outcome:savedOutcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('slot spin state changed'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
+      const confirmed=played.outcome||savedOutcome;
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),payout:Number(confirmed.payout||0),rounds:Array.isArray(confirmed.rounds)?confirmed.rounds:outcome.rounds,freeAward:Number(confirmed.freeAward||0),spinStake:stake});
     }
     if (action === 'ice_slot_spin') {
       const requestId=text(body.requestId,80),stake=Number(body.stake);

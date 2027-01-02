@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vvip168-shell-v2';
-const APP_SHELL = ['./', './index.html', './slot-lobby.html', './Q\u7248\u8d22\u795e\u5230.html', './%E8%A5%BF%E9%83%A8%E7%89%9B%E4%BB%94.html', './%E5%86%B0%E5%A4%A9%E9%9B%AA%E5%9C%B0%E8%80%81%E8%99%8E%E6%9C%BA.html', './ice-world-cover.webp', './western-cowboy-cover.webp', './pharaoh-vault-cover.webp', './sugar-rush-7x7.htm', './site.webmanifest', './pwa-icon.svg'];
+const CACHE_NAME = 'vvip168-shell-v3';
+const APP_SHELL = ['./', './index.html', './slot-lobby.html', './%E6%B0%B4%E6%9E%9C%E4%B8%9B%E6%9E%97.html', './fruit-jungle-cover.webp', './Q\u7248\u8d22\u795e\u5230.html', './%E8%A5%BF%E9%83%A8%E7%89%9B%E4%BB%94.html', './%E5%86%B0%E5%A4%A9%E9%9B%AA%E5%9C%B0%E8%80%81%E8%99%8E%E6%9C%BA.html', './ice-world-cover.webp', './western-cowboy-cover.webp', './pharaoh-vault-cover.webp', './sugar-rush-7x7.htm', './site.webmanifest', './pwa-icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
