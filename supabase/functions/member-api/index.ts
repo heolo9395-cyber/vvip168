@@ -192,7 +192,7 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
   const makeSpin=(free:boolean)=>{
     let grid=generate();
     let payout=0,combo=0,freeAward=0;
-    const boards:Array<{grid:any[][];payout:number;winCells:number[][];convertedCells:number[][];splitWildCells:number[][]}>=[];
+    const boards:Array<{grid:any[][];payout:number;winCells:number[][];lockedCells:number[][];convertedCells:number[][];splitWildCells:number[][]}>=[];
     for(let cascade=0;cascade<12;cascade++){
       let cascadePayout=0,waysTotal=0;const winCells:number[][]=[];
       for(let symbol=0;symbol<8;symbol++){
@@ -211,22 +211,23 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
           for(let col=0;col<hitCount;col++)for(let row=0;row<4;row++)if(grid[col][row].s===symbol||grid[col][row].s===9)winCells.push([col,row]);
         }
       }
-      if(cascadePayout<=0){boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:0,winCells:[],convertedCells:[],splitWildCells:[]});break;}
+      if(cascadePayout<=0){boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:0,winCells:[],lockedCells:[],convertedCells:[],splitWildCells:[]});break;}
       combo++;
       const multiplier=[1,2,3,5,10][Math.min(combo-1,4)];
       const multiplied=Math.round(cascadePayout*multiplier*100)/100;
       payout+=multiplied;
       const boardGrid=grid.map(col=>col.map(cell=>({...cell})));
-      const allWinning=new Set(winCells.map(([column,row])=>`${column}:${row}`)),winning=new Set(allWinning),convertedCells:number[][]=[],splitWildCells:number[][]=[];
+      const allWinning=new Set(winCells.map(([column,row])=>`${column}:${row}`)),winning=new Set(allWinning),lockedCells:number[][]=[],convertedCells:number[][]=[],splitWildCells:number[][]=[];
       for(const key of [...allWinning]){const [column,row]=key.split(':').map(Number),cell=grid[column][row];if(!cell.g)continue;cell.s=9;cell.g=false;cell.big=random()<.06;winning.delete(key);convertedCells.push([column,row]);}
-      for(const [column,row] of convertedCells){if(!grid[column][row].big)continue;const eligible:string[]=[];grid.forEach((col,c)=>col.forEach((cell,r)=>{if(c>0&&cell.s<8&&!winning.has(`${c}:${r}`))eligible.push(`${c}:${r}`)}));for(let n=1+Math.floor(random()*4);n>0&&eligible.length;n--){const selected=Math.floor(random()*eligible.length),key=eligible.splice(selected,1)[0],[c,r]=key.split(':').map(Number),cell=grid[c][r];cell.s=9;cell.g=false;cell.big=false;splitWildCells.push([c,r]);}}
-      boards.push({grid:boardGrid,payout:multiplied,winCells,convertedCells,splitWildCells});
+      for(const key of [...winning]){const [column,row]=key.split(':').map(Number),cell=grid[column][row];cell.g=true;winning.delete(key);lockedCells.push([column,row]);}
+      for(const [column,row] of convertedCells){if(!grid[column][row].big)continue;const eligible:string[]=[];grid.forEach((col,c)=>col.forEach((cell,r)=>{if(c>0&&cell.s<8&&!cell.g&&!winning.has(`${c}:${r}`))eligible.push(`${c}:${r}`)}));for(let n=1+Math.floor(random()*4);n>0&&eligible.length;n--){const selected=Math.floor(random()*eligible.length),key=eligible.splice(selected,1)[0],[c,r]=key.split(':').map(Number),cell=grid[c][r];cell.s=9;cell.g=false;cell.big=false;splitWildCells.push([c,r]);}}
+      boards.push({grid:boardGrid,payout:multiplied,winCells,lockedCells,convertedCells,splitWildCells});
       grid=grid.map((col,column)=>{const kept=col.filter((_,row)=>!winning.has(`${column}:${row}`));const fill=[];while(fill.length+kept.length<4)fill.unshift(newTile(column,cascade));return [...fill,...kept]});
       if(cascade>=5||random()<=.035){const eligible:string[]=[];grid.forEach((col,column)=>col.forEach((cell,row)=>{if(column>0&&cell.s<8&&!cell.g)eligible.push(`${column}:${row}`)}));for(let n=1+Math.floor(random()*4);n>0&&eligible.length;n--){const selected=Math.floor(random()*eligible.length),key=eligible.splice(selected,1)[0],[column,row]=key.split(':').map(Number);grid[column][row].g=true;}}
       const fsCount=grid.flat().filter(cell=>cell.s===8).length;
       if(fsCount>=3&&!free)freeAward=Math.max(freeAward,10);
     }
-    if(boards.length&&boards[boards.length-1].payout>0)boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:0,winCells:[],convertedCells:[],splitWildCells:[]});
+    if(boards.length&&boards[boards.length-1].payout>0)boards.push({grid:grid.map(col=>col.map(cell=>({...cell}))),payout:0,winCells:[],lockedCells:[],convertedCells:[],splitWildCells:[]});
     return {grid:grid.map(col=>col.map(cell=>({...cell}))),boards,payout:Math.min(Math.round(payout*100)/100,stake*5000),freeAward,freeLeft:freeAward};
   };
   const first=makeSpin(isFree);
