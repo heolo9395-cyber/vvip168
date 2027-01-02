@@ -50,16 +50,17 @@ for(let r=0;r<5;r++)for(let c=0;c<5;c++){const m=plane(112,112,tiles[(r*3+c)%10]
 function label(w,h,x,y,draw){const t=canvasTex(w,h,draw);plane(w,h,t,x,y,2);return t}
 const box=(name,val)=>g=>{const w=g.canvas.width;text(g,name,w/2,13,18,w,'#9fe4ff');text(g,val(),w/2,39,28,w-8)};
 const hud=[
- label(145,56,97,1198,box('投注×倍数 ▸',()=>BETS[bi]+' × '+SIZES[li])),
- label(140,56,660,1198,box('额外生命',()=>'❤ '+lives)),
- label(230,56,138,1298,box('金币',()=>bal.toLocaleString())),
- label(200,56,620,1298,box('赢得',()=>win.toLocaleString())),
+ label(145,56,97,1198,box('\u6295\u6ce8\u00d7\u500d\u6570 \u25b8',()=>BETS[bi]+' \u00d7 '+SIZES[li])),
+ label(140,56,660,1198,box('\u989d\u5916\u751f\u547d',()=>'\u2764 '+lives)),
+ label(230,56,138,1298,box('\u91d1\u5e01',()=>bal.toLocaleString())),
+ label(200,56,620,1298,box('\u4e0b\u6ce8\u6570\u76ee',()=>stake().toLocaleString())),
  label(660,140,378,1070,g=>{
   text(g,msg,330,18,28,640,'#ffe58a');
-  const bar=(y,f,col,s)=>{g.fillStyle='#03204acc';g.fillRect(20,y,620,26);g.fillStyle=col;g.fillRect(20,y,620*f,26);g.strokeStyle='#bfeaff';g.lineWidth=2;g.strokeRect(20,y,620,26);text(g,s,330,y+14,20,600)};
-  bar(40,1-ice/12,'#8fe6ff',bonus?'巨冰石已粉碎':`巨冰石 剩余 ${ice}/12`);
-  bar(74,blue/10,'#1e7bff',`倍数条 ${blue}/10　当前 ×${mult}`);
-  bar(108,purple/10,'#a04be8',`生命条 ${purple}/10　生命 ${lives}`)})];
+  const boxes=(y,count,filled,color,label)=>{text(g,label,96,y+11,17,180,'#d8f5ff');for(let i=0;i<count;i++){const x=205+i*36;g.beginPath();g.roundRect(x,y,31,22,4);g.fillStyle=i<filled?color:'#03204acc';g.fill();g.strokeStyle=i<filled?'#e4faff':'#76bde5';g.lineWidth=1.5;g.stroke()}};
+  boxes(40,12,ice,'#8fe6ff','\u5de8\u51b0\u77f3 '+ice+'/12');
+  boxes(74,10,blue,'#1e7bff','\u84dd\u7b26\u53f7 '+blue+'/10 \u00d7'+mult);
+  boxes(108,10,purple,'#a04be8','\u7d2b\u7b26\u53f7 '+purple+'/10 \u2764'+lives)
+ })];
 const ring=(x,y,r)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-7,r,48),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true}));m.position.set(x,H-y,3);m.visible=false;S.add(m);return m};
 const autoRing=ring(229,1195,46),turboRing=ring(525,1195,46),spinRing=ring(378,1200,92);
 const refresh=()=>{hud.forEach(t=>t.redraw());autoRing.visible=auto;turboRing.visible=turbo;spinRing.visible=busy};
