@@ -1436,7 +1436,7 @@ if(authMode==='reg'){
 const auth=await verifyMemberAccount(u,p,authMode==='reg'?'register':'login',{email,inviteCode});
 try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER_KEY,u);sessionStorage.setItem(MEMBER_TOKEN_KEY,auth.token);}catch{}
 const devInfo=await detectClientDeviceSnapshot();const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users=s.users||{};const prior={...(s.users[u]||{})};delete prior.password;s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email||prior.email||'',balance:Number(auth.balance||0),updatedAt:Date.now(),lastDevice:devInfo};});
-await syncPromise;enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'Registration successful':'Login successful');
+void syncPromise.catch(error=>console.warn('Member login state sync failed:',error));enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'Registration successful':'Login successful');
 detectClientDeviceSnapshot().then(info=>recordVisitor(authMode==='reg'?`Registered account (${email})`:'Member login',u,info)).catch(()=>{});
 if(new URLSearchParams(location.search).has('slotLobby')){location.replace('./slot-lobby.html');return;}
 }catch(err){console.error(err);showToast(err.message||'Authentication failed; try again');}
