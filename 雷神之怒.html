@@ -134,7 +134,7 @@ $('m0').onclick=()=>modal('<h3>\u6295\u6ce8\u8bbe\u7f6e</h3><p>\u4f7f\u7528\u5de
 $('m1').onclick=()=>modal('<h3>\u670d\u52a1\u7aef\u7ed3\u7b97</h3><p>\u6bcf\u6b21\u65cb\u8f6c\u7684\u5956\u91d1\u548c\u4f1a\u5458\u4f59\u989d\u7531\u4f1a\u5458\u670d\u52a1\u786e\u8ba4\u3002</p>');
 $('m2').onclick=()=>{sound=!sound;$('info').textContent=sound?'声音已开启':'声音已关闭';beep(660)};
 $('m3').onclick=()=>modal('<h3>最近记录</h3>'+(log.length?'<table>'+log.map(r=>`<tr><td>${r.t}</td><td>投 ${fmt(r.b)}</td><td>赢 ${fmt(r.w)}</td></tr>`).join('')+'</table>':'<p>还没有记录，先旋转一次。</p>'));
-$('m4').onclick=()=>{auto=false;hud();location.href='./slot-lobby.html'};
+$('m4').onclick=()=>{auto=false;hud();location.href='./老虎机大厅.html'};
 new ResizeObserver(()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.left=-2.5;cam.right=2.5;cam.top=3;cam.bottom=-3;cam.updateProjectionMatrix();clearTags()}).observe($('stage'));
 // 闪电：scatter 与倍数符号落地时从顶部劈下
 function thunder(){if(!sound)return;try{ac=ac||new AudioContext();const n=ac.sampleRate*.6,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
@@ -261,6 +261,6 @@ const memberToken=()=>sessionStorage.getItem('marksix_member_token_v1')||'';
 function memberMessage(text){$('info').textContent=text}
 async function thunderRequest(action,values={},timeoutMs=15000){const user=memberUser(),token=memberToken();if(!user||!token)throw new Error('??????');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{const r=await fetch(THUNDER_API,{method:'POST',headers:{apikey:THUNDER_KEY,Authorization:`Bearer ${THUNDER_KEY}`,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:user,...values}),signal:controller.signal});const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||'??????????');return d}catch(error){if(error.name==='AbortError')throw new Error('\u670d\u52a1\u5668\u54cd\u5e94\u8d85\u65f6\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u91cd\u8bd5');throw error}finally{clearTimeout(timer)}}
 async function refreshThunderBalance(){try{const s=await thunderRequest('thunder_slot_state');bal=Number(s.balance||0)*1000;free=Number(s.freeSpins||0);hud();memberMessage('\u4f1a\u5458\u4f59\u989d\u5df2\u540c\u6b65')}catch(e){bal=0;free=0;hud();memberMessage(memberToken()?'\u4f59\u989d\u540c\u6b65\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5':'\u8bf7\u5148\u767b\u5f55\u4f1a\u5458')}}
-$('m0').onclick=()=>modal('<h3>\u6295\u6ce8\u8bbe\u7f6e</h3><p>\u4f7f\u7528\u5de6\u53f3\u6309\u94ae\u8c03\u6574\u6bcf\u6b21\u6295\u6ce8\u91d1\u989d\u3002</p>');$('m4').onclick=()=>{auto=false;hud();location.href='./slot-lobby.html'};$('spin').onclick=play;
+$('m0').onclick=()=>modal('<h3>\u6295\u6ce8\u8bbe\u7f6e</h3><p>\u4f7f\u7528\u5de6\u53f3\u6309\u94ae\u8c03\u6574\u6bcf\u6b21\u6295\u6ce8\u91d1\u989d\u3002</p>');$('m4').onclick=()=>{auto=false;hud();location.href='./老虎机大厅.html'};$('spin').onclick=play;
 refreshThunderBalance();setInterval(()=>{if(!busy&&document.visibilityState==='visible')refreshThunderBalance()},15000);
 </script></body></html>

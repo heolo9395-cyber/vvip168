@@ -313,7 +313,7 @@ setInterval(()=>{if(touched&&!playing&&!busy&&!document.hidden&&performance.now(
  const hide=()=>{dialog.setAttribute('aria-hidden','true');document.getElementById('gameExitOpen').focus()};
  document.getElementById('gameExitOpen').addEventListener('click',show);
  document.getElementById('exitGameStay').addEventListener('click',hide);
- document.getElementById('exitGameConfirm').addEventListener('click',()=>{location.href='./slot-lobby.html'});
+ document.getElementById('exitGameConfirm').addEventListener('click',()=>{location.href='./老虎机大厅.html'});
  dialog.addEventListener('click',e=>{if(e.target===dialog)hide()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.getAttribute('aria-hidden')==='false')hide()});
  history.pushState({gameExitGuard:true},'',location.href);

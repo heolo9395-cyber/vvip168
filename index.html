@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<script>const pageParams=new URLSearchParams(location.search);if(!pageParams.has("lottery")&&!pageParams.has("ref")){location.replace("./slot-lobby.html")}</script>
+<script>const pageParams=new URLSearchParams(location.search);if(!pageParams.has("lottery")&&!pageParams.has("ref")){location.replace("./老虎机大厅.html")}</script>
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#07101d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -294,7 +294,7 @@ th{color:var(--muted);white-space:nowrap}
 <nav class="front-nav" aria-label="前台导航">
   <div class="front-nav-inner">
     <button type="button" class="fnav-item active" data-nav="lobby" onclick="handleFrontNav('lobby')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg><span class="nav-label">&#30005;&#23376;&#24425;&#31080;</span></button>
-    <button type="button" class="fnav-item" data-nav="slots" onclick="window.location.href='./slot-lobby.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">&#22823;&#21381;</span></button>
+    <button type="button" class="fnav-item" data-nav="slots" onclick="window.location.href='./老虎机大厅.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">老虎机大厅</span></button>
     <button type="button" class="fnav-item" data-nav="casino" onclick="if(!currentUsername()){openAuthModal('login');return}window.location.href='./casino-lobby.html'"><span class="nav-label">电子赌场</span></button>
     <button type="button" class="fnav-item" data-nav="marksix" onclick="handleFrontNav('marksix')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="8" cy="14" r="2"/><circle cx="15" cy="14" r="2"/><path d="M5 20h14"/></svg><span class="nav-label">极速六合彩</span></button>
     <button type="button" class="fnav-item" data-nav="bingo" onclick="handleFrontNav('bingo')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/></svg><span class="nav-label">台湾宾果</span></button>
