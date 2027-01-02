@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="./pwa-icon.svg">
-<title>新澳门极速彩票 · 台湾539 · 金钻零九 · VIP 国际专业版 (USDT)</title>
+<title>VVIP168</title>
 <style>
 :root{
 --bg:#070b14;--surface:#111827;--surface-2:#182235;
@@ -30,9 +30,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC
 .auth-nav .auth-tabs{width:min(280px,100%);margin:0}
 .auth-nav{align-items:center;gap:10px}
 .auth-close{border:1px solid var(--border);background:var(--surface-2);color:#fff;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
-.auth-card{width:100%;max-width:410px;margin:auto;background:rgba(17,24,39,.85);backdrop-filter:blur(20px);border:1px solid var(--border-gold);border-radius:18px;padding:32px 26px;box-shadow:0 25px 60px rgba(0,0,0,.7)}
+@property --auth-border-angle{syntax:"<angle>";inherits:false;initial-value:0deg}.auth-card{width:100%;max-width:410px;margin:auto;position:relative;background:linear-gradient(rgba(17,24,39,.94),rgba(17,24,39,.94)) padding-box,conic-gradient(from var(--auth-border-angle),#f5c451,#fff0a8,#67e8f9,#d946ef,#f5c451) border-box;backdrop-filter:blur(20px);border:2px solid transparent;border-radius:18px;padding:32px 26px;box-shadow:0 25px 60px rgba(0,0,0,.7);animation:auth-border-orbit 6s linear infinite}@keyframes auth-border-orbit{to{--auth-border-angle:360deg}}@media(prefers-reduced-motion:reduce){.auth-card{animation:none}}
 .auth-brand{text-align:center;margin-bottom:24px}
-.auth-logo{width:56px;height:56px;margin:0 auto 12px;border-radius:16px;background:var(--gold-grad);color:#070b14;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900}
+.auth-logo{width:64px;height:64px;margin:0 auto 12px;border-radius:16px;object-fit:cover;display:block;border:1px solid var(--border-gold);box-shadow:0 7px 22px rgba(245,196,81,.2)}
 .auth-brand h1{font-size:22px;font-weight:800}
 .auth-brand p{font-size:11px;color:var(--gold-light);letter-spacing:2px;margin-top:4px;opacity:.85}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(7,11,20,.8);border-radius:10px;padding:4px;margin-bottom:20px;border:1px solid var(--border)}
@@ -221,9 +221,9 @@ th{color:var(--muted);white-space:nowrap}
 </nav>
 <div class="auth-card">
 <div class="auth-brand">
-<div class="auth-logo">澳</div>
-<h1>新澳门极速彩票</h1>
-<p>VIP USDT · 六合彩 · 宾果 · 539 · 金钻零九</p>
+<img class="auth-logo" src="./assets/images/vvip168-brand-logo.jpg" onerror="this.onerror=null;this.src='./vvip168-brand-logo.jpg'" alt="VVIP168 Logo" width="64" height="64">
+<h1 id="authBrandTitle">VVIP168</h1>
+<p>全网最靠谱 · 安全的虚拟货币投注网站</p>
 </div>
 <form id="authForm" onsubmit="handleAuthSubmit(event)" novalidate>
 <p class="req-legend"><span class="req-star">*</span> 必填项</p>
@@ -237,9 +237,14 @@ th{color:var(--muted);white-space:nowrap}
 <input type="email" id="authEmail" placeholder="请输入常用邮箱" autocomplete="email">
 <div class="field-error" id="errEmail"></div>
 </div>
+<div id="regPhoneGroup" class="input-group">
+<label for="authPhone">手机号码<span class="req-star">*</span></label>
+<input type="tel" id="authPhone" placeholder="请输入手机号码" autocomplete="tel" inputmode="tel">
+<div class="field-error" id="errPhone"></div>
+</div>
 <div class="input-group">
 <label for="authPass">登录密码<span class="req-star">*</span></label>
-<input type="password" id="authPass" placeholder="请输入登录密码" required>
+<input type="password" id="authPass" placeholder="请输入登录密码" minlength="6" maxlength="256" required>
 <div class="field-error" id="errPass"></div>
 </div>
 <div id="regConfirmPassGroup" class="input-group">
@@ -1000,9 +1005,9 @@ async function refreshSupportChat(showError=false){if(supportChatBusy)return;sup
 function openSupportChat(){if(!currentUsername())return showToast('请先登录');document.getElementById('supportChatModal').classList.add('show');refreshSupportChat(true);clearInterval(supportChatTimer);supportChatTimer=setInterval(()=>{if(document.getElementById('supportChatModal').classList.contains('show'))refreshSupportChat();},5000);}
 function closeSupportChat(){clearInterval(supportChatTimer);supportChatTimer=null;document.getElementById('supportChatModal').classList.remove('show');}
 async function sendSupportMessage(){const input=document.getElementById('supportChatInput'),button=document.getElementById('supportChatSend'),message=input.value.trim();if(!message)return;if(button.disabled)return;button.disabled=true;try{await supportChatRequest('member_send',{message});input.value='';await refreshSupportChat(true);}catch(err){showToast(err.message);}finally{button.disabled=false;}}
-function clearAuthErrors(){['authUser','authEmail','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.classList.remove('is-invalid'));['errUser','errEmail','errPass','errPassConfirm','errCaptcha'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='';el.classList.remove('show');}});}
+function clearAuthErrors(){['authUser','authEmail','authPhone','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.classList.remove('is-invalid'));['errUser','errEmail','errPhone','errPass','errPassConfirm','errCaptcha'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='';el.classList.remove('show');}});}
 function setFieldError(inputId,errId,msg){document.getElementById(inputId)?.classList.add('is-invalid');const el=document.getElementById(errId);if(el){el.textContent=msg;el.classList.add('show');}}
-['authUser','authEmail','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.addEventListener('input',clearAuthErrors));
+['authUser','authEmail','authPhone','authPass','authPassConfirm','captchaInput'].forEach(id=>document.getElementById(id)?.addEventListener('input',clearAuthErrors));
 function showToast(msg){const el=document.getElementById('toast');el.classList.remove('recharge-success');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),2400);}
 const rechargeBlessings=['祝您好运连连，收益满满！','祝您财运亨通，好事成双！','愿您手气旺旺，惊喜不断！','祝您充值顺利，马上迎来好运！','愿您今日鸿运当头，收获满满！'];
 function showRechargeSuccessPopup(amount){const el=document.getElementById('toast');el.classList.add('recharge-success','show');el.textContent=`✅ 充值申请成功\n金额：${Number(amount||0).toFixed(2)} USDT\n${rechargeBlessings[Math.floor(Math.random()*rechargeBlessings.length)]}\n请等待后台审核到账`;clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show','recharge-success'),5000);}
@@ -1017,8 +1022,8 @@ function escapeHtml(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&am
 function switchAuthTab(mode){
 clearAuthErrors();authMode=mode;const reg=mode==='reg';
 document.getElementById('tabLogin').classList.toggle('active',!reg);document.getElementById('tabReg').classList.toggle('active',reg);
-document.getElementById('regEmailGroup').style.display=reg?'block':'none';document.getElementById('regConfirmPassGroup').style.display=reg?'block':'none';document.getElementById('regInviteGroup').style.display=reg?'block':'none';document.getElementById('regCaptchaGroup').style.display=reg?'block':'none';
-document.getElementById('authEmail').required=reg;document.getElementById('authPassConfirm').required=reg;document.getElementById('captchaInput').required=reg;
+document.getElementById('regEmailGroup').style.display=reg?'block':'none';document.getElementById('regPhoneGroup').style.display=reg?'block':'none';document.getElementById('regConfirmPassGroup').style.display=reg?'block':'none';document.getElementById('regInviteGroup').style.display=reg?'block':'none';document.getElementById('regCaptchaGroup').style.display=reg?'block':'none';
+document.getElementById('authEmail').required=reg;document.getElementById('authPhone').required=reg;document.getElementById('authPassConfirm').required=reg;document.getElementById('captchaInput').required=reg;document.getElementById('authBrandTitle').textContent=reg?'VVIP168':'VVIP68';
 document.getElementById('authPassConfirm').value='';document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册':'立即登录';
 if(reg)refreshCaptcha();
 }
@@ -1034,15 +1039,15 @@ clearAuthErrors();
 const snap=loadState(),u=document.getElementById('authUser').value.trim(),p=document.getElementById('authPass').value;
 if(!u){setFieldError('authUser','errUser','请填写会员账号');return;}
 if(!p){setFieldError('authPass','errPass','请填写登录密码');return;}
-let email='';
+let email='',phone='';
 if(authMode==='reg'){
-email=document.getElementById('authEmail').value.trim();const passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
-if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
+email=document.getElementById('authEmail').value.trim();phone=document.getElementById('authPhone').value.trim();const passConfirm=document.getElementById('authPassConfirm').value,capRaw=document.getElementById('captchaInput').value.trim();
+if(p.length<6){setFieldError('authPass','errPass','密码至少需要6位');return;}if(!/^\+?[\d\s().-]{6,24}$/.test(phone)){setFieldError('authPhone','errPhone','请填写有效手机号码');return;}if(!isValidEmail(email)){setFieldError('authEmail','errEmail','邮箱无效');return;}
 if(!passConfirm||p!==passConfirm){setFieldError('authPassConfirm','errPassConfirm','两次密码不一致');return;}
 if(!capRaw||Number(capRaw)!==captchaAnswer){refreshCaptcha();setFieldError('captchaInput','errCaptcha','验证码错误');return;}
 }
 const inviteCode=String(document.getElementById('authInviteCode')?.value||'').trim().toUpperCase();
-const auth=await verifyMemberAccount(u,p,authMode==='reg'?'register':'login',{email,inviteCode});
+const auth=await verifyMemberAccount(u,p,authMode==='reg'?'register':'login',{email,phone:authMode==='reg'?phone:'',inviteCode});
 try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER_KEY,u);sessionStorage.setItem(MEMBER_TOKEN_KEY,auth.token);}catch{}
 confirmedMemberBalance=Number(auth.balance||0);hasConfirmedMemberBalance=true;
 mutateState(s=>{

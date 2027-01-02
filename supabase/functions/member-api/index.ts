@@ -594,6 +594,7 @@ Deno.serve(async (req) => {
     }
     if (action === 'auth') {
       if (!username || !password || password.length > 256) return reply(400, { error: 'è´¦å·æˆ–å¯†ç æ— æ•ˆ' });
+      if (body.mode === 'register' && password.length < 6) return reply(400, { error: '注册密码至少需要6位' });
       const { data: blocked, error: blockError } = await db.from('deleted_member_accounts').select('username').eq('username', username).maybeSingle();
       if (blockError) throw blockError;
       if (blocked) return reply(403, { error: 'è¯¥è´¦å·å·²åœç”¨' });
@@ -605,9 +606,11 @@ Deno.serve(async (req) => {
       const { data: account } = await db.from('member_accounts').select('password_salt,password_hash,balance,profile').eq('username', username).maybeSingle();
       if (body.mode === 'register') {
         if (legacy || account) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨' });
+        const phone = text(body.phone, 32);
+        if (!/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { error: '请填写有效手机号码' });
         const salt = randomToken(), inviteCode = text(body.inviteCode, 40).toUpperCase();
         const matchedAgent = inviteCode ? Object.values(payload.agents || {}).find((agent: any) => String(agent?.inviteCode || '').toUpperCase() === inviteCode) as any : null;
-        const profile = { role: 'VIP1', email: text(body.email, 254), regTime: new Date().toLocaleString('sv-SE').replace('T', ' '), firstDepositBonusEligible: true, inviteCode, inviterAgentTgId: matchedAgent?.tgId || '' };
+        const profile = { role: 'VIP1', email: text(body.email, 254), phone, regTime: new Date().toLocaleString('sv-SE').replace('T', ' '), firstDepositBonusEligible: true, inviteCode, inviterAgentTgId: matchedAgent?.tgId || '' };
         const { error } = await db.from('member_accounts').insert({ username, password_salt: salt, password_hash: await passwordHash(password, salt), profile, balance: 0 });
         if (error) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨æˆ–æ³¨å†Œå¤±è´¥' });
         payload.users = { ...(payload.users || {}), [username]: { ...profile, balance: 0, updatedAt: Date.now() } };
