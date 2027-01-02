@@ -409,8 +409,17 @@ th{color:var(--muted);white-space:nowrap}
     #marksixSection .studio-grid>.tray-box{display:none!important}
   </style>
 <script src="./member-client.js"></script>
+<style>
+html.slot-auth-mode,html.slot-auth-mode body{height:100%;overflow:hidden}
+html.slot-auth-mode #appView{display:none!important}
+html.slot-auth-mode #slotLobbyLoginBackdrop{display:block}
+html.slot-auth-mode #authView{background:rgba(4,9,17,.5);backdrop-filter:blur(2px)}
+#slotLobbyLoginBackdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1}
+</style>
+<script>if(new URLSearchParams(location.search).has("slotLobby"))document.documentElement.classList.add("slot-auth-mode")</script>
 </head>
 <body>
+<iframe id="slotLobbyLoginBackdrop" src="./slot-lobby.html" title="Slot lobby" aria-hidden="true"></iframe>
 <audio id="ambientAudio" preload="auto" playsinline></audio>
 
 <div id="authView">
@@ -1409,7 +1418,7 @@ document.getElementById('authEmail').required=reg;document.getElementById('authP
 document.getElementById('authPassConfirm').value='';document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册':'立即登录';
 if(reg)refreshCaptcha();
 }
-function openAuthModal(mode='reg'){switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
+function openAuthModal(mode='reg'){const params=new URLSearchParams(location.search);if(!params.has('slotLobby')){params.set('slotLobby','1');params.set('authMode',mode);location.replace('./macau-lottery.html?'+params.toString());return;}switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
 function closeAuthModal(){document.getElementById('authView').classList.remove('show');}
 
 async function handleAuthSubmit(e){
@@ -1428,6 +1437,7 @@ try{sessionStorage.setItem(SESSION_USER_KEY,u);localStorage.setItem(SESSION_USER
 const devInfo=await detectClientDeviceSnapshot();const {syncPromise}=mutateState(s=>{s.currentUser=u;s.users=s.users||{};const prior={...(s.users[u]||{})};delete prior.password;s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email||prior.email||'',balance:Number(auth.balance||0),updatedAt:Date.now(),lastDevice:devInfo};});
 await syncPromise;enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'Registration successful':'Login successful');
 detectClientDeviceSnapshot().then(info=>recordVisitor(authMode==='reg'?`Registered account (${email})`:'Member login',u,info)).catch(()=>{});
+if(new URLSearchParams(location.search).has('slotLobby')){location.replace('./slot-lobby.html');return;}
 }catch(err){console.error(err);showToast(err.message||'Authentication failed; try again');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
@@ -2220,6 +2230,7 @@ if(savedUser&&loadState().users[savedUser]){
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
 }else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
+if(new URLSearchParams(location.search).has('slotLobby')){if(savedUser&&loadState().users[savedUser])location.replace('./slot-lobby.html');else{const requestedMode=new URLSearchParams(location.search).get('authMode');openAuthModal(requestedMode==='reg'?'reg':'login');}}
 startRoundCountdown();
 let ambientOn=false,ambientCurrentTrack='';
 const AMBIENT_PLAYLIST=[
