@@ -1019,7 +1019,7 @@ document.getElementById('authEmail').required=reg;document.getElementById('authP
 document.getElementById('authPassConfirm').value='';document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册':'立即登录';
 if(reg)refreshCaptcha();
 }
-function openAuthModal(mode='reg'){switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
+function openAuthModal(mode='reg'){const params=new URLSearchParams(location.search);if(!params.has('slotLobby')){params.set('slotLobby','1');params.set('authMode',mode);location.replace('./index.html?'+params.toString());return;}switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
 function closeAuthModal(){document.getElementById('authView').classList.remove('show');}
 
 async function handleAuthSubmit(e){
@@ -1327,7 +1327,7 @@ if(savedUser&&loadState().users[savedUser]){
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
 }else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
-if(new URLSearchParams(location.search).has('slotLobby')){if(savedUser&&loadState().users[savedUser])location.replace('./slot-lobby.html');else openAuthModal('login');}
+if(new URLSearchParams(location.search).has('slotLobby')){if(savedUser&&loadState().users[savedUser])location.replace('./slot-lobby.html');else{const requestedMode=new URLSearchParams(location.search).get('authMode');openAuthModal(requestedMode==='reg'?'reg':'login');}}
 const refreshVisibleMemberBalance=()=>{if(document.visibilityState==='visible'&&currentUsername()&&currentMemberToken())refreshConfirmedBalance();};
 setInterval(refreshVisibleMemberBalance,10000);
 window.addEventListener('focus',refreshVisibleMemberBalance);
