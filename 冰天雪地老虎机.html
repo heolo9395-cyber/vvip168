@@ -18,20 +18,20 @@ button{font:inherit;padding:6px 20px}
 #pop i{position:absolute;top:-40px;font-style:normal;color:#e6fbff;animation:fall linear infinite;pointer-events:none}
 @keyframes in{from{transform:scale(.3);opacity:0}}@keyframes hop{to{transform:translateY(-12px) rotate(6deg)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#pop *{animation:none!important}#pop i{display:none}}
-</style></head><body>
+#lobbyBack{position:fixed;z-index:6;left:12px;top:max(12px,env(safe-area-inset-top));padding:8px 12px;border:1px solid #9fe4ff;border-radius:12px;background:#042550dd;color:#e6f7ff;text-decoration:none;font:700 13px system-ui;box-shadow:0 0 14px #55c8ff55}</style></head><body><a id="lobbyBack" href="./slot-lobby.html">返回大厅</a>
 <dialog id="help"><b>玩法</b>
 <p>相同符号从最左列起连续出现在 3 列以上即中奖，同列多个会增加中奖路线。</p>
 <p>主游戏有 12 块巨冰石。中奖后免费重新旋转，每个获胜符号粉碎一块冰石，开放更多路线；未中奖则结束，下次付费旋转时冰石复原。</p>
 <p>冰石全部粉碎后进入奖金重转，起始 1 条生命、×2 倍数（上限 ×32，最多 100 转）。赢奖则再转一次；没赢消耗 1 条生命；没赢且没有生命时结束。</p>
-<p>重转沿用触发时的投注大小和倍数。点左侧投注框切换倍数，用 − + 调整投注大小。</p>
+<p>下注档位从 0.2 到 100，共 25 档。点击底部的 − / + 逐档调整。</p>
 <p>每 10 个蓝底中奖符号使倍数翻倍，每 10 个紫底中奖符号加 1 条生命。</p>
-<p>已连接会员账户?投注和派奖由服务端确认?</p>
+<p>&#24050;&#36830;&#25509;&#20250;&#21592;&#36134;&#25143;&#65292;&#25237;&#27880;&#21644;&#27966;&#22870;&#30001;&#26381;&#21153;&#31471;&#30830;&#35748;&#12290;</p>
 <form method="dialog"><button>关闭</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const W=756,H=1344,XS=[126,251,379,505,631],YS=[402,527,654,780,909];
-const SYM=[.2,.2,.25,.25,.3,.3,.5,.6,.8,1],COL=[1,2,1,2,1,2,1,2,1,2],WT=[14,14,13,13,12,12,7,6,5,4],BETS=[10,20,50,100,200,500],SIZES=[1,2,3,5,10];
-let bal=0,bi=1,win=0,ice=12,li=0,blue=0,purple=0,mult=1,lives=0,bonus=false,busy=false,auto=false,turbo=false,mute=false,pendingSpinId='',msg='敲碎巨冰石，进入奖金重转';
+const SYM=[.2,.2,.25,.25,.3,.3,.5,.6,.8,1],COL=[1,2,1,2,1,2,1,2,1,2],WT=[14,14,13,13,12,12,7,6,5,4],BETS=[0.2,0.5,1,2,3,4,5,8,10,12,15,20,25,30,35,40,45,50,60,70,80,90,95,98,100],SIZES=[1];
+let bal=0,bi=0,win=0,ice=12,li=0,blue=0,purple=0,mult=1,lives=0,bonus=false,busy=false,auto=false,turbo=false,mute=false,pendingSpinId='',msg='敲碎巨冰石，进入奖金重转';
 const API_URL='https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api',API_KEY='sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43',TOKEN_KEY='marksix_member_token_v1',USER_KEY='marksix_front_user';
 const authUser=()=>sessionStorage.getItem(USER_KEY)||localStorage.getItem(USER_KEY)||'',authToken=()=>sessionStorage.getItem(TOKEN_KEY)||'';
 async function memberRequest(action,values={}){const token=authToken();if(!token||!authUser())throw Error('\u8bf7\u5148\u767b\u5f55\u4f1a\u5458');const response=await fetch(API_URL,{method:'POST',headers:{apikey:API_KEY,Authorization:'Bearer '+API_KEY,'Content-Type':'application/json','x-member-token':token},body:JSON.stringify({action,username:authUser(),...values}),signal:AbortSignal.timeout(20000)});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw Error(data.error||'\u4f1a\u5458\u670d\u52a1\u6682\u4e0d\u53ef\u7528');return data}
@@ -50,7 +50,7 @@ for(let r=0;r<5;r++)for(let c=0;c<5;c++){const m=plane(112,112,tiles[(r*3+c)%10]
 function label(w,h,x,y,draw){const t=canvasTex(w,h,draw);plane(w,h,t,x,y,2);return t}
 const box=(name,val)=>g=>{const w=g.canvas.width;text(g,name,w/2,13,18,w,'#9fe4ff');text(g,val(),w/2,39,28,w-8)};
 const hud=[
- label(145,56,97,1198,box('\u6295\u6ce8\u00d7\u500d\u6570 \u25b8',()=>BETS[bi]+' \u00d7 '+SIZES[li])),
+ label(145,56,97,1198,box('\u6295\u6ce8\u6863\u4f4d',()=>((bi+1)+'/25'))),
  label(140,56,660,1198,box('\u989d\u5916\u751f\u547d',()=>'\u2764 '+lives)),
  label(230,56,138,1298,box('\u91d1\u5e01',()=>bal.toLocaleString())),
  label(200,56,620,1298,box('\u4e0b\u6ce8\u6570\u76ee',()=>stake().toLocaleString())),
@@ -73,7 +73,7 @@ const wait=ms=>tween(ms,()=>{});
 const bits=[];
 function burst(x,y,color){for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(3+Math.random()*6,5),new THREE.MeshBasicMaterial({color,transparent:true}));m.position.set(x,H-y,4);S.add(m);bits.push({m,vx:Math.random()*10-5,vy:Math.random()*10-3,life:1})}}
 
-const rand=n=>Math.random()*n|0,stake=()=>BETS[bi]*SIZES[li];
+const rand=n=>Math.random()*n|0,stake=()=>BETS[bi];
 const pick=w=>{let q=rand(w.reduce((a,b)=>a+b)),i=0;while(q>=w[i])q-=w[i++];return i};
 const rocks=[],rockTex=canvasTex(256,256,g=>{
  const poly=(pts,fill,line,w=2)=>{g.beginPath();pts.forEach(q=>g.lineTo(...q));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}};
@@ -125,12 +125,12 @@ async function spin(){
  busy=false;refresh();if(auto)setTimeout(()=>auto&&spin(),800*speed())}
 const near=(x,y,a,b,r)=>Math.hypot(x-a,y-b)<r;
 function act(x,y){
- if(near(x,y,378,1200,95))spin();
+ if(near(x,y,378,1200,95)&&!((x>=250&&x<=330||x>=445&&x<=520)&&y>=1260&&y<=1330))spin();
  else if(near(x,y,229,1195,50)){auto=!auto;if(auto)spin()}
  else if(near(x,y,525,1195,50))turbo=!turbo;
- else if(near(x,y,285,1294,45)&&!busy)bi=Math.max(0,bi-1);
- else if(near(x,y,476,1294,45)&&!busy)bi=Math.min(BETS.length-1,bi+1);
- else if(x>25&&x<170&&y>1170&&y<1226&&!busy)li=(li+1)%SIZES.length;
+ else if(x>=250&&x<=330&&y>=1260&&y<=1330&&!busy)bi=Math.max(0,bi-1);
+ else if(x>=445&&x<=520&&y>=1260&&y<=1330&&!busy)bi=Math.min(BETS.length-1,bi+1);
+ else if(x>25&&x<170&&y>1170&&y<1226&&!busy)msg='\u4f7f\u7528 +/- \u8c03\u6574\u6295\u6ce8\u6863\u4f4d';
  else if(near(x,y,248,34,30)){mute=!mute;if(bgm)bgm.gain.value=mute?0:1;msg=mute?'声音已关闭':'声音已开启'}
  else if(near(x,y,190,34,30)||near(x,y,507,34,30))help.showModal();
  else if(near(x,y,563,34,30))msg='\u4f1a\u5458\u4f59\u989d\u540c\u6b65';

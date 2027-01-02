@@ -701,7 +701,7 @@ Deno.serve(async (req) => {
     }
     if (action === 'ice_slot_spin') {
       const requestId=text(body.requestId,80),stake=Number(body.stake);
-      const validStakes=new Set([10,20,50,100,200,500].flatMap(base=>[1,2,3,5,10].map(size=>base*size)));
+      const validStakes=new Set([0.2,0.5,1,2,3,4,5,8,10,12,15,20,25,30,35,40,45,50,60,70,80,90,95,98,100]);
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!validStakes.has(stake))return reply(400,{error:'invalid ice slot wager'});
       const outcome=iceSlotOutcome(stake),savedOutcome={...outcome,spinStake:stake,freeSpin:false};
       const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:stake,p_payout:outcome.payout,p_free_award:0,p_is_free:false,p_start_step:0,p_next_step:0,p_outcome:savedOutcome});
