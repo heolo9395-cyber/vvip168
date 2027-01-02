@@ -20,7 +20,17 @@
     .art.wild-five{background-image:linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.18)),url('./wild-five-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.wild-five span{display:none}
     .art.lucky-imp{display:block;padding:0;background-image:url('./lucky-imps-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.lucky-imp span{display:none}
     .art.ufo-gold{display:block;padding:0;background-image:url('./ufo-gold-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.ufo-gold span{display:none}
-  .art.ice-world{background-image:linear-gradient(180deg,rgba(4,10,20,.01),rgba(4,10,20,.08)),url('./ice-world-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.money-sheep{background-image:linear-gradient(180deg,rgba(35,5,17,.03),rgba(35,5,17,.16)),url('./money-sheep-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.pirate-penguin{background-image:linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.12)),url('./pirate-penguin-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}</style>
+  .art.ice-world{background-image:linear-gradient(180deg,rgba(4,10,20,.01),rgba(4,10,20,.08)),url('./ice-world-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.money-sheep{background-image:linear-gradient(180deg,rgba(35,5,17,.03),rgba(35,5,17,.16)),url('./money-sheep-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}.art.pirate-penguin{background-image:linear-gradient(180deg,rgba(4,10,20,.02),rgba(4,10,20,.12)),url('./pirate-penguin-cover.webp');background-size:cover;background-position:center;background-repeat:no-repeat}
+    .top-nav{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .back.current{background:linear-gradient(135deg,#f6d889,#c88927);color:#251606;border-color:#ffe8a2}
+    .lobby-carousel{position:relative;width:100%;overflow:hidden;border-radius:16px;border:1px solid rgba(245,196,81,.38);box-shadow:0 14px 36px rgba(0,0,0,.48);background:#070b14;margin-bottom:18px}
+    .carousel-track{display:flex;width:100%;transition:transform .6s cubic-bezier(.25,.8,.25,1);will-change:transform}
+    .carousel-slide{flex:0 0 100%;width:100%}.carousel-slide img{display:block;width:100%;aspect-ratio:16/9;max-height:380px;object-fit:cover}
+    .carousel-btn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid rgba(252,211,77,.45);background:rgba(7,11,20,.65);color:#fef08a;font-size:20px;font-weight:900;display:grid;place-items:center;cursor:pointer;z-index:2;backdrop-filter:blur(6px)}
+    .carousel-btn.prev{left:12px}.carousel-btn.next{right:12px}.carousel-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+    .carousel-dot{width:22px;height:6px;border:0;border-radius:999px;background:rgba(255,255,255,.4);cursor:pointer;padding:0}.carousel-dot.active{width:36px;background:#f5c451;box-shadow:0 0 10px rgba(245,196,81,.6)}
+    @media(max-width:560px){.top{align-items:flex-start;flex-wrap:wrap}.top-nav{width:100%;justify-content:flex-start;gap:6px}.carousel-btn{width:32px;height:32px}.carousel-dots{bottom:8px}}
+</style>
   <style>
     .back {
       position: relative;
@@ -101,8 +111,31 @@
   <main class="wrap">
     <header class="top">
       <div class="brand"><div class="brand-mark">🎰</div><div><h1>老虎机大厅</h1><p class="sub">VVIP168 · 精选老虎机游戏</p></div></div>
-      <a class="back" href="./index.html?lottery=1">&#30005;&#23376;&#24425;&#31080;</a>
+      <nav class="top-nav" aria-label="&#20027;&#23548;&#33322;">
+        <a class="back current" aria-current="page" href="./slot-lobby.html">&#22823;&#21381;</a>
+        <a class="back" href="./index.html?lottery=1">&#30005;&#23376;&#24425;&#31080;</a>
+        <a class="back" href="./index.html?lottery=1&amp;auth=login">&#30331;&#24405;</a>
+        <a class="back" href="./index.html?lottery=1&amp;auth=reg">&#27880;&#20876;</a>
+      </nav>
     </header>
+    <section class="lobby-carousel" id="slotLobbyCarousel" aria-label="VVIP168 Lobby banners" onmouseenter="pauseSlotLobbyCarousel()" onmouseleave="startSlotLobbyCarousel()">
+      <div class="carousel-track" id="slotLobbyCarouselTrack">
+        <div class="carousel-slide"><img src="./assets/images/lobby-slide-1.jpg" alt="VVIP168 Lobby banner 1" fetchpriority="high"></div>
+        <div class="carousel-slide"><img src="./assets/images/lobby-slide-2.jpg" alt="VVIP168 Lobby banner 2" loading="lazy"></div>
+        <div class="carousel-slide"><img src="./assets/images/lobby-slide-3.jpg" alt="VVIP168 Lobby banner 3" loading="lazy"></div>
+        <div class="carousel-slide"><img src="./assets/images/lobby-slide-4.jpg" alt="VVIP168 Lobby banner 4" loading="lazy"></div>
+        <div class="carousel-slide"><img src="./assets/images/lobby-slide-5.jpg" alt="VVIP168 Lobby banner 5" loading="lazy"></div>
+      </div>
+      <button type="button" class="carousel-btn prev" aria-label="Previous banner" onclick="moveSlotLobbySlide(-1)">&#8249;</button>
+      <button type="button" class="carousel-btn next" aria-label="Next banner" onclick="moveSlotLobbySlide(1)">&#8250;</button>
+      <div class="carousel-dots" id="slotLobbyCarouselDots">
+        <button type="button" class="carousel-dot active" aria-label="Banner 1" onclick="goSlotLobbySlide(0)"></button>
+        <button type="button" class="carousel-dot" aria-label="Banner 2" onclick="goSlotLobbySlide(1)"></button>
+        <button type="button" class="carousel-dot" aria-label="Banner 3" onclick="goSlotLobbySlide(2)"></button>
+        <button type="button" class="carousel-dot" aria-label="Banner 4" onclick="goSlotLobbySlide(3)"></button>
+        <button type="button" class="carousel-dot" aria-label="Banner 5" onclick="goSlotLobbySlide(4)"></button>
+      </div>
+    </section>
     <section class="hero"><h2>选择你的老虎机</h2><p>所有老虎机游戏集中在这里，点击卡片即可进入独立游戏。</p></section>
     <section class="grid" aria-label="老虎机游戏列表">
       <article class="card" role="link" tabindex="0" aria-label="进入 UFO 黄金连消" onclick="location.href='./UFO 黄金连消.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='./UFO 黄金连消.html'}"><div class="art ufo-gold"></div><div class="body"><h3>UFO 黄金连消</h3><p>5×4 · 1024 ways · 连消免费旋转 · 会员余额结算</p></div></article>
@@ -120,6 +153,15 @@
     <p class="note">更多老虎机游戏将陆续加入大厅。</p>
   </main>
   
+<script>
+let slotLobbySlideIndex=0,slotLobbySlideTimer=null;
+function updateSlotLobbyCarousel(){const track=document.getElementById('slotLobbyCarouselTrack');if(track)track.style.transform=`translateX(-${slotLobbySlideIndex*100}%)`;document.querySelectorAll('#slotLobbyCarouselDots .carousel-dot').forEach((dot,i)=>dot.classList.toggle('active',i===slotLobbySlideIndex));}
+function pauseSlotLobbyCarousel(){if(slotLobbySlideTimer){clearInterval(slotLobbySlideTimer);slotLobbySlideTimer=null;}}
+function startSlotLobbyCarousel(){pauseSlotLobbyCarousel();if(document.hidden)return;slotLobbySlideTimer=setInterval(()=>{slotLobbySlideIndex=(slotLobbySlideIndex+1)%5;updateSlotLobbyCarousel();},5000);}
+function goSlotLobbySlide(index){slotLobbySlideIndex=(index+5)%5;updateSlotLobbyCarousel();startSlotLobbyCarousel();}
+function moveSlotLobbySlide(step){goSlotLobbySlide(slotLobbySlideIndex+step);}
+startSlotLobbyCarousel();document.addEventListener('visibilitychange',()=>document.hidden?pauseSlotLobbyCarousel():startSlotLobbyCarousel());
+</script>
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));}</script>
 </body>
 </html>

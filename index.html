@@ -293,8 +293,8 @@ th{color:var(--muted);white-space:nowrap}
 
 <nav class="front-nav" aria-label="前台导航">
   <div class="front-nav-inner">
-    <button type="button" class="fnav-item active" data-nav="lobby" onclick="handleFrontNav('lobby')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg><span class="nav-label">国际彩大厅</span></button>
-    <button type="button" class="fnav-item" data-nav="slots" onclick="window.location.href='./slot-lobby.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">老虎机大厅</span></button>
+    <button type="button" class="fnav-item active" data-nav="lobby" onclick="handleFrontNav('lobby')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg><span class="nav-label">&#30005;&#23376;&#24425;&#31080;</span></button>
+    <button type="button" class="fnav-item" data-nav="slots" onclick="window.location.href='./slot-lobby.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">&#22823;&#21381;</span></button>
     <button type="button" class="fnav-item" data-nav="casino" onclick="if(!currentUsername()){openAuthModal('login');return}window.location.href='./casino-lobby.html'"><span class="nav-label">电子赌场</span></button>
     <button type="button" class="fnav-item" data-nav="marksix" onclick="handleFrontNav('marksix')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="8" cy="14" r="2"/><circle cx="15" cy="14" r="2"/><path d="M5 20h14"/></svg><span class="nav-label">极速六合彩</span></button>
     <button type="button" class="fnav-item" data-nav="bingo" onclick="handleFrontNav('bingo')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/></svg><span class="nav-label">台湾宾果</span></button>
@@ -316,35 +316,6 @@ th{color:var(--muted);white-space:nowrap}
 
 <div class="container">
 <div id="lobbySection" style="display:flex;flex-direction:column;gap:16px">
-  <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
-    <div class="carousel-track" id="lobbyCarouselTrack">
-      <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-1.jpg" onerror="this.onerror=null;this.src='./lobby-slide-1.jpg'" alt="VVIP168 国际彩票品牌与认证海报" loading="eager">
-      </div>
-      <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-2.jpg" onerror="this.onerror=null;this.src='./lobby-slide-2.jpg'" alt="VVIP168 品牌代言海报" loading="lazy">
-      </div>
-      <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-3.jpg" onerror="this.onerror=null;this.src='./lobby-slide-3.jpg'" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy">
-      </div>
-      <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-4.jpg" onerror="this.onerror=null;this.src='./lobby-slide-4.jpg'" alt="VVIP168 首充优惠海报" loading="lazy">
-      </div>
-      <div class="carousel-slide">
-        <img src="./assets/images/lobby-slide-5.jpg" onerror="this.onerror=null;this.src='./lobby-slide-5.jpg'" alt="VVIP168 跨年充值活动海报" loading="lazy">
-      </div>
-    </div>
-    <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
-    <button type="button" class="carousel-btn next" aria-label="下一张" onclick="moveLobbySlide(1)">›</button>
-    <div class="carousel-dots" id="lobbyCarouselDots">
-      <button type="button" class="carousel-dot active" aria-label="第 1 张" onclick="goLobbySlide(0)"></button>
-      <button type="button" class="carousel-dot" aria-label="第 2 张" onclick="goLobbySlide(1)"></button>
-      <button type="button" class="carousel-dot" aria-label="第 3 张" onclick="goLobbySlide(2)"></button>
-      <button type="button" class="carousel-dot" aria-label="第 4 张" onclick="goLobbySlide(3)"></button>
-      <button type="button" class="carousel-dot" aria-label="第 5 张" onclick="goLobbySlide(4)"></button>
-    </div>
-  </div>
-
   <div class="lobby-hero">
     <div>
       <h2>VIP 国际彩种大厅</h2>
@@ -741,6 +712,7 @@ function moveLobbySlide(step){goLobbySlide(lobbySlideIndex+step);}
 function pauseLobbyCarousel(){if(lobbySlideTimer){clearInterval(lobbySlideTimer);lobbySlideTimer=null;}}
 function startLobbyCarousel(){
   pauseLobbyCarousel();
+  if(!document.getElementById('lobbyCarouselTrack'))return;
   lobbySlideTimer=setInterval(()=>{
     lobbySlideIndex=(lobbySlideIndex+1)%LOBBY_SLIDE_COUNT;
     updateLobbyCarousel();
