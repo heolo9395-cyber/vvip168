@@ -112,7 +112,7 @@ header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1p
 .lobby-carousel{position:relative;width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--border-gold);box-shadow:0 14px 36px rgba(0,0,0,.48);background:#070b14}.lobby-marquee-video{display:block;width:100%;aspect-ratio:16/9;max-height:380px;object-fit:cover;border:1px solid var(--border-gold);border-radius:16px;background:#070b14;box-shadow:0 14px 36px rgba(0,0,0,.38)}
 .carousel-track{display:flex;width:100%;transition:transform .6s cubic-bezier(.25,.8,.25,1);will-change:transform}
 .carousel-slide{flex:0 0 100%;width:100%;position:relative}
-.carousel-slide img{width:100%;display:block;aspect-ratio:16/9;max-height:380px;object-fit:cover}
+.carousel-slide img,.carousel-slide video{width:100%;display:block;aspect-ratio:16/9;max-height:380px;object-fit:cover;background:#070b14}
 .carousel-btn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid rgba(252,211,77,.45);background:rgba(7,11,20,.65);color:#fef08a;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;backdrop-filter:blur(6px);transition:.18s}
 .carousel-btn:hover{background:rgba(245,158,11,.85);color:#070b14}
 .carousel-btn.prev{left:12px}
@@ -318,11 +318,10 @@ th{color:var(--muted);white-space:nowrap}
 <div id="lobbySection" style="display:flex;flex-direction:column;gap:16px">
   <div class="lobby-carousel" id="lobbyCarousel" onmouseenter="pauseLobbyCarousel()" onmouseleave="startLobbyCarousel()">
     <div class="carousel-track" id="lobbyCarouselTrack">
-      <div class="carousel-slide"><img src="./assets/images/lobby-slide-1.jpg" alt="VVIP168 国际彩票品牌与认证海报" loading="eager"></div>
-      <div class="carousel-slide"><img src="./assets/images/lobby-slide-2.jpg" alt="VVIP168 品牌代言海报" loading="lazy"></div>
-      <div class="carousel-slide"><img src="./assets/images/lobby-slide-3.jpg" alt="VVIP168 摇奖机与彩票大厅海报" loading="lazy"></div>
-      <div class="carousel-slide"><img src="./assets/images/lobby-slide-4.jpg" alt="VVIP168 首充优惠海报" loading="lazy"></div>
-      <div class="carousel-slide"><img src="./assets/images/lobby-slide-5.jpg" alt="VVIP168 跨年充值活动海报" loading="lazy"></div>
+      <div class="carousel-slide"><video muted playsinline preload="metadata" aria-label="VVIP168 首页宣传视频一"><source src="./assets/videos/homepage-carousel-1.mp4" type="video/mp4"></video></div>
+      <div class="carousel-slide"><video muted playsinline preload="metadata" aria-label="VVIP168 首页宣传视频二"><source src="./assets/videos/homepage-carousel-2.mp4" type="video/mp4"></video></div>
+      <div class="carousel-slide"><video muted playsinline preload="metadata" aria-label="VVIP168 首页宣传视频三"><source src="./assets/videos/homepage-carousel-3.mp4" type="video/mp4"></video></div>
+      <div class="carousel-slide"><img src="./assets/images/homepage-carousel-4.jpg" alt="VVIP168 国际彩票宣传图" loading="eager"></div>
     </div>
     <button type="button" class="carousel-btn prev" aria-label="上一张" onclick="moveLobbySlide(-1)">‹</button>
     <button type="button" class="carousel-btn next" aria-label="下一张" onclick="moveLobbySlide(1)">›</button>
@@ -331,7 +330,6 @@ th{color:var(--muted);white-space:nowrap}
       <button type="button" class="carousel-dot" aria-label="第 2 张" onclick="goLobbySlide(1)"></button>
       <button type="button" class="carousel-dot" aria-label="第 3 张" onclick="goLobbySlide(2)"></button>
       <button type="button" class="carousel-dot" aria-label="第 4 张" onclick="goLobbySlide(3)"></button>
-      <button type="button" class="carousel-dot" aria-label="第 5 张" onclick="goLobbySlide(4)"></button>
     </div>
   </div>
   <div class="lobby-hero">
@@ -715,13 +713,14 @@ async function detectClientDeviceSnapshot(forceRefresh=false,skipNetworkLookup=f
 }
 
 let lobbySlideIndex=0,lobbySlideTimer=null;
-const LOBBY_SLIDE_COUNT=5;
+const LOBBY_SLIDE_COUNT=4;
 function updateLobbyCarousel(){
   const track=document.getElementById('lobbyCarouselTrack');
   if(track) track.style.transform=`translateX(-${lobbySlideIndex*100}%)`;
   document.querySelectorAll('#lobbyCarouselDots .carousel-dot').forEach((d,i)=>d.classList.toggle('active',i===lobbySlideIndex));
-}
-function goLobbySlide(idx){
+  const slides=document.querySelectorAll('#lobbyCarouselTrack .carousel-slide');
+  slides.forEach((slide,index)=>{const video=slide.querySelector('video');if(!video)return;if(index===lobbySlideIndex){video.play().catch(()=>{});}else{video.pause();try{video.currentTime=0;}catch{}}});
+}function goLobbySlide(idx){
   lobbySlideIndex=(idx+LOBBY_SLIDE_COUNT)%LOBBY_SLIDE_COUNT;
   updateLobbyCarousel();
   startLobbyCarousel();
@@ -731,10 +730,11 @@ function pauseLobbyCarousel(){if(lobbySlideTimer){clearInterval(lobbySlideTimer)
 function startLobbyCarousel(){
   pauseLobbyCarousel();
   if(!document.getElementById('lobbyCarouselTrack'))return;
+  updateLobbyCarousel();
   lobbySlideTimer=setInterval(()=>{
     lobbySlideIndex=(lobbySlideIndex+1)%LOBBY_SLIDE_COUNT;
     updateLobbyCarousel();
-  },4000);
+  },2000);
 }
 
 function fallbackPosterImg(imgEl, canvasId){
