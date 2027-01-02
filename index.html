@@ -74,7 +74,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC
 header{background:rgba(17,24,39,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:9px 14px;position:sticky;top:0;z-index:50}
 .header-inner{max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap}
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
-.brand-logo{width:40px;height:40px;flex:0 0 40px;border-radius:9px;object-fit:cover;border:1px solid var(--border-gold);background:#10152a;display:block}
+.brand-logo{width:40px;height:40px;flex:0 0 40px;border-radius:9px;object-fit:cover;border:1px solid var(--border-gold);background:#10152a;display:block}.brand-promo-mark{width:86px;height:42px;flex:0 1 86px;object-fit:contain;object-position:center;mix-blend-mode:screen;display:block}@media(max-width:640px){.brand-promo-mark{width:58px;height:34px;flex-basis:58px}}
 .brand h1{font-size:15px;font-weight:800;white-space:nowrap}
 .brand span{font-size:10px;background:rgba(245,158,11,.15);color:var(--gold-light);border:1px solid var(--border-gold);padding:1px 6px;border-radius:4px;margin-left:4px}
 .user-panel{display:flex;align-items:center;gap:8px;flex-shrink:0}
@@ -275,7 +275,7 @@ th{color:var(--muted);white-space:nowrap}
   <div class="header-inner">
     <div class="brand">
       <img class="brand-logo" src="./assets/images/vvip168-brand-logo.jpg" onerror="this.onerror=null;this.src='./vvip168-brand-logo.jpg'" alt="VVIP168国际彩" width="40" height="40">
-      <h1>VVIP168国际彩</h1>
+      <img class="brand-promo-mark" src="./assets/images/tiger-chase-sheep.webp" alt="老虎追羊" width="86" height="42"><h1>VVIP168国际彩</h1>
     </div>
     <div class="user-panel">
       <div class="wallet-pill" onclick="openProfileModal()" title="查看会员资料与余额">
