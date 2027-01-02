@@ -234,6 +234,29 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
   return {spins:[first],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:first.payout,totalWin:first.payout,grid:first.grid,boards:first.boards};
 }
 
+function piratePenguinSlotOutcome(stake: number, buy: boolean) {
+  const pay:Record<string,number[]>={map:[40,120,400],anc:[30,80,200],tel:[30,80,200],com:[20,60,120],rum:[20,60,120],A:[10,40,80],K:[10,40,80],Q:[8,20,60],J:[8,20,60],T:[8,20,60]};
+  const base=['map','anc','tel','com','rum','A','K','Q','J','T','coin'],special=['wild','A','K','Q','J','T'],frenzySymbols=['no','coin','no','coin','no'];
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,rnd=(n:number)=>Math.floor(random()*n);
+  const coinValue=()=>{const values=[.1,.5,1,2,5,10,50,100],weights=[30,30,20,11,5,3,.8,.2];let roll=random()*100;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return values[i];}return 1;};
+  const cap=Math.round(stake*10000*100)/100,rounds:any[]=[];let total=0;
+  const settle=(grid:any[][],kind:'base'|'frenzy',sequence=1,frenzyTotal=0)=>{
+    let linePayout=0,lineCount=0;const hits:number[][]=[];
+    if(kind==='base')for(const symbol of Object.keys(pay)){let ways=1,count=0,used:number[][]=[];for(let col=0;col<5;col++){const matches=grid[col].map((cell,row)=>cell.s===symbol||cell.s==='wild'?row:-1).filter(row=>row>=0);if(!matches.length)break;count++;ways*=matches.length;for(const row of matches)used.push([col,row]);}if(count>=3){linePayout+=pay[symbol][count-3]*ways*stake/40;lineCount+=ways;hits.push(...used);}}
+    const centerWild=kind==='base'&&grid[2][1].s==='wild',coinCells:number[][]=[];for(let col=0;col<5;col++)for(let row=0;row<3;row++)if(grid[col][row].s==='coin')coinCells.push([col,row]);
+    const paysCoins=kind==='frenzy'||centerWild,coinPayout=paysCoins?coinCells.reduce((sum,[col,row])=>sum+grid[col][row].v*stake,0):0;
+    let gemColors:number[]=[],frenzyAward=0;if(centerWild){gemColors=Array.from({length:1+rnd(2)},()=>{const color=rnd(2);if(random()<.05)frenzyAward=color?5:3;return color;});}
+    const raw=linePayout+coinPayout,payout=Math.min(Math.round(raw*100)/100,Math.max(0,cap-total));total=Math.round((total+payout)*100)/100;
+    rounds.push({kind,grid,lineCount,hits,coinCells:paysCoins?coinCells:[],centerWild,coinPayout:Math.round(coinPayout*100)/100,gemColors,frenzyAward,payout,frenzyIndex:sequence,frenzyTotal});
+    return frenzyAward;
+  };
+  const normalGrid=()=>Array.from({length:5},(_,col)=>Array.from({length:3},(_,row)=>{let symbol:string;if(col===2&&row===1){symbol=random()<.08?'wild':special[rnd(special.length)];}else{symbol=base[rnd(base.length)];if(symbol==='coin'&&random()<.3)symbol=base[rnd(10)];}return{s:symbol,v:symbol==='coin'?coinValue():0};}));
+  const frenzyGrid=()=>Array.from({length:5},(_,col)=>Array.from({length:3},(_,row)=>{const symbol=col===2&&row===1?'wild':frenzySymbols[rnd(frenzySymbols.length)];return{s:symbol,v:symbol==='coin'?coinValue():0};}));
+  const initialFrenzy=buy||random()<1/70;
+  if(initialFrenzy){const grid=frenzyGrid();settle(grid,'frenzy',1,1);}else{const award=settle(normalGrid(),'base');if(award)for(let i=1;i<=award&&total<cap;i++)settle(frenzyGrid(),'frenzy',i,award);}
+  return{game:'pirate_penguin',stake,buy,feature:initialFrenzy,rounds,payout:total,totalWin:total};
+}
+
 function moneySheepSlotOutcome(stake: number) {
   const weights=[4,5,7,10,13,15,17,6],pays=[200,100,50,10,5,3,2];
   const lines=[[0,0,0],[0,1,0],[0,1,1],[1,1,0],[1,1,1],[1,2,1],[1,2,2],[2,2,1],[2,2,2],[2,3,2]];
@@ -736,6 +759,16 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
       return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount),multiplierValues:Array.isArray(played.outcome?.multiplierValues)?played.outcome.multiplierValues:multiplierValues,multiplierSum:Number(played.outcome?.multiplierSum??multiplierSum)});
+    }
+    if (action === 'pirate_penguin_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake),buy=body.buy===true;
+      const validStakes=new Set([0.2,0.5,1,2,3,4,5,8,10,12,15,20,25,30,35,40,45,50,60,70,80,90,95,98,100]);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!validStakes.has(stake))return reply(400,{error:'invalid pirate penguin wager'});
+      const cost=Math.round(stake*(buy?15:1)*100)/100,outcome=piratePenguinSlotOutcome(stake,buy);
+      const {data:played,error:playError}=await db.rpc('member_play_pirate_penguin',{p_username:member,p_request_id:requestId,p_stake:cost,p_payout:outcome.payout,p_outcome:{...outcome,cost}});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});throw playError;}
+      const confirmed=played.outcome||{...outcome,cost};
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),stake,payout:Number(confirmed.payout||0),rounds:Array.isArray(confirmed.rounds)?confirmed.rounds:outcome.rounds});
     }
     if (action === 'money_sheep_slot_spin') {
       const requestId=text(body.requestId,80),stake=Number(body.stake);
