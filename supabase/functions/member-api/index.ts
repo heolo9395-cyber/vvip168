@@ -605,17 +605,17 @@ Deno.serve(async (req) => {
       if (payload.deletedUsers?.[username]) return reply(403, { error: 'è¯¥è´¦å·å·²åœç”¨' });
       const { data: account } = await db.from('member_accounts').select('password_salt,password_hash,balance,profile').eq('username', username).maybeSingle();
       if (body.mode === 'register') {
-        if (legacy || account) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨' });
+        if (legacy || account) return reply(409, { error: '账号已存在，请直接登录' });
         const phone = text(body.phone, 32);
         if (!/^\+?[\d\s().-]{6,24}$/.test(phone)) return reply(400, { error: '请填写有效手机号码' });
         const salt = randomToken(), inviteCode = text(body.inviteCode, 40).toUpperCase();
         const matchedAgent = inviteCode ? Object.values(payload.agents || {}).find((agent: any) => String(agent?.inviteCode || '').toUpperCase() === inviteCode) as any : null;
         const profile = { role: 'VIP1', email: text(body.email, 254), phone, regTime: new Date().toLocaleString('sv-SE').replace('T', ' '), firstDepositBonusEligible: true, inviteCode, inviterAgentTgId: matchedAgent?.tgId || '' };
         const { error } = await db.from('member_accounts').insert({ username, password_salt: salt, password_hash: await passwordHash(password, salt), profile, balance: 0 });
-        if (error) return reply(409, { error: 'è´¦å·å·²å­˜åœ¨æˆ–æ³¨å†Œå¤±è´¥' });
+        if (error) return reply(409, { error: '账号已存在或注册失败' });
         payload.users = { ...(payload.users || {}), [username]: { ...profile, balance: 0, updatedAt: Date.now() } };
         if (matchedAgent) { matchedAgent.members = Array.isArray(matchedAgent.members) ? matchedAgent.members : []; if (!matchedAgent.members.includes(username)) matchedAgent.members.push(username); }
-        try { await savePayload(payload); } catch (mirrorError) { console.error('account registration sync failed', mirrorError); }
+        void savePayload(payload).catch((mirrorError) => console.error('account registration sync failed', mirrorError));
       } else {
         if (!['login', 'session'].includes(body.mode)) return reply(400, { error: 'ç™»å½•æ–¹å¼æ— æ•ˆ' });
         if (account) {

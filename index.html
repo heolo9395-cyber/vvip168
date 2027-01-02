@@ -1057,7 +1057,7 @@ s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email
 enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'注册成功':'登录成功');
 detectClientDeviceSnapshot().then(devInfo=>recordVisitor(authMode==='reg'?`注册新账号 (${email})`:'登录大厅',u,devInfo)).catch(()=>{});
 
-}catch(err){console.error(err);showToast('登录处理异常，请重试');}
+}catch(err){console.error(err);showToast(err?.message||'登录处理异常，请重试');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
 
