@@ -234,6 +234,37 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
   return {spins:[first],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:first.payout,totalWin:first.payout,grid:first.grid,boards:first.boards};
 }
 
+function iceSlotOutcome(stake: number) {
+  const symbolValue=[.2,.2,.25,.25,.3,.3,.5,.6,.8,1],symbolColor=[1,2,1,2,1,2,1,2,1,2],weights=[14,14,13,13,12,12,7,6,5,4],lengthMultiplier=[1,2.5,6];
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  const choose=(distribution:number[])=>{let roll=random()*distribution.reduce((sum,value)=>sum+value,0);for(let i=0;i<distribution.length;i++){roll-=distribution[i];if(roll<0)return i;}return distribution.length-1;};
+  const cap=Math.round(stake*5000*100)/100,rounds:any[]=[];
+  let total=0,blue=0,purple=0,multiplier=1,lives=0,bonus=false;
+  const closed=new Set<number>();for(let row=0;row<5;row++)for(let column=0;column<5;column++)if(Math.abs(row-2)+Math.abs(column-2)>2)closed.add(row*5+column);
+  const buildGrid=(open:number[],q:number,bonusMode:boolean)=>{const grid=Array.from({length:25},()=>choose(bonusMode?Array(10).fill(1):weights)),active=[...open].sort((a,b)=>(a%5)-(b%5)||Math.floor(a/5)-Math.floor(b/5));let lead:number|undefined;for(const index of active){const column=index%5,symbol=lead!==undefined&&(column===1||column===2)&&random()<q?lead:choose(bonusMode?Array(10).fill(1):weights);grid[index]=symbol;if(lead===undefined)lead=symbol;}return grid;};
+  const evaluate=(grid:number[],open:number[])=>{const active=new Set(open),hit=new Set<number>();let amount=0;for(let symbol=0;symbol<10;symbol++){let ways=1,count=0;const cells:number[]=[];for(let column=0;column<5;column++){const matches:number[]=[];for(let row=0;row<5;row++){const index=row*5+column;if(active.has(index)&&grid[index]===symbol)matches.push(index);}if(!matches.length)break;count++;ways*=matches.length;cells.push(...matches);}if(count>=3){amount+=Math.max(1,Math.round(stake*.5*symbolValue[symbol]*lengthMultiplier[count-3]*ways));cells.forEach(index=>hit.add(index));}}return{amount,hit:[...hit]};};
+  const collect=(grid:number[],indices:number[])=>{for(const index of indices){const color=symbolColor[grid[index]];if(color===1&&++blue>=10){blue=0;multiplier=Math.min(32,multiplier*2);}if(color===2&&++purple>=10){purple=0;lives++;}}};
+  const snapshot=(grid:number[],open:number[],kind:string,payout:number,winCells:number[],extra:any={})=>({grid,open,kind,payout:Math.round(payout*100)/100,winCells,iceAfter:closed.size,multiplierAfter:multiplier,livesAfter:lives,blueAfter:blue,purpleAfter:purple,...extra});
+  for(let attempt=0;attempt<13&&total<cap;attempt++){
+    const open=Array.from({length:25},(_,index)=>index).filter(index=>!closed.has(index)),grid=buildGrid(open,.03,false),result=evaluate(grid,open);
+    if(!result.hit.length){rounds.push(snapshot(grid,open,'main',0,[]));break;}
+    const payout=Math.min(result.amount,cap-total);total+=payout;
+    const smashed:number[]=[];for(let n=Math.min(closed.size,result.hit.length);n>0;n--){const choices=[...closed],index=choices[Math.floor(random()*choices.length)];closed.delete(index);smashed.push(index);}
+    const enterBonus=closed.size===0;
+    if(enterBonus){bonus=true;multiplier=2;lives=1;blue=0;purple=0;collect(grid,result.hit.slice(smashed.length));}
+    rounds.push(snapshot(grid,open,'main',payout,result.hit,{smashed,enterBonus}));
+    if(enterBonus||total>=cap)break;
+  }
+  if(bonus)for(let attempt=0;attempt<100&&total<cap;attempt++){
+    const open=Array.from({length:25},(_,index)=>index),grid=buildGrid(open,0,true),result=evaluate(grid,open),payout=result.hit.length?Math.min(result.amount*multiplier,cap-total):0;
+    total+=payout;if(result.hit.length)collect(grid,result.hit);else if(lives>0)lives--;
+    const finished=(!result.hit.length&&lives<=0)||total>=cap;
+    rounds.push(snapshot(grid,open,'bonus',payout,result.hit,{finished}));if(finished)break;
+  }
+  total=Math.min(Math.round(total*100)/100,cap);
+  return{game:'ice_slot',rounds,payout:total,totalWin:total,freeAward:0};
+}
+
 function luckyImpSlotOutcome(stake: number, isFree: boolean) {
  const ids=['a','b','c','d','e','f','g','h','i','j','W','Z','S'];
  const weights=[18,18,16,16,14,13,12,11,9,7,2.5,1.8,1.2];
@@ -667,6 +698,16 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
       return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount),multiplierValues:Array.isArray(played.outcome?.multiplierValues)?played.outcome.multiplierValues:multiplierValues,multiplierSum:Number(played.outcome?.multiplierSum??multiplierSum)});
+    }
+    if (action === 'ice_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake);
+      const validStakes=new Set([10,20,50,100,200,500].flatMap(base=>[1,2,3,5,10].map(size=>base*size)));
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!validStakes.has(stake))return reply(400,{error:'invalid ice slot wager'});
+      const outcome=iceSlotOutcome(stake),savedOutcome={...outcome,spinStake:stake,freeSpin:false};
+      const {data:played,error:playError}=await db.rpc('member_play_slot',{p_username:member,p_request_id:requestId,p_stake:stake,p_payout:outcome.payout,p_free_award:0,p_is_free:false,p_start_step:0,p_next_step:0,p_outcome:savedOutcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('slot spin state changed'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
+      const confirmed=played.outcome||savedOutcome;
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),payout:Number(confirmed.payout||0),rounds:Array.isArray(confirmed.rounds)?confirmed.rounds:outcome.rounds,spinStake:stake});
     }
     if (action === 'slot_spin') {
       const requestId = text(body.requestId, 80), stake = Number(body.stake);
