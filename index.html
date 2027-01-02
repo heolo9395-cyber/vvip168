@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<script>const pageParams=new URLSearchParams(location.search);if(pageParams.has("slotLobby"))document.documentElement.classList.add("slot-auth-mode");if(!pageParams.has("lottery")&&!pageParams.has("ref")&&!pageParams.has("slotLobby")){location.replace("./slot-lobby.html")}</script>
+<script>const pageParams=new URLSearchParams(location.search);if(!pageParams.has("lottery")&&!pageParams.has("ref")){location.replace("./slot-lobby.html")}</script>
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#07101d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -207,16 +207,8 @@ th{color:var(--muted);white-space:nowrap}
 .support-chat-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#080e19;color:#fff;font:inherit;font-size:13px;outline:none}
 .support-chat-compose textarea:focus{border-color:var(--gold)}
   </style>
-<style>
-html.slot-auth-mode,html.slot-auth-mode body{height:100%;overflow:hidden}
-html.slot-auth-mode #appView{display:none!important}
-html.slot-auth-mode #slotLobbyLoginBackdrop{display:block}
-html.slot-auth-mode #authView{background:rgba(4,9,17,.5);backdrop-filter:blur(2px)}
-#slotLobbyLoginBackdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1}
-</style>
 </head>
 <body>
-<iframe id="slotLobbyLoginBackdrop" src="./slot-lobby.html" title="Slot lobby" aria-hidden="true"></iframe>
 <audio id="ambientAudio" preload="auto" playsinline></audio>
 
 <div id="authView">
@@ -302,7 +294,7 @@ html.slot-auth-mode #authView{background:rgba(4,9,17,.5);backdrop-filter:blur(2p
 <nav class="front-nav" aria-label="前台导航">
   <div class="front-nav-inner">
     <button type="button" class="fnav-item active" data-nav="lobby" onclick="handleFrontNav('lobby')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg><span class="nav-label">国际彩大厅</span></button>
-    <button type="button" class="fnav-item" data-nav="slots" onclick="if(!currentUsername()){openAuthModal('login');return}window.location.href='./slot-lobby.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">老虎机大厅</span></button>
+    <button type="button" class="fnav-item" data-nav="slots" onclick="window.location.href='./slot-lobby.html'"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M7 7h10M7 11h3M14 11h3M7 16h10"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/></svg><span class="nav-label">老虎机大厅</span></button>
     <button type="button" class="fnav-item" data-nav="casino" onclick="if(!currentUsername()){openAuthModal('login');return}window.location.href='./casino-lobby.html'"><span class="nav-label">电子赌场</span></button>
     <button type="button" class="fnav-item" data-nav="marksix" onclick="handleFrontNav('marksix')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="8" cy="14" r="2"/><circle cx="15" cy="14" r="2"/><path d="M5 20h14"/></svg><span class="nav-label">极速六合彩</span></button>
     <button type="button" class="fnav-item" data-nav="bingo" onclick="handleFrontNav('bingo')"><svg class="fnav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/></svg><span class="nav-label">台湾宾果</span></button>
@@ -1019,7 +1011,7 @@ document.getElementById('authEmail').required=reg;document.getElementById('authP
 document.getElementById('authPassConfirm').value='';document.getElementById('authSubmitBtn').textContent=reg?'完成验证并注册':'立即登录';
 if(reg)refreshCaptcha();
 }
-function openAuthModal(mode='reg'){const params=new URLSearchParams(location.search);if(!params.has('slotLobby')){params.set('slotLobby','1');params.set('authMode',mode);location.replace('./index.html?'+params.toString());return;}switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
+function openAuthModal(mode='reg'){switchAuthTab(mode);document.getElementById('authView').classList.add('show');}
 function closeAuthModal(){document.getElementById('authView').classList.remove('show');}
 
 async function handleAuthSubmit(e){
@@ -1048,7 +1040,7 @@ s.users[u]={...prior,...(auth.profile||{}),email:(auth.profile||{}).email||email
 });
 enterApp(authMode==='reg');startAmbientMusic();showToast(authMode==='reg'?'注册成功':'登录成功');
 detectClientDeviceSnapshot().then(devInfo=>recordVisitor(authMode==='reg'?`注册新账号 (${email})`:'登录大厅',u,devInfo)).catch(()=>{});
-if(new URLSearchParams(location.search).get('lottery')==='1'||new URLSearchParams(location.search).has('slotLobby')){location.replace('./slot-lobby.html');return;}
+
 }catch(err){console.error(err);showToast('登录处理异常，请重试');}
 finally{if(submitBtn)submitBtn.disabled=false;}
 }
@@ -1327,7 +1319,7 @@ if(savedUser&&loadState().users[savedUser]){
   setTimeout(()=>startAmbientMusic(),0);
   detectClientDeviceSnapshot(true).then(info=>{mutateState(s=>{if(s.users?.[savedUser]){s.users[savedUser].lastDevice=info;s.users[savedUser].updatedAt=Date.now();}});}).catch(()=>{});
 }else{document.body.classList.add('guest-mode');document.getElementById('authView').classList.remove('show');document.getElementById('appView').style.display='block';backToLobby();}
-if(new URLSearchParams(location.search).has('slotLobby')){if(savedUser&&loadState().users[savedUser])location.replace('./slot-lobby.html');else{const requestedMode=new URLSearchParams(location.search).get('authMode');openAuthModal(requestedMode==='reg'?'reg':'login');}}
+const requestedAuthMode=new URLSearchParams(location.search).get('auth');if(!savedUser&&(requestedAuthMode==='login'||requestedAuthMode==='reg'))openAuthModal(requestedAuthMode);
 const refreshVisibleMemberBalance=()=>{if(document.visibilityState==='visible'&&currentUsername()&&currentMemberToken())refreshConfirmedBalance();};
 setInterval(refreshVisibleMemberBalance,10000);
 window.addEventListener('focus',refreshVisibleMemberBalance);
