@@ -70,7 +70,7 @@ const $=id=>document.getElementById(id),S=$('s'),money=v=>Number(v||0).toLocaleS
 const API_URL="https://frbylgagcsefnvuiaecu.supabase.co/functions/v1/member-api",API_KEY="sb_publishable_YcJn-7PVC7Uqr0nX5hEIxg_5aFLVm43",USER_KEY="marksix_front_user",TOKEN_KEY="marksix_member_token_v1",PENDING_KEY="fruit_jungle_pending_spin";
 const authUser=()=>sessionStorage.getItem(USER_KEY)||localStorage.getItem(USER_KEY)||"",authToken=()=>sessionStorage.getItem(TOKEN_KEY)||"";
 async function memberRequest(action,values={}){const token=authToken();if(!token)throw new Error("\u8bf7\u5148\u767b\u5f55\u4f1a\u5458");const response=await fetch(API_URL,{method:"POST",headers:{apikey:API_KEY,Authorization:`Bearer ${API_KEY}`,"Content-Type":"application/json","x-member-token":token},body:JSON.stringify({action,username:authUser(),...values})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||"\u4f1a\u5458\u670d\u52a1\u6682\u4e0d\u53ef\u7528");return data}
-let bal=0,stakeIndex=0,win=0,busy=false,auto=0,turbo=false,free=0,freeWin=0,sticky=new Set(),ac,pendingSpinId=sessionStorage.getItem(PENDING_KEY)||"";
+let bal=0,stakeIndex=0,win=0,busy=false,queuedSpin=false,auto=0,turbo=false,free=0,freeWin=0,sticky=new Set(),ac,pendingSpinId=sessionStorage.getItem(PENDING_KEY)||"";
 const total=()=>STAKES[stakeIndex],wait=ms=>new Promise(r=>setTimeout(r,turbo?ms*.4:ms)),say=t=>$('m').textContent=t;
 function refreshBalance(){if(busy||!authToken()||!authUser())return;memberRequest("balance").then(result=>{if(!busy){bal=Number(result.balance||0);ui()}}).catch(()=>{if(!busy)say("\u4f1a\u5458\u4f59\u989d\u540c\u6b65\u5931\u8d25")})}
 const ren=new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),alpha:true,antialias:true});
@@ -90,22 +90,22 @@ function draw(){reels.forEach((r,c)=>r.m.forEach((m,k)=>{const i=Math.floor(r.po
 function showSticky(sym){marks.forEach((m,i)=>{const on=sticky.has(i);m.f.visible=m.b.visible=m.s.visible=on;m.s.material.map=TEX[sym];m.s.material.needsUpdate=true});draw()}
 function animate(fn,ms){return new Promise(done=>{const t0=performance.now();(function f(t){const p=Math.min(1,Math.max(0,(t-t0)/ms));fn(p);draw();p<1?requestAnimationFrame(f):done()})(t0)})}
 function spinReels(g,isFree){const len=reels.map((r,c)=>8+c*3);reels.forEach((r,c)=>{const cur=r.strip.slice(0,3);r.strip=[...g[c],...Array.from({length:len[c]-3},()=>cell(isFree)),...cur];r.pos=len[c]});
-const T=turbo?600:1800,end=c=>T*(.6+c*.1),done=[];
+const T=turbo?350:850,end=c=>T*(.6+c*.1),done=[];
 return animate(p=>reels.forEach((r,c)=>{const q=Math.min(1,p*T/end(c)),u=q-1;r.pos=len[c]*-(u*u*(1.6*u+.6));if(q===1&&!done[c]){done[c]=1;beep(180+c*30)}}),T).then(()=>reels.forEach((r,c)=>{r.strip=g[c].slice();r.pos=0;draw()}))}
 async function celebrate(hits){const ids=[...new Set(hits.flatMap(h=>h.cells))];
 const ms=ids.map(i=>sticky.has(i)?marks[i].s:reels[i/3|0].m[i%3+1]);
 [523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*90));
-await animate(p=>ms.forEach(m=>m.scale.setScalar(1+.14*Math.abs(Math.sin(p*Math.PI*3)))),900)}
+await animate(p=>ms.forEach(m=>m.scale.setScalar(1+.14*Math.abs(Math.sin(p*Math.PI*3)))),420)}
 function ui(){$('bet').textContent=money(total());$('bal').textContent=money(bal);$('win').textContent=win?money(win):'\u8d62\u5956';$('fs').textContent=free?`\u514d\u8d39\u65cb\u8f6c ${free} \u6b21\uff0c\u7d2f\u8ba1 ${money(freeWin)}`:auto?`\u81ea\u52a8\u65cb\u8f6c \u5269\u4f59 ${auto} \u6b21`:'';$('b-turbo').classList.toggle('on',turbo);$('b-auto').classList.toggle('on',auto>0)}
 // 弹窗：autoMs 为 0 时必须点按钮才继续
 function popup(title,body,label,autoMs=0){return new Promise(done=>{const o=$('pop');
 o.innerHTML=`<div class="card"><img src="${document.querySelector('#walker img').src}" alt=""><h2 id="pt">${title}</h2>${body}<button>${label}</button></div>`;
 o.classList.add('open');const b=o.querySelector('button');b.focus();let t;
 const close=()=>{clearTimeout(t);o.classList.remove('open');o.innerHTML='';done()};
-b.onclick=close;if(autoMs)t=setTimeout(close,autoMs)})}
+b.onclick=close;o.onpointerdown=e=>{if(e.target===o){close();queuedSpin=true}};if(autoMs)t=setTimeout(close,autoMs)})}
 function winPopup(v,lines,isAuto){const x=v/total(),title=x>=30?'超级大奖':x>=10?'丛林大奖':'恭喜中奖';
 [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*110));
-const p=popup(title,`<p>${lines} 条中奖线</p><strong id="amt">${money(0)}</strong>`,'收下奖金',isAuto?2200:0),el=$('amt'),t0=performance.now();
+const p=popup(title,`<p>${lines} 条中奖线</p><strong id="amt">${money(0)}</strong>`,'收下奖金',isAuto?1000:1000),el=$('amt'),t0=performance.now();
 (function f(t){const k=Math.min(1,Math.max(0,(t-t0)/900));el.textContent=money(Math.round(v*k));if(k<1)requestAnimationFrame(f)})(t0);return p}
 // 背景音乐：用 Web Audio 实时合成的丛林马林巴循环
 let musicOn=true,timer,beat=0,next=0,master;
@@ -122,12 +122,12 @@ function stopMusic(){clearInterval(timer);timer=0;if(master)master.gain.value=0}
 $('music').onclick=()=>{musicOn=!(musicOn&&timer);musicOn?startMusic():stopMusic();$('music').classList.toggle('off',!musicOn);$('music').setAttribute('aria-pressed',musicOn)};
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,e=>{if(e.target.id!=='music')startMusic()});
 document.addEventListener('visibilitychange',()=>document.hidden?stopMusic():ac&&startMusic());
-async function play(){if(busy)return;if(!authToken()||!authUser()){say("\u8bf7\u5148\u767b\u5f55\u4f1a\u5458");setTimeout(()=>location.href="./index.html",700);return}if(bal<total()){auto=0;say("\u4f1a\u5458\u4f59\u989d\u4e0d\u8db3");ui();return}busy=true;$('d').style.display='none';win=0;free=0;freeWin=0;sticky.clear();ui();
+async function play(){if(busy){queuedSpin=true;say("\u4e0b\u4e00\u5c40\u5df2\u6392\u961f");return}if(!authToken()||!authUser()){say("\u8bf7\u5148\u767b\u5f55\u4f1a\u5458");setTimeout(()=>location.href="./index.html",700);return}if(bal<total()){auto=0;say("\u4f1a\u5458\u4f59\u989d\u4e0d\u8db3");ui();return}busy=true;$('d').style.display='none';win=0;free=0;freeWin=0;sticky.clear();ui();
 try{if(!pendingSpinId){pendingSpinId=crypto.randomUUID();sessionStorage.setItem(PENDING_KEY,pendingSpinId)}say("\u795d\u4f60\u597d\u8fd0");const data=await memberRequest("fruit_jungle_slot_spin",{stake:total(),requestId:pendingSpinId});pendingSpinId="";sessionStorage.removeItem(PENDING_KEY);bal=Number(data.balance??bal);const rounds=Array.isArray(data.rounds)?data.rounds:[];const freeAward=Number(data.freeAward||0);free=freeAward;freeWin=0;
-if(freeAward){sticky=new Set([7]);showSticky(9);ui();await popup("\u593a\u5b9d\u6210\u529f",'<p>\u89e6\u53d1\u514d\u8d39\u65cb\u8f6c</p><strong>'+freeAward+' \u6b21</strong>',"\u8fdb\u5165\u6e38\u620f")}
+if(freeAward){sticky=new Set([7]);showSticky(9);ui();await popup("\u593a\u5b9d\u6210\u529f",'<p>\u89e6\u53d1\u514d\u8d39\u65cb\u8f6c</p><strong>'+freeAward+' \u6b21</strong>',"\u8fdb\u5165\u6e38\u620f",800)}
 let paidLines=0;for(const result of rounds){const isFree=result.kind==="free";if(isFree){free=Math.max(0,free-1);const sym=Number(result.revealedSymbol??0);say("\u7c98\u6027\u7b26\u53f7\u63ed\u793a\uff1a"+NAMES[sym]);showSticky(9);await wait(250);showSticky(sym)}else if(result.boxCells?.length){say("\u795e\u79d8\u5b9d\u7bb1\u63ed\u793a");await wait(250)}const g=result.grid;await spinReels(g,isFree);if(result.boxCells?.length){beep(700,.3);await wait(400)}if(isFree){sticky=new Set(result.sticky||[]);showSticky(Number(result.revealedSymbol??0))}grid=g;const hits=(result.hits||[]).map((cells,n)=>({n,cells}));const amount=Number(result.payout||0);if(isFree)freeWin+=amount;else paidLines+=hits.length;if(amount){win=amount;say("\u606d\u559c\u4e2d\u5956 "+money(amount));ui();await celebrate(hits)}}
-free=0;sticky.clear();showSticky(0);win=Number(data.payout||0);ui();if(freeAward){say("\u514d\u8d39\u65cb\u8f6c\u7ed3\u675f\uff0c\u7d2f\u8ba1 "+money(freeWin));await popup("\u514d\u8d39\u65cb\u8f6c\u7ed3\u7b97",'<p>\u5956\u91d1\u5df2\u8ba1\u5165\u4f1a\u5458\u4f59\u989d</p><strong>'+money(freeWin)+'</strong>',"\u8fd4\u56de\u6e38\u620f")}else if(win){say("\u606d\u559c\u4e2d\u5956\uff01 "+money(win));await winPopup(win,paidLines,auto>0)}else say("\u672c\u5c40\u672a\u4e2d\u5956");ui()
-}catch(error){auto=0;say(error.message||"\u4f1a\u5458\u7ed3\u7b97\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5")}finally{busy=false;ui();if(auto){auto=Math.max(0,auto-1);if(auto)setTimeout(play,turbo?200:600)}}}
+free=0;sticky.clear();showSticky(0);win=Number(data.payout||0);ui();if(freeAward){say("\u514d\u8d39\u65cb\u8f6c\u7ed3\u675f\uff0c\u7d2f\u8ba1 "+money(freeWin));await popup("\u514d\u8d39\u65cb\u8f6c\u7ed3\u7b97",'<p>\u5956\u91d1\u5df2\u8ba1\u5165\u4f1a\u5458\u4f59\u989d</p><strong>'+money(freeWin)+'</strong>',"\u8fd4\u56de\u6e38\u620f",900)}else if(win){say("\u606d\u559c\u4e2d\u5956\uff01 "+money(win));await winPopup(win,paidLines,auto>0)}else say("\u672c\u5c40\u672a\u4e2d\u5956");ui()
+}catch(error){auto=0;say(error.message||"\u4f1a\u5458\u7ed3\u7b97\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5")}finally{busy=false;ui();if(auto){auto=Math.max(0,auto-1);queuedSpin=false;if(auto)setTimeout(play,turbo?60:180)}else if(queuedSpin){queuedSpin=false;setTimeout(play,0)}}}
 function hot(id,x,y,r,label,fn){const b=document.createElement('button');b.id=id;b.ariaLabel=label;b.title=label;b.style.cssText=`left:${x-r}px;top:${y-r}px;width:${r*2}px;height:${r*2}px;z-index:6;pointer-events:auto;touch-action:manipulation;background:#0008;border:2px solid #ffe29a;color:#fff;font-size:32px;font-weight:900`;if(id==='b-minus')b.textContent='−';if(id==='b-plus')b.textContent='+';if(id==='b-minus'||id==='b-plus'){b.onpointerdown=e=>{e.preventDefault();fn()};b.onclick=e=>{if(e.detail===0)fn()}}else b.onclick=fn;S.insertBefore(b,$('d'));return b}
 function panel(html){const d=$('d');d.innerHTML=`<div>${html}<p><button data-x>关闭</button></p></div>`;d.style.display='block'}
 const opts=(k,list,cur,f=money)=>list.map(v=>`<button data-${k}="${v}" class="${v===cur?'on':''}">${f(v)}</button>`).join('');
