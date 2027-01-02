@@ -234,6 +234,25 @@ function ufoSlotOutcome(stake: number, isFree: boolean) {
   return {spins:[first],freeAward:first.freeAward,freeLeft:first.freeLeft,payout:first.payout,totalWin:first.payout,grid:first.grid,boards:first.boards};
 }
 
+function moneySheepSlotOutcome(stake: number) {
+  const weights=[4,5,7,10,13,15,17,6],pays=[200,100,50,10,5,3,2];
+  const lines=[[0,0,0],[0,1,0],[0,1,1],[1,1,0],[1,1,1],[1,2,1],[1,2,2],[2,2,1],[2,2,2],[2,3,2]];
+  const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+  const pick=(free:boolean)=>{if(free)return random()<.35?7:8;let roll=random()*77;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return i;}return 7;};
+  const bonusValue=()=>{const values=[.5,1,2,5,10,50,500],weights=[40,28,18,9,4,.9,.1];let roll=random()*100;for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return values[i];}return .5;};
+  const cap=Math.round(stake*5000*100)/100,feature=random()<1/150,rounds:any[]=[];let total=0;
+  for(let spin=0;spin<(feature?8:1)&&total<cap;spin++){
+    const free=feature,counts=[3,4,3],grid=counts.map(count=>Array.from({length:count},()=>{const symbol=pick(free);return{s:symbol,v:symbol===7?bonusValue():0};}));
+    let linePayout=0,lineCount=0;const hits:number[][]=[];
+    for(const line of lines){const symbols=line.map((row,col)=>grid[col][row].s);if(symbols.some(symbol=>symbol>=7))continue;const base=symbols.find(symbol=>symbol!==0)??0;if(symbols.every(symbol=>symbol===base||symbol===0)){linePayout+=pays[base]*stake/10;lineCount++;line.forEach((row,col)=>hits.push([col,row]));}}
+    const bonusCells:number[][]=[];for(let col=0;col<grid.length;col++)for(let row=0;row<grid[col].length;row++)if(grid[col][row].s===7)bonusCells.push([col,row]);
+    let bonusPayout=0;if(bonusCells.length>=5)for(const[col,row]of bonusCells)bonusPayout+=grid[col][row].v*stake;
+    const raw=linePayout+bonusPayout,payout=Math.min(Math.round(raw*100)/100,Math.max(0,cap-total));total=Math.round((total+payout)*100)/100;
+    rounds.push({grid,lineCount,hits:linePayout>0?hits:[],bonusCells:bonusCells.length>=5?bonusCells:[],bonusPayout:Math.round(bonusPayout*100)/100,payout,free});
+  }
+  return{game:'money_sheep',feature,rounds,payout:total,totalWin:total};
+}
+
 function fruitJungleSlotOutcome(stake: number) {
   const weights=[5,7,6,9,10,8,11],pays:Record<number,number[]>={0:[15,60,250],2:[10,40,150],1:[8,30,100],5:[5,20,75],3:[4,12,50],4:[3,10,40],6:[2,8,30],7:[15,60,250]};
   const lines='11111 00000 22222 01210 21012 00100 22122 12221 10001 10101 12121 01010 21212 11011 11211 02020 20202 01110 21110 00200'.split(' ').map(line=>[...line].map(Number));
@@ -717,6 +736,16 @@ Deno.serve(async (req) => {
       const {data:played,error:playError}=await db.rpc('member_play_thunder_slot',{p_username:member,p_request_id:requestId,p_stake:isFree?0:stake,p_payout:payout,p_free_award:freeAward,p_is_free:isFree,p_outcome:outcome});
       if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});if(message.includes('thunder slot state changed')||message.includes('thunder free spin unavailable'))return reply(409,{error:'Game state changed; refresh and try again'});throw playError;}
       return reply(200,{ok:true,...played,stake:effectiveStake,payout:Number(played.payout||payout),freeSpins:Number(played.freeSpins||0),scatterCount:Number(played.outcome?.scatterCount??scatterCount),comboSymbol:Number(played.outcome?.comboSymbol??comboSymbol),comboCount:Number(played.outcome?.comboCount??comboCount),multiplierValues:Array.isArray(played.outcome?.multiplierValues)?played.outcome.multiplierValues:multiplierValues,multiplierSum:Number(played.outcome?.multiplierSum??multiplierSum)});
+    }
+    if (action === 'money_sheep_slot_spin') {
+      const requestId=text(body.requestId,80),stake=Number(body.stake);
+      const validStakes=new Set([2,4,10,20,40,100,200,400,1000,2000,4000,10000,20000]);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||!validStakes.has(stake))return reply(400,{error:'invalid money sheep wager'});
+      const outcome=moneySheepSlotOutcome(stake);
+      const {data:played,error:playError}=await db.rpc('member_play_money_sheep',{p_username:member,p_request_id:requestId,p_stake:stake,p_payout:outcome.payout,p_outcome:outcome});
+      if(playError){const message=String(playError.message||'');if(message.includes('insufficient balance'))return reply(409,{error:'Insufficient balance'});throw playError;}
+      const confirmed=played.outcome||outcome;
+      return reply(200,{ok:true,...played,balance:Number(played.balance||0),payout:Number(confirmed.payout||0),feature:Boolean(confirmed.feature),rounds:Array.isArray(confirmed.rounds)?confirmed.rounds:outcome.rounds});
     }
     if (action === 'fruit_jungle_slot_spin') {
       const requestId=text(body.requestId,80),stake=Number(body.stake);
